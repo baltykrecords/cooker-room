@@ -1,4 +1,4 @@
-# Cooker Room Song Analyzer 3.0
+# Cooker Room Song Analyzer 3.3
 
 A desktop tool that analyses a track on your own computer, drafts a light show for Cooker Room, lets you
 edit it on a timeline, and exports the preset text the game imports.
@@ -17,6 +17,19 @@ macOS / Linux: `pip install -r requirements.txt && python setup_models.py && pyt
 **Energy → Match the track** judges loudness, drum density and tempo. Hard-hitting tracks get **Peak**: the room
 swings on the kick from a dark base, the two halves answer each other, and movers, lasers, flames and CO2 work harder.
 Strobes stay off until you switch them on; the app asks first. Flashes are limited to 3 a second.
+
+## Following the music note by note
+
+Since 3.3 the quiet parts (intro, breakdown, bridge, verses without a driving kick) are played note by note instead of
+on a metronome: instrument notes run across the pixel tubes (low left, high right), sung syllables light the floor and
+spotlights, the voice colours the walls, bass notes bloom in the coils, and when the band stops, the room goes dark.
+Verses with a beat keep the beat on the floor and follow the melody and voice on top. Drops stay as they were, plus the voice.
+
+Two switches in the Design tab: **Follow the notes, voice and stops** and **Colourful quiet parts (blues and violets)**.
+
+A project analysed with an older version has no note data: analyse the track again to get it (the separated stems are
+cached, so this is quick). Pitch is an estimate from the separated stems; without the AI models there is much less to follow.
+No change to the game is needed: these are ordinary preset events.
 
 ## Warning for visitors
 If a show flashes, warn players before they see it. `roblox/CookerRoomWarning.client.lua` does this: in Studio add a

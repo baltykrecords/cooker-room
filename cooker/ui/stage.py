@@ -16,11 +16,10 @@ def _layout():
     def add(g, x, z, **extra):
         f[g].append(dict(x=x, z=z, **extra))
 
-    for ix in range(-6, 7):
-        for iz in range(-6, 7):
-            x, z = ix * 5.8, iz * 5.8
-            if 23 < math.hypot(x, z) < 40 and not (abs(x) > 29 and abs(z) < 9):
-                add("DANCE_FLOOR", x, z, w=5, h=5)
+    cells = [(ix * 5.8, iz * 5.8) for ix in range(-7, 8) for iz in range(-7, 8)]
+    cells = [(x, z) for x, z in cells if not (abs(x) > 29 and abs(z) < 9) and z > -46]
+    for x, z in sorted(cells, key=lambda c: (math.hypot(*c), c))[:139]:  # as many tiles as the game has
+        add("DANCE_FLOOR", x, z, w=5, h=5)
     for z in (-26, 26):
         for x in range(-22, 23, 4):
             add("PIXEL_TUBES", x, z)
@@ -43,7 +42,7 @@ def _layout():
     for k in range(8):
         a = k * math.pi / 4 + math.pi / 8
         add("HEATING_ELEMENTS", math.cos(a) * 16, math.sin(a) * 16, ang=a, len=12)
-        add("DJ_BOOTH_LEDS", math.cos(a) * 12.5, math.sin(a) * 12.5, ang=a + math.pi / 2, len=9)
+        add("DJ_BOOTH_LEDS", math.cos(a) * 12.5, -57 + math.sin(a) * 4.5, ang=a + math.pi / 2, len=5)
         add("FLOOR_LEDS", math.cos(a - math.pi / 8) * 19, math.sin(a - math.pi / 8) * 19, ang=a + 3 * math.pi / 8, len=9)
     for z in (-55, -43, 43, 52):
         for x in (-30, -8, 8, 30):
@@ -121,9 +120,9 @@ class Stage(QWidget):
         p.drawRect(QRectF(pt(-64, -74), pt(64, 64)))
         p.drawLine(pt(-44, -74), pt(-44, 64)), p.drawLine(pt(44, -74), pt(44, 64))
         p.setBrush(QColor("#17100e"))
-        p.drawPolygon(QPolygonF([pt(math.cos(k * math.pi / 4 + math.pi / 8) * 11, math.sin(k * math.pi / 4 + math.pi / 8) * 11) for k in range(8)]))
+        p.drawRoundedRect(QRectF(pt(-14.5, -61.5), pt(14.5, -52)), 4 * scale, 4 * scale)
         p.setPen(QColor("#6a5248"))
-        p.drawText(pt(-3, 1), "DJ")
+        p.drawText(pt(-3, -55.5), "DJ")
         preview = self.app.preview_events()
         if preview is None:
             p.drawText(self.rect(), Qt.AlignmentFlag.AlignBottom | Qt.AlignmentFlag.AlignHCenter, "Lighting preview")

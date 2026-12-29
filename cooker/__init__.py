@@ -1,2 +1,2 @@
-"""Cooker Room Song Analyzer 3.0: local audio analysis and light show design."""
-__version__ = "3.2.0"
+"""Cooker Room Song Analyzer: local audio analysis and light show design."""
+__version__ = "3.3.0"

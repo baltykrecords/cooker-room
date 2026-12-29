@@ -5,7 +5,7 @@ empty, static or repetitive; they cannot say whether a show is good. Only watchi
 """
 import copy
 
-from . import preset as preset_mod
+from . import follow, preset as preset_mod
 from .design import GROUPS, palette
 
 ROOM = [g for g in GROUPS if g not in ("STROBES", "BLINDERS", "COOLING_ZONE_LEDS", "AMBIENT")]
@@ -92,6 +92,8 @@ def evaluate(data, music_map, settings=None):
     repeated = sum(a == b for a, b in zip(signatures, signatures[1:]))
     colors = {e["color"].upper() for e in data["events"] if "color" in e}
     allowed = {c.upper() for c in palette(settings)} | {c.upper() for c in settings.get("group_colors", {}).values()} if settings else colors
+    if settings and settings.get("follow", True) and settings.get("calm_colours", "contrast") == "contrast":
+        allowed |= {c.upper() for c in follow.KEYS_CONTRAST + follow.CHORDS_CONTRAST}  # the colours of notes and chords
     used = {g for g in ROOM + ["BLINDERS"] if any(s["bright"][g] > 0.4 for s in samples)}
     minutes = data["track"]["duration"] / 60
     result = {
@@ -139,6 +141,8 @@ def improve(events, music_map, settings):
         section = section_at(ms)
         if section["type"] in ("outro", "pre-drop") or ms > music_map["track"]["duration_ms"] - 3000:
             continue
+        if (settings or {}).get("follow", True) and follow.role(section, music_map) == "lead":
+            continue  # there, darkness and stillness between the notes are intended
         if kind == "static":
             for k in range(1, int(amount // 9) + 1):
                 at = ms + k * amount * 1000 / (int(amount // 9) + 1)

@@ -361,6 +361,9 @@ class Window(QMainWindow):
             form.addRow(text, self._slider(o[key], 0.2, 0.9, 0.05, lambda v, k=key: self.set_setting(k, v)))
         form.addRow(check("Blackout before a drop", o["blackout"], lambda v: self.set_setting("blackout", v)))
         form.addRow(check("Flash accents", o["flashes"], lambda v: self.set_setting("flashes", v)))
+        form.addRow(check("Follow the notes, voice and stops", o["follow"], lambda v: self.set_setting("follow", v)))
+        form.addRow(check("Colourful quiet parts (blues and violets)", o["calm_colours"] == "contrast",
+                          lambda v: self.set_setting("calm_colours", "contrast" if v else "palette")))
         form.addRow(check("Check the show and repair weak spots after generating", o["quality_pass"], lambda v: self.set_setting("quality_pass", v)))
         box = QGroupBox("Which fixtures answer to the music")
         mapping = QFormLayout(box)

@@ -127,6 +127,40 @@ class ShowTests(unittest.TestCase):
         self.assertTrue(data["events"])
 
 
+class FollowTests(unittest.TestCase):
+    """Note following on a hand-made map: no audio and no models needed."""
+
+    def show(self, **changes):
+        beats = list(range(0, 32000, 500))
+        notes = [{"t": 1000 + 500 * i, "d": 300 if i % 3 else 900, "p": 55 + i % 14, "s": 0.8} for i in range(50)]
+        m = {"track": {"name": "quiet", "duration_ms": 32000, "loudness_db": -18.0}, "tempo": {"bpm": 120.0}, "beats_ms": beats,
+             "bars": [{"start": t, "end": t + 2000, "loud": 0.4, "bass": 0.3, "kick": 0.0} for t in beats[::4]],
+             "sections": [{"id": "s1", "type": "breakdown", "start": 0, "end": 32000, "energy": 0.3, "confidence": 0.8, "user": False, "name": "Breakdown"}],
+             "drums": [], "vocals": [], "harmony": {"chords": [{"start": 0, "end": 32000, "chord": "Am", "confidence": 0.8}]},
+             "expression": {"step_ms": 100, "loud": [0.5] * 320, "voice": [], "melody": notes, "vocal": notes[::2], "bass": notes[::4],
+                            "stops": [{"t": 16000, "end": 17000}], "swells": []}}
+        o = design.merged_settings(changes)
+        events = design.generate(m, o)
+        data = preset.export(m, events, o)
+        self.assertEqual(preset.validate(data, o)[0], [])
+        return data
+
+    def test_each_note_reaches_its_own_lights(self):
+        keys = [e for e in self.show()["events"] if e["type"] == "pattern" and "fixtures" in e and e["groups"] == ["PIXEL_TUBES"]]
+        self.assertGreater(len(keys), 3)
+        self.assertTrue(all(1 <= f <= 42 for e in keys for f in e["fixtures"]))
+        lowest = min(keys, key=lambda e: e["fixtures"][0])
+        highest = max(keys, key=lambda e: e["fixtures"][0])
+        self.assertLess(lowest["fixtures"][-1], highest["fixtures"][0])
+
+    def test_the_room_goes_dark_when_the_band_stops(self):
+        data = self.show()
+        self.assertTrue(any(e["type"] == "fade" and e["time"] == 16.0 and e.get("intensity") == 0 for e in data["events"]))
+
+    def test_following_can_be_switched_off(self):
+        self.assertFalse(any("fixtures" in e for e in self.show(follow=False)["events"]))
+
+
 class SafetyTests(unittest.TestCase):
     setUpClass = classmethod(ShowTests.setUpClass.__func__)
     tearDownClass = classmethod(ShowTests.tearDownClass.__func__)

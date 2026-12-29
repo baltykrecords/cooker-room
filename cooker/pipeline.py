@@ -5,7 +5,7 @@ from pathlib import Path
 
 import numpy as np
 
-from . import analysis, audio as audio_mod, dsp, instruments, ml, structure
+from . import analysis, audio as audio_mod, dsp, expression, instruments, ml, structure
 from .models import installed
 
 DEFAULTS = {"analysis_mode": "balanced", "device": "auto", "use_stems": True, "low_memory": False, "drum_sensitivity": 1.0, "bass_sensitivity": 1.0,
@@ -205,6 +205,9 @@ def interpret(s, settings, corrections=None, progress=lambda stage, f: None, can
     chord_list = instruments.chords(s, beats)
     ml.check(cancel)
     progress("Structure", 0.85)
+    progress("Notes, phrasing and stops", 0.8)
+    nuances = expression.analyze(s, settings)
+    ml.check(cancel)
     bars = structure.describe_bars(s.mix, edges, hits, vocal, bass, harm, playing)
     info = structure.label(bars, structure.segments(bars, settings["section_sensitivity"]), bpm, s.vocals is not None,
                            settings["build_sensitivity"], settings["drop_sensitivity"])
@@ -240,6 +243,7 @@ def interpret(s, settings, corrections=None, progress=lambda stage, f: None, can
         "drums": hits, "bass": bass, "vocals": vocal,
         "harmony": {**{k: v for k, v in harm.items() if k != "chroma"}, "chords": chord_list},
         "instruments": playing,
+        "expression": nuances,
         "arrangement": instruments.arrangement(playing, duration),
         "energy": energy,
         "transitions": [{"t": x["start"], "to": x["type"], "confidence": x["confidence"]} for x in sections[1:]],

@@ -3,13 +3,15 @@ Times are integer milliseconds. Output is deterministic for a given map and sett
 import copy
 import json
 
+from . import follow
+
 GROUPS = ["FLOOR_LEDS", "DANCE_FLOOR", "DJ_BOOTH_LEDS", "HEATING_ELEMENTS", "MAIN_CEILING_LEDS", "FAN_LIGHTING", "PIXEL_TUBES", "MOVING_HEADS",
           "SPOTLIGHTS", "LASERS", "BLINDERS", "STROBES", "WALL_LEDS", "TERRACE_LEDS", "DECORATIVE_LEDS", "ENTRANCE_LEDS", "COOLING_ZONE_LEDS", "AMBIENT"]
 LABELS = {"FLOOR_LEDS": "Floor strips", "DANCE_FLOOR": "LED floor tiles", "DJ_BOOTH_LEDS": "DJ booth", "HEATING_ELEMENTS": "Heating coils",
           "MAIN_CEILING_LEDS": "Ceiling LEDs", "FAN_LIGHTING": "Ventilation fan", "PIXEL_TUBES": "Pixel tubes", "MOVING_HEADS": "Moving heads",
           "SPOTLIGHTS": "Spotlights", "LASERS": "Lasers", "BLINDERS": "Blinders", "STROBES": "Strobes", "WALL_LEDS": "Wall LEDs",
           "TERRACE_LEDS": "Terrace", "DECORATIVE_LEDS": "Architectural", "ENTRANCE_LEDS": "Entrance", "COOLING_ZONE_LEDS": "Cooling zone", "AMBIENT": "Ambient"}
-FIXTURES = {"DANCE_FLOOR": 94, "PIXEL_TUBES": 42, "MOVING_HEADS": 12, "SPOTLIGHTS": 10, "BLINDERS": 8, "STROBES": 8, "LASERS": 10}
+FIXTURES = {"DANCE_FLOOR": 139, "PIXEL_TUBES": 42, "MOVING_HEADS": 12, "SPOTLIGHTS": 10, "BLINDERS": 8, "STROBES": 8, "LASERS": 10}
 PATTERNS = ["sequential", "alternate", "wave", "chase", "center_out", "outside_in", "left_right", "right_left", "random", "rotate", "pulse"]
 MOVES = ["none", "sweep", "circle", "eight", "alternate", "random", "crowd"]
 EFFECTS = ["none", "pulse", "breathe", "wave", "chase", "alternate", "sequence", "flash", "strobe"]
@@ -40,7 +42,7 @@ MAPPING = {"kick": "DANCE_FLOOR", "bass": "DJ_BOOTH_LEDS", "snare": "SPOTLIGHTS"
            "lead": "MOVING_HEADS", "synth": "PIXEL_TUBES", "guitar": "TERRACE_LEDS", "strings": "WALL_LEDS"}
 DEFAULTS = {"mode": "professional", "palette": "Cooker Room", "density": "balanced", "intensity": 1.0, "movement": 1.0, "fade": 1.0,
             "variation": 0.6, "variation_seed": 0, "max_major": 2, "blackout": True, "flashes": True, "auto_mirror": False, "quality_pass": True,
-            "high_confidence": 0.6, "low_confidence": 0.4, "layers_off": [], "energy": "auto",
+            "follow": True, "calm_colours": "contrast", "high_confidence": 0.6, "low_confidence": 0.4, "layers_off": [], "energy": "auto",
             "fx": {"smoke": True, "co2": True, "flames": True, "sparks": False, "confetti": False, "strobes": False, "mirror": False, "blinders": True, "lasers": True},
             "strobe": {"rate": 2.0, "duration": 1.0, "intensity": 0.6, "group": "STROBES"}, "mapping": MAPPING, "group_colors": {}, "custom_palettes": {}}
 
@@ -194,7 +196,7 @@ def fits(events):
 def _halve_triggers(events):
     out = []
     for e in events:
-        if e["type"] == "pattern" and len(e.get("times", [])) > 8:
+        if e["type"] == "pattern" and len(e.get("times", [])) > 8 and "fixtures" not in e:
             e = {**e, "times": e["times"][::2], "hold": min(8000, int(e["hold"] * 1.7))}
         out.append(e)
     return out
@@ -266,6 +268,7 @@ def _compose(m, settings, only, stretch):
         if length < 200:
             continue
         dom, sec, acc = section_colors(s, o)
+        nuance = follow.role(s, m) if o.get("follow", True) else None
         sure = s["user"] or s["confidence"] >= low
         # in a peak show, any stretch as strong as a drop is lit like one, whatever it was called
         hot = style == "peak" and sure and (kind in ("drop", "chorus") or (kind in ("main", "verse") and s["energy"] >= 0.78))
@@ -296,7 +299,7 @@ def _compose(m, settings, only, stretch):
         show.add(a, "effect", sid, groups=["WALL_LEDS", "TERRACE_LEDS"], effect="wave" if not calm else "breathe", speed=0.8 if big else 0.5)
         show.add(a, "effect", sid, groups=["FAN_LIGHTING"], effect="chase" if big else "none", speed=1.0)
         show.add(a, "fan_speed", sid, value="OVERDRIVE" if big and final else "HIGH" if big else "SLOW" if calm else "NORMAL")
-        show.add(a, "lasers", sid, value=(_turn(["fan", "cross", "tunnel"], seed) if big else "sweep") if fx["lasers"] and laser > 0 else "off")
+        show.add(a, "lasers", sid, value=(_turn(["fan", "cross", "tunnel"], seed) if big else "sweep") if fx["lasers"] and laser > 0 and nuance != "lead" else "off")
         if fx["smoke"]:
             show.add(a, "smoke", sid, value=3 if big and final else 2 if big else 0 if kind == "pre-drop" else 1)
         if fx["mirror"] and o["auto_mirror"]:
@@ -320,7 +323,14 @@ def _compose(m, settings, only, stretch):
             starts.pop()
         phrases = [(a if i == 0 else starts[i], starts[i + 1] if i + 1 < len(starts) else b) for i in range(len(starts))]
 
-        if kind == "build" and sure:
+        keys = follow.keys_for(show, o) if nuance else None
+        e = m.get("expression") or {}
+        sung = follow._within(e.get("vocal", []), a, b) if nuance else []
+        played = follow._within(e.get("melody", []), a, b) if nuance else []
+
+        if nuance == "lead":
+            follow.lead(show, o, s, (dom, sec, acc), drums)
+        elif kind == "build" and sure:
             _build(show, sid, s, a, b, (dom, sec, acc), den, grid, seed, style == "peak")
         else:
             for p, (pa, pb) in enumerate(phrases):
@@ -356,11 +366,14 @@ def _compose(m, settings, only, stretch):
                     floor_triggers = _every(kicks, den["rhythm"]) if len(kicks) >= 3 * (pb - pa) / (beat * 8) else _every(pulse_grid, den["rhythm"] * (2 if calm else 1))
                     names = ["center_out", "left_right", "rotate", "outside_in", "right_left", "alternate"] if big else ["sequential", "alternate", "rotate", "left_right", "random"]
                     show.pattern(sid, pa, pb, mapping["kick"], _turn(names, turn + number), floor_triggers, beat * (0.9 if big else 1.3), 0.95 if big else 0.7, second if p % 2 else dom)
+                    mine = follow._within(sung + played, pa, pb) if nuance == "blend" else []
+                    heard_notes = len(mine) >= (pb - pa) / beat / 4
                     ticks = _grid(beats, pa, pb, den["tubes"], beat) if den["tubes"] >= 1 else _every(pulse_grid, 2)
                     if calm:
                         ticks = _every(pulse_grid, 2)
-                    show.pattern(sid, pa, pb, mapping["hats"], _turn(["chase", "left_right", "right_left", "alternate", "center_out"], turn), ticks,
-                                 beat * (0.7 if den["tubes"] < 2 else 0.45), 0.85 if big else 0.6, [sec, acc][turn % 2])
+                    if not heard_notes:
+                        show.pattern(sid, pa, pb, mapping["hats"], _turn(["chase", "left_right", "right_left", "alternate", "center_out"], turn), ticks,
+                                     beat * (0.7 if den["tubes"] < 2 else 0.45), 0.85 if big else 0.6, [sec, acc][turn % 2])
                     booth_hits = _every(kicks or pulse_grid, den["booth"])
                     show.hits(sid, booth_hits, [mapping["bass"], "FLOOR_LEDS"], 1 if big else 0.85, min(500, max(90, beat * 0.55)))
                     if den["layers"] >= 2 and (big or kind == "main"):
@@ -392,8 +405,8 @@ def _compose(m, settings, only, stretch):
                 expression = 0
                 limit = {1: 1, 2: 2, 3: 3, 4: 4}[den["layers"]]
                 for name, (cover, amount) in sorted(playing.items(), key=lambda kv: -kv[1][0] * (0.3 + kv[1][1])):
-                    if cover < 0.35 or expression >= limit:
-                        continue
+                    if cover < 0.35 or expression >= limit or (nuance == "blend" and name in ("vocals", "piano", "lead", "synth", "guitar", "strings")):
+                        continue  # in a blended section these are followed note by note instead
                     target = mapping.get(name, "SPOTLIGHTS")
                     strength = 0.45 + 0.55 * min(1, amount * 1.6)
                     if name == "piano":
@@ -427,6 +440,19 @@ def _compose(m, settings, only, stretch):
                     elif trusted and fx["flames"] and p % 4 == 0:
                         show.majors.append((pa, 8, 2500, "flame_burst", {"value": _turn(["LEFT TO RIGHT", "RIGHT TO LEFT", "ALTERNATING FLAMES"], turn)}, sid))
 
+        if nuance == "blend":
+            follow.keyboard(show, sid, "PIXEL_TUBES", played or sung, keys, 1.0)
+            follow.voice(show, sid, sung, keys, floor=False)
+            follow.bloom(show, sid, ["WALL_LEDS", "TERRACE_LEDS"], sung, keys, 0.9)
+            follow.held_notes(show, sid, sung, keys)
+            follow.stops(show, sid, a, b, [(["HEATING_ELEMENTS"], coil), (WASH, wash), (["MOVING_HEADS"], move), (["FAN_LIGHTING"], fan),
+                                           (["DJ_BOOTH_LEDS"], booth), (["FLOOR_LEDS"], strip), (["MAIN_CEILING_LEDS"], ceil), (["PIXEL_TUBES"], tube)])
+        elif nuance == "accent":
+            follow.voice(show, sid, sung, keys, floor=False)
+            if kind != "build":
+                follow.stops(show, sid, a, b, [(["HEATING_ELEMENTS"], coil), (WASH, wash), (["MOVING_HEADS"], move), (["FAN_LIGHTING"], fan),
+                                               (["DJ_BOOTH_LEDS"], booth), (["FLOOR_LEDS"], strip), (["MAIN_CEILING_LEDS"], ceil), (["PIXEL_TUBES"], tube)])
+
         # ----- layer 4: highlights -----
         if big:
             if trusted:
@@ -445,7 +471,7 @@ def _compose(m, settings, only, stretch):
             show.fade(b - beat * 4, sid, ["ALL"], 0.1, None, beat * 3)
 
         # new instruments announce themselves; slow arrivals are followed instead
-        for name, layer in layers.items():
+        for name, layer in layers.items() if nuance != "lead" else ():
             if name in ("kick", "snare", "hats", "bass", "ambient"):
                 continue
             for seg in layer["segments"]:
@@ -457,7 +483,7 @@ def _compose(m, settings, only, stretch):
                 elif seg["end"] - seg["start"] > 4000:
                     show.pattern(sid, seg["start"], min(b, seg["start"] + beat * 4), target, "center_out", _grid(beats, seg["start"], seg["start"] + int(beat * 4), 2, beat), beat * 0.45, 1, pal[3])
         last = -9000
-        for i, v in enumerate(vocals):
+        for i, v in enumerate(vocals if not nuance else []):
             quiet_before = v["start"] - (vocals[i - 1]["end"] if i else -9000)
             if a <= v["start"] < b and v["confidence"] >= high and quiet_before >= 700 and v["start"] - last > 6000:
                 show.add(v["start"], "pulse", sid, groups=[mapping["vocals"], "DJ_BOOTH_LEDS"], color=pal[3], intensity=show.level(0.95), dur=int(min(4000, max(800, v["end"] - v["start"]))))
