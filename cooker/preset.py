@@ -309,23 +309,29 @@ def look_at(events, default, t):
     return Playback(events, default).at(t)
 
 
-def weight(pattern, lr, cd, ang, n):
-    """How strongly an active pattern lights a fixture with these ranks among n."""
+def weight(pattern, unit):
+    """How strongly an active pattern lights one light (a dict from rig.units). The same rule as the game:
+    lights move in mirrored columns counted from the middle of the room, so both sides always match."""
     e, k, _, age, _ = pattern
-    slots = min(n, 8)
-    m = k % slots
-    slot = lambda v: v * slots // n
     fixtures = e.get("fixtures")
-    if fixtures and lr + 1 not in fixtures:
+    if fixtures and unit["lr"] + 1 not in fixtures and unit["mirror"] + 1 not in fixtures:
         return 0.0
+    columns = unit["cols"]
+    slots = min(columns, 6)
+    slot = unit["col"] * slots // columns  # 0 = middle
+    m = k % slots
     name = e["pattern"]
     if name == "pulse":
         return 1.0
     if name == "wave":
-        c = math.cos(2 * math.pi * (lr / n - (k + age) / slots))
+        c = math.cos(2 * math.pi * (unit["col"] / columns - (k + age) / slots))
         return c * c if c > 0 else 0.0
-    test = {"alternate": lambda: slot(lr) % 2 == k % 2, "left_right": lambda: slot(lr) == m, "right_left": lambda: slot(lr) == slots - 1 - m,
-            "center_out": lambda: slot(cd) == m, "outside_in": lambda: slot(cd) == slots - 1 - m, "rotate": lambda: slot(ang) == m,
-            "chase": lambda: (slot(lr) - k) % slots < 2, "sequential": lambda: slot(lr) == ((k * 3) % slots if slots % 3 else m),
-            "random": lambda: (lr * 131 + k * 17) % 97 < 26}[name]
+    if name in ("left_right", "right_left"):  # one whole half, then the other
+        right = (k % 2 == 1) == (name == "left_right")
+        return 1.0 if abs(unit["x"]) < 1.5 or (unit["x"] > 0) == right else 0.0
+    rows = min(unit["rows"], 6)
+    test = {"alternate": lambda: slot % 2 == k % 2, "center_out": lambda: slot == m, "outside_in": lambda: slot == slots - 1 - m,
+            "rotate": lambda: unit["row"] * rows // unit["rows"] == k % rows,
+            "chase": lambda: slot % 2 == k % 2 if slots <= 2 else (slot - k) % slots < 2, "sequential": lambda: slot <= m,
+            "random": lambda: ((unit["col"] * 31 + unit["row"]) * 131 + k * 17) % 97 < 34}[name]
     return 1.0 if test() else 0.0

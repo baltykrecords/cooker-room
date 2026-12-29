@@ -28,6 +28,10 @@ PALETTES = {
     "Cold Contrast": ["#00C8FF", "#0A45D6", "#9FE8FF", "#FFFFFF", "#071A66", "#FFFFFF"],
     "Melodic": ["#FF9A1F", "#7A5CA8", "#FFE8CC", "#FFC966", "#3A1838", "#4A78C0"],
     "Minimal": ["#FF6A00", "#8B0A0A", "#FFE8CC", "#FFA000", "#3A0500", "#FFE8CC"],
+    "Neon Night": ["#FF1E8C", "#7A1EFF", "#00E5FF", "#FF8AD0", "#2A0058", "#F4E8FF"],
+    "Electric Blue": ["#0060FF", "#00D4FF", "#7A4CFF", "#9FE8FF", "#05105A", "#FFFFFF"],
+    "Sunset": ["#FF2D6E", "#FF7A00", "#FFD000", "#FFB3A0", "#5A0A3A", "#FFF0E0"],
+    "Acid": ["#5CFF00", "#00FFA8", "#E6FF00", "#C8FF80", "#0A3A10", "#F4FFE8"],
 }
 ROLES = {"intro": (4, 1, 2), "build": (1, 0, 3), "pre-drop": (4, 1, 5), "drop": (0, 2, 5), "main": (1, 0, 2), "verse": (4, 1, 2), "chorus": (0, 2, 5),
          "breakdown": (4, 1, 5), "bridge": (1, 4, 2), "interlude": (4, 1, 2), "transition": (1, 4, 2), "outro": (4, 1, 2)}
@@ -42,17 +46,49 @@ MAPPING = {"kick": "DANCE_FLOOR", "bass": "DJ_BOOTH_LEDS", "snare": "SPOTLIGHTS"
            "lead": "MOVING_HEADS", "synth": "PIXEL_TUBES", "guitar": "TERRACE_LEDS", "strings": "WALL_LEDS"}
 DEFAULTS = {"mode": "professional", "palette": "Cooker Room", "density": "balanced", "intensity": 1.0, "movement": 1.0, "fade": 1.0,
             "variation": 0.6, "variation_seed": 0, "max_major": 2, "blackout": True, "flashes": True, "auto_mirror": False, "quality_pass": True,
-            "follow": True, "calm_colours": "contrast", "high_confidence": 0.6, "low_confidence": 0.4, "layers_off": [], "energy": "auto",
+            "follow": True, "rush": True, "calm_colours": "contrast", "high_confidence": 0.6, "low_confidence": 0.4, "layers_off": [], "energy": "auto",
             "fx": {"smoke": True, "co2": True, "flames": True, "sparks": False, "confetti": False, "strobes": False, "mirror": False, "blinders": True, "lasers": True},
-            "strobe": {"rate": 2.0, "duration": 1.0, "intensity": 0.6, "group": "STROBES"}, "mapping": MAPPING, "group_colors": {}, "custom_palettes": {}}
+            "strobe": {"rate": 2.0, "duration": 1.0, "intensity": 0.6, "group": "STROBES"}, "mapping": MAPPING, "group_colors": {}, "custom_palettes": {}, "journey": True, "part_palettes": {}}
 
 
 def palette(settings):
     return settings["custom_palettes"].get(settings["palette"]) or PALETTES.get(settings["palette"]) or PALETTES["Cooker Room"]
 
 
+# the kinds of part a song is made of, for giving each its own palette
+PARTS = {"verse": "Verses", "build": "Build-ups", "chorus": "Choruses and drops", "breakdown": "Breakdowns and bridges", "quiet": "Intro and outro"}
+PART_OF = {"verse": "verse", "main": "verse", "build": "build", "pre-drop": "build", "transition": "build", "chorus": "chorus", "drop": "chorus",
+           "breakdown": "breakdown", "bridge": "breakdown", "intro": "quiet", "outro": "quiet", "interlude": "quiet"}
+# automatic choice: the song's palette is for the choruses, the other parts take contrasting ones from this list
+CONTRASTS = ["Neon Night", "Electric Blue", "Sunset", "Cooker Room", "Cold Contrast"]
+SONG = "song"  # "use the song's palette"
+
+
+def named_palette(name, settings):
+    return settings["custom_palettes"].get(name) or PALETTES.get(name)
+
+
+def part_palette_name(part, settings):
+    """Which palette a kind of part wears when nothing was chosen for the section itself."""
+    base = settings["palette"]
+    chosen = (settings.get("part_palettes") or {}).get(part)
+    if chosen == SONG:
+        return base
+    if chosen and named_palette(chosen, settings):
+        return chosen
+    if not settings.get("journey", True) or part == "chorus":
+        return base
+    others = [n for n in CONTRASTS if n != base]
+    return others[{"verse": 0, "breakdown": 1, "quiet": 1, "build": 2}[part]]
+
+
+def section_palette(section, settings):
+    own = section.get("palette")
+    return (own and named_palette(own, settings)) or named_palette(part_palette_name(PART_OF.get(section["type"], "verse"), settings), settings) or palette(settings)
+
+
 def section_colors(section, settings):
-    pal = palette(settings)
+    pal = section_palette(section, settings)
     return section.get("colors") or [pal[i] for i in ROLES.get(section["type"], ROLES["main"])]
 
 
@@ -256,6 +292,7 @@ def _compose(m, settings, only, stretch):
         part = layer["intensity"][i:j]
         return covered / max(1, b - a), (sum(part) / len(part) if part else 0.0)
 
+    rising = follow.lifts(m) if o.get("rush", True) else []
     counts = {}
     for number, s in enumerate(sections):
         kind = s["type"]
@@ -264,6 +301,7 @@ def _compose(m, settings, only, stretch):
         if only is not None and s["id"] not in only:
             continue
         a, b, sid = s["start"], s["end"], s["id"]
+        pal = show.pal = section_palette(s, o)  # this part's own colours
         length = b - a
         if length < 200:
             continue
@@ -364,7 +402,7 @@ def _compose(m, settings, only, stretch):
                 # ----- layer 2: rhythm -----
                 if rhythmic:
                     floor_triggers = _every(kicks, den["rhythm"]) if len(kicks) >= 3 * (pb - pa) / (beat * 8) else _every(pulse_grid, den["rhythm"] * (2 if calm else 1))
-                    names = ["center_out", "left_right", "rotate", "outside_in", "right_left", "alternate"] if big else ["sequential", "alternate", "rotate", "left_right", "random"]
+                    names = ["center_out", "alternate", "rotate", "outside_in", "chase", "sequential"] if big else ["sequential", "alternate", "rotate", "center_out", "random"]
                     show.pattern(sid, pa, pb, mapping["kick"], _turn(names, turn + number), floor_triggers, beat * (0.9 if big else 1.3), 0.95 if big else 0.7, second if p % 2 else dom)
                     mine = follow._within(sung + played, pa, pb) if nuance == "blend" else []
                     heard_notes = len(mine) >= (pb - pa) / beat / 4
@@ -372,12 +410,12 @@ def _compose(m, settings, only, stretch):
                     if calm:
                         ticks = _every(pulse_grid, 2)
                     if not heard_notes:
-                        show.pattern(sid, pa, pb, mapping["hats"], _turn(["chase", "left_right", "right_left", "alternate", "center_out"], turn), ticks,
+                        show.pattern(sid, pa, pb, mapping["hats"], _turn(["chase", "alternate", "center_out", "wave", "outside_in"], turn), ticks,
                                      beat * (0.7 if den["tubes"] < 2 else 0.45), 0.85 if big else 0.6, [sec, acc][turn % 2])
                     booth_hits = _every(kicks or pulse_grid, den["booth"])
                     show.hits(sid, booth_hits, [mapping["bass"], "FLOOR_LEDS"], 1 if big else 0.85, min(500, max(90, beat * 0.55)))
                     if den["layers"] >= 2 and (big or kind == "main"):
-                        show.pattern(sid, pa, pb, mapping["energy"], _turn(["center_out", "outside_in", "left_right", "rotate"], turn),
+                        show.pattern(sid, pa, pb, mapping["energy"], _turn(["center_out", "outside_in", "sequential", "rotate"], turn),
                                      _every(pulse_grid, 2 if den["layers"] < 3 else 1), beat * 1.1, 0.85 if big else 0.65, acc if p % 2 else dom)
                     if snares and (big or den["layers"] >= 3):
                         show.pattern(sid, pa, pb, mapping["snare"], "alternate", snares, beat * 0.6, 0.95, pal[5] if big else acc)
@@ -388,17 +426,17 @@ def _compose(m, settings, only, stretch):
                     if den["layers"] >= 3 and big:
                         show.pattern(sid, pa, pb, "FAN_LIGHTING", "rotate", pulse_grid, beat * 0.8, 1, acc)
                 elif kind == "intro":
-                    show.pattern(sid, pa, pb, mapping["hats"], _turn(["wave", "left_right", "right_left"], turn), None, beat * 2, 0.4, sec)
+                    show.pattern(sid, pa, pb, mapping["hats"], _turn(["wave", "center_out", "sequential"], turn), None, beat * 2, 0.4, sec)
                 else:
                     # no beat: slow gestures that still move
                     show.pattern(sid, pa, pb, mapping["kick"], _turn(["wave", "center_out", "rotate"], turn), _every(pulse_grid, 4) or [pa], beat * 3.5, 0.45, second)
-                    show.pattern(sid, pa, pb, mapping["hats"], _turn(["wave", "left_right", "right_left"], turn), None, beat * 2, 0.45, sec)
+                    show.pattern(sid, pa, pb, mapping["hats"], _turn(["wave", "outside_in", "sequential"], turn), None, beat * 2, 0.45, sec)
                     show.pattern(sid, pa, pb, mapping["energy"], _turn(["outside_in", "center_out"], turn), _every(pulse_grid, 4) or [pa], beat * 3, 0.45, acc)
 
                 if den["split"] and pb - pa > beat * 10:
                     half = pa + (pb - pa) // 2
                     show.add(half, "movement", sid, pattern=_turn(paths, turn + 2), speed=show.speed(pace * 1.15), range=round(min(2, 1.1 + 0.2 * ((turn + 1) % 3)), 2))
-                    show.pattern(sid, half, pb, "DECORATIVE_LEDS" if calm else "TERRACE_LEDS", _turn(["right_left", "center_out", "alternate"], turn),
+                    show.pattern(sid, half, pb, "DECORATIVE_LEDS" if calm else "TERRACE_LEDS", _turn(["outside_in", "center_out", "alternate"], turn),
                                  _every(_grid(beats, half, pb, 1, beat), 2), beat, 0.75, acc)
 
                 # ----- layer 3: what else is being played -----
@@ -410,7 +448,7 @@ def _compose(m, settings, only, stretch):
                     target = mapping.get(name, "SPOTLIGHTS")
                     strength = 0.45 + 0.55 * min(1, amount * 1.6)
                     if name == "piano":
-                        show.pattern(sid, pa, pb, target, _turn(["sequential", "center_out", "right_left"], turn), pulse_grid, beat * 1.2, strength, pal[5])
+                        show.pattern(sid, pa, pb, target, _turn(["sequential", "center_out", "outside_in"], turn), pulse_grid, beat * 1.2, strength, pal[5])
                     elif name == "pads":
                         show.fade(pa, sid, [target], min(1, ceil * lift + 0.35 * amount), acc, min(pb - pa, beat * 8))
                         show.pattern(sid, pa, pb, "WALL_LEDS", "wave", None, beat * 2, 0.35 + 0.4 * amount, acc)
@@ -438,7 +476,7 @@ def _compose(m, settings, only, stretch):
                     if trusted and fx["co2"] and p % 4 == 2:
                         show.majors.append((pa, 8, 1200, "co2", {}, sid))
                     elif trusted and fx["flames"] and p % 4 == 0:
-                        show.majors.append((pa, 8, 2500, "flame_burst", {"value": _turn(["LEFT TO RIGHT", "RIGHT TO LEFT", "ALTERNATING FLAMES"], turn)}, sid))
+                        show.majors.append((pa, 8, 2500, "flame_burst", {"value": _turn(["DOUBLE BURST", "ALTERNATING FLAMES", "SINGLE BURST"], turn)}, sid))
 
         if nuance == "blend":
             follow.keyboard(show, sid, "PIXEL_TUBES", played or sung, keys, 1.0)
@@ -452,6 +490,16 @@ def _compose(m, settings, only, stretch):
             if kind != "build":
                 follow.stops(show, sid, a, b, [(["HEATING_ELEMENTS"], coil), (WASH, wash), (["MOVING_HEADS"], move), (["FAN_LIGHTING"], fan),
                                                (["DJ_BOOTH_LEDS"], booth), (["FLOOR_LEDS"], strip), (["MAIN_CEILING_LEDS"], ceil), (["PIXEL_TUBES"], tube)])
+
+        # ----- speeding up, fills, and every other player -----
+        if o.get("rush", True) and kind != "outro":
+            for x, y in rising:
+                x, y = max(x, a), min(y, b)
+                if y - x > beat * 4:
+                    follow.ramp(show, sid, x, y, (dom, sec, acc), o["blackout"] and y == b)
+            follow.rushes(show, sid, a, b, drums, (dom, sec, acc), rising)
+        if o.get("follow", True) and nuance != "lead":
+            follow.layers(show, sid, a, b, drums, keys, nuance == "blend")
 
         # ----- layer 4: highlights -----
         if big:
@@ -540,7 +588,7 @@ def _build(show, sid, s, a, b, colors, den, grid, seed, peak=False):
         show.add(sa, "movement", sid, pattern=paths[i][0], speed=show.speed(paths[i][1]), range=paths[i][2])
         ticks = _grid(beats, sa, sb, rates[i], beat)
         show.pattern(sid, sa, sb, mapping["kick"], ["sequential", "outside_in", "center_out", "chase"][i], _grid(beats, sa, sb, min(2, rates[i]), beat), beat / rates[i] * 1.2, strength, [dom, dom, sec, acc][i])
-        show.pattern(sid, sa, sb, mapping["hats"], ["wave", "left_right", "right_left", "chase"][(i + seed) % 4], ticks, beat / rates[i] * 1.1, strength, [sec, sec, acc, pal[3]][i])
+        show.pattern(sid, sa, sb, mapping["hats"], ["wave", "center_out", "alternate", "chase"][(i + seed) % 4], ticks, beat / rates[i] * 1.1, strength, [sec, sec, acc, pal[3]][i])
         show.fade(sa, sid, ["MAIN_CEILING_LEDS"], 0.25 + 0.2 * i, [sec, sec, acc, pal[3]][i], sb - sa)
         show.fade(sa, sid, ["HEATING_ELEMENTS"], 0.45 + 0.15 * i, [dom, dom, sec, acc][i], sb - sa)
         if i >= 1:
@@ -601,7 +649,7 @@ def _peak_phrase(show, sid, pa, pb, p, turn, colors, den, kicks, snares, pulse_g
     show.fade(pa, sid, ["MOVING_HEADS", "PIXEL_TUBES"], None, [pal[5], acc, dom][turn % 3], 150)
     eighths = _grid(beats, pa, pb, 2, beat)
     show.pattern(sid, pa, pb, mapping["kick"], ["alternate", "center_out", "rotate", "outside_in"][turn % 4], spaced, beat * 0.9, 1.0, pal[3] if p % 2 else dom)
-    show.pattern(sid, pa, pb, mapping["hats"], ["chase", "left_right", "right_left", "center_out"][turn % 4], eighths, beat * 0.45, 1.0, [acc, pal[5], sec][turn % 3])
+    show.pattern(sid, pa, pb, mapping["hats"], ["chase", "alternate", "sequential", "center_out"][turn % 4], eighths, beat * 0.45, 1.0, [acc, pal[5], sec][turn % 3])
     show.pattern(sid, pa, pb, "SPOTLIGHTS", "alternate", snares or spaced[1::2], beat * 0.6, 1.0, pal[5])
     half = pa + (pb - pa) // 2
     for k, t in enumerate((pa, half)):  # the movers change course every two bars
@@ -616,7 +664,7 @@ def _peak_phrase(show, sid, pa, pb, p, turn, colors, den, kicks, snares, pulse_g
     if trusted and fx["blinders"]:
         show.majors.append((pa, 6, 600, "pulse", {"groups": ["BLINDERS"], "color": pal[5], "intensity": show.level(1), "dur": int(min(1500, beat * 2))}, sid))
     if trusted and p % 2 == 0 and fx["flames"]:
-        show.majors.append((pa, 7, 2500, "flame_burst", {"value": _turn(["DOUBLE BURST", "ALTERNATING FLAMES", "LEFT TO RIGHT", "RIGHT TO LEFT"], turn)}, sid))
+        show.majors.append((pa, 7, 2500, "flame_burst", {"value": _turn(["DOUBLE BURST", "ALTERNATING FLAMES", "SINGLE BURST"], turn)}, sid))
     elif trusted and p % 2 == 1 and fx["co2"]:
         show.majors.append((pa, 7, 1200, "co2", {}, sid))
     if trusted and fx["strobes"]:  # two beats of strobe lead into the next phrase
@@ -639,10 +687,10 @@ def _drop_impact(show, sid, a, b, colors, variant, final, grid, peak=False):
         show.majors.append((a, 0, 900, "pulse", {"groups": ["BLINDERS"], "color": pal[5], "intensity": show.level(1), "dur": int(min(2000, max(500, beat * 2)))}, sid))
     # everything opens from the centre for one bar
     show.pattern(sid, a, min(b, a + bar), "MAIN_CEILING_LEDS", "center_out", _grid(beats, a, a + bar, 2, beat), beat * 0.6, 1, pal[5])
-    show.pattern(sid, a, min(b, a + bar), "WALL_LEDS", ["center_out", "left_right", "outside_in"][variant], _grid(beats, a, a + bar, 2, beat), beat * 0.6, 1, acc)
-    show.pattern(sid, a, min(b, a + bar), "TERRACE_LEDS", ["outside_in", "right_left", "center_out"][variant], _grid(beats, a, a + bar, 2, beat), beat * 0.6, 1, pal[3])
+    show.pattern(sid, a, min(b, a + bar), "WALL_LEDS", ["center_out", "alternate", "outside_in"][variant], _grid(beats, a, a + bar, 2, beat), beat * 0.6, 1, acc)
+    show.pattern(sid, a, min(b, a + bar), "TERRACE_LEDS", ["outside_in", "sequential", "center_out"][variant], _grid(beats, a, a + bar, 2, beat), beat * 0.6, 1, pal[3])
     show.add(a, "movement", sid, pattern=["circle", "alternate", "crowd"][variant], speed=show.speed(1.6), range=2.0)
-    first = [("flame_burst", {"value": "FULL STAGE IGNITION" if final else "DOUBLE BURST"}), ("co2", {}), ("flame_burst", {"value": "LEFT TO RIGHT"})]
+    first = [("flame_burst", {"value": "FULL STAGE IGNITION" if final else "DOUBLE BURST"}), ("co2", {}), ("flame_burst", {"value": "ALTERNATING FLAMES"})]
     if final:
         first = [first[0]] * 3
     order = [first[variant], first[(variant + 1) % 3]]

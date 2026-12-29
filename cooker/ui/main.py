@@ -8,15 +8,16 @@ import numpy as np
 from PySide6.QtCore import Qt, QThread, QTimer, Signal
 from PySide6.QtGui import QAction, QKeySequence
 from PySide6.QtWidgets import (QAbstractItemView, QApplication, QCheckBox, QComboBox, QDialog, QDialogButtonBox, QDoubleSpinBox, QFileDialog,
-                               QFormLayout, QGroupBox, QHBoxLayout, QHeaderView, QInputDialog, QLabel, QLineEdit, QListWidget, QMainWindow,
+                               QFormLayout, QGroupBox, QHBoxLayout, QHeaderView, QLabel, QLineEdit, QListWidget, QMainWindow,
                                QMessageBox, QPushButton, QScrollArea, QScrollBar, QSlider, QSplitter, QTableWidget,
                                QTableWidgetItem, QTabWidget, QTextEdit, QToolBar, QVBoxLayout, QWidget)
 
-from .. import __version__, design, instruments, ml, models, pipeline, preset, quality, structure
+from .. import __version__, design, instruments, ml, models, palettes, pipeline, preset, quality, structure
 from .common import STYLE, ColorButton, TimeEdit, fmt, parse_time
 from .player import Player
 from .insight import Activation
 from .overlay import Overlay, duration_words
+from .palette_editor import PaletteEditor, fill as fill_palettes, pixmap
 from .stage import Stage
 from .timeline import LANE_NAMES, LANE_ORDER, SNAPS, Timeline
 
@@ -91,6 +92,7 @@ class Window(QMainWindow):
         self.map, self.signals, self.wave = None, None, None
         self.events, self.removed, self.selected, self.clipboard, self.history = [], set(), set(), [], []
         self.settings = copy.deepcopy(design.DEFAULTS)
+        self.settings["custom_palettes"] = palettes.load()
         self.analysis_settings = dict(pipeline.DEFAULTS)
         self.corrections = {}
         self.next_id, self.loop, self.worker, self.audio_path, self._preview = 1, None, None, None, None
@@ -127,7 +129,7 @@ class Window(QMainWindow):
             return b
 
         self.open_buttons = [button("Open track", self.open_track, True, "Analyze an audio file (Ctrl+O). You can also drop it on the window.")]
-        self.cancel_button = button("Cancel analysis", self.cancel, tip="Stop the analysis (Esc). Nothing is changed.")
+        self.cancel_button = button("Cancel", self.cancel, tip="Stop the analysis (Esc). Nothing is changed.")
         self.open_buttons.append(button("Open project", self.open_project, tip="Reopen saved work"))
         button("Save project", self.save_project, tip="Save the analysis and your edits (Ctrl+S)", needs=True)
         button("Import preset", self.import_preset, tip="Load a preset made earlier, to edit it", needs=True)
@@ -147,6 +149,9 @@ class Window(QMainWindow):
 
         self.mode_box = combo("Mode", [("automatic", "Automatic"), ("professional", "Professional"), ("manual", "Manual assisted")], "mode")
         self.palette_box = combo("Palette", [(n, n) for n in design.PALETTES], "palette")
+        self.sync_palette_box()
+        self.palette_box.setToolTip("The song's main palette. Each part of the song can have its own: see the Colours and Sections tabs.")
+        button("+", self.new_palette, tip="New palette: your own colours")
         self.density_box = combo("Density", [(k, k.capitalize()) for k in design.DENSITY], "density")
         self.density_box.setToolTip("How much is layered and how often the composition changes")
         bar.addWidget(QLabel(" Energy "))
@@ -202,8 +207,8 @@ class Window(QMainWindow):
         self.tabs = QTabWidget()
         self.inspector_area, self.design_area, self.music_area, self.effects_area, self.palette_area, self.performance_area = (self._scroll() for _ in range(6))
         self.layers_area = self._scroll()
-        self.sections_table = QTableWidget(0, 7)
-        self.sections_table.setHorizontalHeaderLabels(["Name", "Type", "Start", "End", "Sure", "Colours", "Character"])
+        self.sections_table = QTableWidget(0, 8)
+        self.sections_table.setHorizontalHeaderLabels(["Name", "Type", "Start", "End", "Sure", "Palette", "Colours", "Character"])
         self.sections_table.horizontalHeader().setSectionResizeMode(QHeaderView.ResizeMode.ResizeToContents)
         self.sections_table.setSelectionBehavior(QAbstractItemView.SelectionBehavior.SelectRows)
         sections = QWidget()
@@ -362,6 +367,7 @@ class Window(QMainWindow):
         form.addRow(check("Blackout before a drop", o["blackout"], lambda v: self.set_setting("blackout", v)))
         form.addRow(check("Flash accents", o["flashes"], lambda v: self.set_setting("flashes", v)))
         form.addRow(check("Follow the notes, voice and stops", o["follow"], lambda v: self.set_setting("follow", v)))
+        form.addRow(check("Blink faster when the music speeds up (builds, risers, fills)", o["rush"], lambda v: self.set_setting("rush", v)))
         form.addRow(check("Colourful quiet parts (blues and violets)", o["calm_colours"] == "contrast",
                           lambda v: self.set_setting("calm_colours", "contrast" if v else "palette")))
         form.addRow(check("Check the show and repair weak spots after generating", o["quality_pass"], lambda v: self.set_setting("quality_pass", v)))
@@ -608,24 +614,39 @@ class Window(QMainWindow):
         o = self.settings
         page = self._page(self.palette_area)
         custom = o["palette"] in o["custom_palettes"]
+        heading = QLabel(f"<b>{o['palette']}</b>: the song's main palette")
+        page.addWidget(heading)
         row = QHBoxLayout()
-        for text, slot, on in (("Copy as my palette", self.new_palette, True), ("Rename", self.rename_palette, custom), ("Delete", self.delete_palette, custom)):
+        for text, slot, on in (("New palette", self.new_palette, True), ("Edit", self.edit_current_palette, True), ("Delete", self.delete_palette, custom)):
             b = QPushButton(text)
             b.clicked.connect(slot)
             b.setEnabled(on)
             row.addWidget(b)
         page.addLayout(row)
-        form = QFormLayout()
-        page.addLayout(form)
-        for i, (name, color) in enumerate(zip(["Dominant", "Secondary", "Accent", "Highlight", "Deep", "White"], design.palette(o))):
-            row = QHBoxLayout()
+        row = QHBoxLayout()
+        for i, color in enumerate(design.palette(o)):
             button = ColorButton(color, lambda c, i=i: self.edit_palette(i, c))
-            button.setEnabled(custom)
-            up = QPushButton("↑")
-            up.setEnabled(custom and i > 0)
-            up.clicked.connect(lambda _c, i=i: self.move_palette(i))
-            row.addWidget(button), row.addWidget(up)
-            form.addRow(name, row)
+            button.setText("")
+            button.setMinimumHeight(30)
+            button.setToolTip("Click to change this colour")
+            row.addWidget(button)
+        page.addLayout(row)
+
+        box = QGroupBox("Colours per part of the song")
+        parts = QFormLayout(box)
+        journey = QCheckBox("Change colours from part to part")
+        journey.setChecked(o["journey"])
+        journey.toggled.connect(lambda v: self.set_colours("journey", v))
+        parts.addRow(journey)
+        for part, text in design.PARTS.items():
+            choice = QComboBox()
+            auto = design.part_palette_name(part, {**o, "part_palettes": {}})
+            fill_palettes(choice, o, [("", f"Auto: {auto}"), (design.SONG, "Same as the song")])
+            choice.setCurrentIndex(max(0, choice.findData(o["part_palettes"].get(part, ""))))
+            choice.activated.connect(lambda _i, p=part, c=choice: self.set_part_palette(p, c.currentData()))
+            parts.addRow(text, choice)
+        parts.addRow(QLabel("One section on its own: the Palette column in the Sections tab."))
+        page.addWidget(box)
         page.addWidget(QLabel("A colour chosen for a group replaces the section colour for it."))
         form = QFormLayout()
         page.addLayout(form)
@@ -645,14 +666,15 @@ class Window(QMainWindow):
             return
         self.snapshot()
         self.settings[key] = value
-        if key == "palette":
-            self.build_palette_page()
         if key == "mode" and value == "manual":
             self.events = [e for e in self.events if e.get("manual")]
             self.rebuild()
             self.changed()
             return
         self.auto_rebuild()
+        if key == "palette":
+            self.build_palette_page()
+            self.map_changed()
 
     def set_effect(self, key, value):
         self.snapshot()
@@ -669,47 +691,99 @@ class Window(QMainWindow):
             self.settings["group_colors"].pop(group, None)
         self.auto_rebuild()
 
+    def set_colours(self, key, value):
+        """A change of colours: rebuild and show it everywhere."""
+        if self.settings.get(key) == value:
+            return
+        self.set_setting(key, value)
+        self.build_palette_page()
+        self.map_changed()
+
+    def set_part_palette(self, part, name):
+        chosen = dict(self.settings["part_palettes"])
+        chosen.pop(part, None)
+        if name:
+            chosen[part] = name
+        self.set_colours("part_palettes", chosen)
+
+    def _palettes_changed(self):
+        """Keep your palettes for next time and redraw what shows them."""
+        if not palettes.save(self.settings["custom_palettes"]):
+            self.statusBar().showMessage("The palette could not be saved for next time; it is kept in this project.", 10000)
+        self.sync_combos()
+        self.build_palette_page()
+        self.auto_rebuild()
+        self.map_changed()
+
     def new_palette(self):
         name, i = "My palette", 2
         while name in self.settings["custom_palettes"]:
             name, i = f"My palette {i}", i + 1
-        self.settings["custom_palettes"][name] = list(design.palette(self.settings))
-        self._use_palette(name)
+        dialog = PaletteEditor(self, name, design.palette(self.settings), self.settings["custom_palettes"])
+        if dialog.exec():
+            self.snapshot()
+            name = dialog.name.text()
+            self.settings["custom_palettes"] = {**self.settings["custom_palettes"], name: dialog.colors}
+            self.settings["palette"] = name
+            self._palettes_changed()
 
-    def rename_palette(self):
+    def edit_current_palette(self):
         old = self.settings["palette"]
-        name, ok = QInputDialog.getText(self, "Rename palette", "Name", text=old)
-        if ok and name.strip() and name not in design.PALETTES and name not in self.settings["custom_palettes"]:
-            self.settings["custom_palettes"][name.strip()] = self.settings["custom_palettes"].pop(old)
-            self._use_palette(name.strip())
+        mine = old in self.settings["custom_palettes"]
+        others = [n for n in self.settings["custom_palettes"] if n != old]
+        dialog = PaletteEditor(self, old if mine else f"{old} (mine)", design.palette(self.settings), others)
+        if dialog.exec():
+            self.snapshot()
+            self._replace_palette(old if mine else None, dialog.name.text(), dialog.colors)
+
+    def _replace_palette(self, old, name, colors):
+        """Store `colors` under `name`; if it was `old` before, everything that used `old` follows the new name."""
+        o = self.settings
+        kept = {n: c for n, c in o["custom_palettes"].items() if n != old}
+        o["custom_palettes"] = {**kept, name: list(colors)}
+        o["palette"] = name
+        if old and old != name:
+            o["part_palettes"] = {p: name if n == old else n for p, n in o["part_palettes"].items()}
+            for s in self.map["sections"] if self.map else []:
+                if s.get("palette") == old:
+                    s["palette"] = name
+        self._palettes_changed()
 
     def delete_palette(self):
-        self.settings["custom_palettes"].pop(self.settings["palette"], None)
-        self._use_palette("Cooker Room")
+        o = self.settings
+        name = o["palette"]
+        if name not in o["custom_palettes"] or QMessageBox.question(self, "Delete palette", f"Delete the palette “{name}”?") != QMessageBox.StandardButton.Yes:
+            return
+        self.snapshot()
+        o["custom_palettes"] = {n: c for n, c in o["custom_palettes"].items() if n != name}
+        o["part_palettes"] = {p: n for p, n in o["part_palettes"].items() if n != name}
+        for s in self.map["sections"] if self.map else []:
+            if s.get("palette") == name:
+                s.pop("palette")
+        o["palette"] = "Cooker Room"
+        self._palettes_changed()
 
     def edit_palette(self, index, color):
-        self.settings["custom_palettes"][self.settings["palette"]][index] = color
-        self.build_palette_page()
-        self.auto_rebuild()
+        """One colour of the song's palette. A built-in palette is copied first, so it stays as it was."""
+        old = self.settings["palette"]
+        mine = old in self.settings["custom_palettes"]
+        colors = list(design.palette(self.settings))
+        colors[index] = color
+        self.snapshot()
+        self._replace_palette(old if mine else None, old if mine else f"{old} (mine)", colors)
 
-    def move_palette(self, index):
-        colors = self.settings["custom_palettes"][self.settings["palette"]]
-        colors[index - 1], colors[index] = colors[index], colors[index - 1]
-        self.build_palette_page()
-        self.auto_rebuild()
-
-    def _use_palette(self, name):
-        self.settings["palette"] = name
-        self.sync_combos()
-        self.build_palette_page()
-        self.auto_rebuild()
+    def sync_palette_box(self):
+        box = self.palette_box
+        box.blockSignals(True)
+        box.clear()
+        fill_palettes(box, self.settings)
+        box.setIconSize(pixmap(["#000000"], 40).size())
+        box.setCurrentIndex(max(0, box.findData(self.settings["palette"])))
+        box.blockSignals(False)
 
     def sync_combos(self):
-        self.palette_box.blockSignals(True)
-        self.palette_box.clear()
-        for name in [*design.PALETTES, *self.settings["custom_palettes"]]:
-            self.palette_box.addItem(name, name)
-        for box, key in ((self.palette_box, "palette"), (self.mode_box, "mode"), (self.density_box, "density"), (self.energy_box, "energy")):
+        self.sync_palette_box()
+        for box, key in ((self.mode_box, "mode"), (self.density_box, "density"), (self.energy_box, "energy")):
             box.blockSignals(True)
             box.setCurrentIndex(box.findData(self.settings[key]))
             box.blockSignals(False)
@@ -828,6 +902,7 @@ class Window(QMainWindow):
             self.history, self.removed, self.selected, self.events = [], set(), set(), []
             if project:
                 self.settings = design.merged_settings(project["settings"])
+                self.settings["custom_palettes"] = {**palettes.load(), **self.settings["custom_palettes"]}
                 self.events, self.removed = project["events"], set(project.get("removed", []))
                 self.next_id = 1 + max((e["id"] for e in self.events), default=0)
                 self.sync_combos(), self.build_settings_pages()
@@ -910,7 +985,7 @@ class Window(QMainWindow):
         if not self.signals:
             return
         self.snapshot()
-        keep = self.map["sections"] if any(s["user"] for s in self.map["sections"]) else None
+        keep = self.map["sections"] if any(s["user"] or s.get("palette") or s.get("colors") for s in self.map["sections"]) else None
         settings, corrections = dict(self.analysis_settings), dict(self.corrections)
         layers = self.map.get("instruments")
 
@@ -1223,14 +1298,20 @@ class Window(QMainWindow):
             colors = QWidget()
             row = QHBoxLayout(colors)
             row.setContentsMargins(0, 0, 0, 0)
+            own = QComboBox()
+            auto = design.part_palette_name(design.PART_OF.get(s["type"], "verse"), self.settings)
+            fill_palettes(own, self.settings, [("", f"Auto: {auto}")])
+            own.setCurrentIndex(max(0, own.findData(s.get("palette", ""))))
+            own.activated.connect(lambda _n, i=i, w=own: self.set_section_palette(i, w.currentData()))
+            table.setCellWidget(i, 5, own)
             current = design.section_colors(s, self.settings)
             for k, c in enumerate(current):
                 b = ColorButton(c, lambda v, i=i, k=k: self.set_section_color(i, k, v))
                 b.setText("")
                 b.setFixedWidth(26)
                 row.addWidget(b)
-            table.setCellWidget(i, 5, colors)
-            table.setItem(i, 6, QTableWidgetItem(f"{s['character']} · {', '.join(s['elements'])}"))
+            table.setCellWidget(i, 6, colors)
+            table.setItem(i, 7, QTableWidgetItem(f"{s['character']} · {', '.join(s['elements'])}"))
         counts = {}
         for h in m["drums"]:
             counts[h["type"]] = counts.get(h["type"], 0) + 1
@@ -1288,6 +1369,16 @@ class Window(QMainWindow):
         value = min(max(ms, sections[i - 1]["start"] + 100), sections[i]["end"] - 100)
         sections[i - 1]["end"] = sections[i]["start"] = value
         sections[i - 1]["user"] = sections[i]["user"] = True
+        self.sections_changed()
+
+    def set_section_palette(self, i, name):
+        self.snapshot()
+        s = self.map["sections"][i]
+        s.pop("colors", None)
+        if name:
+            s["palette"] = name
+        else:
+            s.pop("palette", None)
         self.sections_changed()
 
     def set_section_color(self, i, k, color):
@@ -1356,6 +1447,8 @@ class Window(QMainWindow):
             if t < target["end"]:
                 self._new({**e, "t": t, "section": target["id"]})
         target.update(type=source["type"], colors=source.get("colors"), user=True, name=source["name"])
+        if source.get("palette"):
+            target["palette"] = source["palette"]
         self.changed(), self.map_changed()
 
     def regenerate_sections(self):

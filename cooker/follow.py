@@ -5,8 +5,8 @@ preset events, so the game needs nothing new: a "keyboard" is a set of rhythm pa
 each limited to its own lights with `fixtures`."""
 import bisect
 
-# how many separately addressable lights the game has in a group (counted in the place)
-LIGHTS = {"PIXEL_TUBES": 42, "DANCE_FLOOR": 139, "SPOTLIGHTS": 10, "MOVING_HEADS": 12}
+from . import rig
+
 CALM = ("intro", "breakdown", "interlude", "outro", "bridge")
 # low notes to high notes
 KEYS_CONTRAST = ["#2E5BFF", "#6A3CFF", "#B43CFF", "#FF2D8A", "#FF5A36", "#FF9A1F", "#FFE8CC"]
@@ -14,6 +14,11 @@ KEYS_CONTRAST = ["#2E5BFF", "#6A3CFF", "#B43CFF", "#FF2D8A", "#FF5A36", "#FF9A1F
 CHORDS_CONTRAST = ["#2341D6", "#5A2BD1", "#A01FA8", "#C8105A", "#C81E1E", "#0A7FA8"]
 ROOTS = ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"]
 WASH = ["AMBIENT", "WALL_LEDS", "TERRACE_LEDS", "DECORATIVE_LEDS", "ENTRANCE_LEDS"]
+
+
+def _grid(beats, a, b, per_beat, fallback):
+    from .design import _grid as grid  # design imports this module, so import late
+    return grid(beats, a, b, per_beat, fallback)
 
 
 def role(section, music_map):
@@ -77,21 +82,23 @@ def bloom(show, sid, groups, notes, colors, intensity=0.9):
 
 
 def keyboard(show, sid, group, notes, colors, intensity=1.0, width=2):
-    """Low notes on one side of the room, high notes on the other. Long notes linger, short ones snap."""
+    """Low notes in the middle of the room, high notes out towards both walls: the two sides always match.
+    Long notes linger, short ones snap."""
     if not notes:
         return
-    count, bands = LIGHTS[group], len(colors)
+    columns, bands = rig.steps(group, "col"), len(colors)
     placed = _pitch_bands(notes, bands)
     for long in (False, True):
         for band in range(bands):
             mine = [n for n, b in zip(notes, placed) if b == band and (n["d"] >= 450) == long]
             if not mine:
                 continue
-            first, last = band * count // bands, max(band * count // bands + 1, (band + width) * count // bands)
+            first = min(columns - 1, band * columns // bands)
+            last = max(first + 1, (band + width) * columns // bands)
             lengths = sorted(n["d"] for n in mine)
             hold = min(1800, max(700, lengths[len(lengths) // 2] * 1.3)) if long else min(650, max(340, lengths[len(lengths) // 2] * 1.6))
             _triggers(show, sid, group, [n["t"] for n in mine], hold, intensity, colors[band],
-                      list(range(first + 1, min(count, last) + 1)))
+                      rig.fixtures(group, "col", first, last))
 
 
 def keys_for(show, settings):
@@ -241,3 +248,106 @@ def lead(show, settings, section, colors, hits):
     drum_touches(show, sid, a, b, [h for h in hits if a <= h["t"] < b - 40], beat, colors)
     swells(show, sid, a, b, beat, acc)
     stops(show, sid, a, b, [(["HEATING_ELEMENTS"], 0.25), (WASH, 0.2), (["MOVING_HEADS"], 0.3), (["FAN_LIGHTING", "DJ_BOOTH_LEDS"], 0.14)])
+
+
+# ---------- speeding up: the closer the music gets to something bigger, the faster the room blinks ----------
+BIG = ("drop", "chorus")
+# two mirrored halves of the rig that answer each other; each blinks at most every other step
+SIDE_A = ["WALL_LEDS", "TERRACE_LEDS", "FLOOR_LEDS"]
+SIDE_B = ["MAIN_CEILING_LEDS", "HEATING_ELEMENTS"]
+
+
+def lifts(music_map):
+    """(start, end) of every stretch that is heading somewhere bigger: the run-up to a drop or chorus, and risers."""
+    beat = 60000 / music_map["tempo"]["bpm"]
+    sections = music_map["sections"]
+    out = []
+    for i, s in enumerate(sections):
+        ahead = next((x for x in sections[i + 1:] if x["type"] != "pre-drop"), None)
+        if s["type"] in (*BIG, "pre-drop", "outro") or not ahead or ahead["type"] not in BIG:
+            continue
+        start = s["start"] if s["type"] == "build" else max(s["start"], s["end"] - beat * 32)
+        out.append((int(start), int(s["end"])))
+    for w in (music_map.get("expression") or {}).get("swells", []):
+        if not any(min(b, w["end"]) - max(a, w["start"]) > (w["end"] - w["start"]) / 2 for a, b in out):
+            out.append((int(w["start"]), int(w["end"])))
+    return sorted(out)
+
+
+def ramp(show, sid, a, b, colors, breath):
+    """Every beat, then twice a beat, then sparks on top: the blinking accelerates into the release.
+
+    A whole half of the room never flashes more than about twice a second; only the small tubes go faster."""
+    beat, beats = show.beat, show.m["beats_ms"]
+    end = b - beat if breath else b
+    if end - a < beat * 4:
+        return
+    _, sec, acc = colors
+    white = show.pal[5]
+    edges = [a, a + (end - a) * 0.4, a + (end - a) * 0.72, end]
+    step = 0
+    for stage, (rate, level) in enumerate(((1, 0.6), (2, 0.8), (2, 1.0))):
+        ticks = _grid(beats, edges[stage], edges[stage + 1], rate, beat)
+        halves = ([], [])
+        for t in ticks:
+            halves[step % 2].append(t)
+            step += 1
+        for groups, times, color in ((SIDE_A, halves[0], acc if stage < 2 else white), (SIDE_B, halves[1], sec if stage < 2 else white)):
+            if times:
+                show.hits(sid, times, groups, level, beat * (0.6 if rate == 1 else 0.34), color)
+        if stage:
+            fine = _grid(beats, edges[stage], edges[stage + 1], 2 if stage == 1 else 4, beat)
+            show.pattern(sid, fine[0] if fine else a, int(edges[stage + 1]), "PIXEL_TUBES", "random", fine, beat * (0.35 if stage == 1 else 0.2), 1.0, white)
+        if stage == 2:
+            show.pattern(sid, int(edges[2]), int(end), "DANCE_FLOOR", "alternate", ticks, beat * 0.4, 1.0, acc)
+
+
+def rushes(show, sid, a, b, hits, colors, covered=()):
+    """A quick run of drum hits (a fill or a roll) is answered hit by hit."""
+    beat = show.beat
+    times = sorted(h["t"] for h in hits if h["type"] in ("kick", "snare", "clap", "tom") and a <= h["t"] < b - 40)
+    i = 0
+    while i < len(times):
+        j = i
+        while j + 1 < len(times) and times[j + 1] - times[j] < beat * 0.6:
+            j += 1
+        run = times[i:j + 1]
+        # a run that goes on for bars is the groove, not a fill
+        if len(run) >= 4 and run[-1] - run[0] <= beat * 8 and not any(x <= run[0] < y for x, y in covered):
+            spaced = []
+            for t in run:
+                if not spaced or t - spaced[-1] >= beat * 0.45:
+                    spaced.append(t)
+            show.hits(sid, spaced[0::2], SIDE_A, 1.0, beat * 0.34, colors[2])
+            if spaced[1::2]:
+                show.hits(sid, spaced[1::2], SIDE_B, 1.0, beat * 0.34, show.pal[5])
+            show.pattern(sid, run[0], int(min(b, run[-1] + beat * 0.5)), "PIXEL_TUBES", "random", run, beat * 0.22, 1.0, show.pal[5])
+        i = j + 1
+
+
+def layers(show, sid, a, b, hits, keys, notes_taken):
+    """Everything else the players do, so that no part of the music goes unanswered.
+
+    `notes_taken`: the tubes already follow the notes here, so the melody is not doubled on the moving heads."""
+    m, beat = show.m, show.beat
+    e = m.get("expression") or {}
+    melody, vocal, bass = (_within(e.get(k, []), a, b) for k in ("melody", "vocal", "bass"))
+    crashes, last = [], -10 ** 9
+    for h in hits:
+        if h["type"] == "cymbal" and a - 30 <= h["t"] < b - 40 and h["t"] - last >= beat * 2:
+            crashes.append(h["t"])
+            last = h["t"]
+    if crashes:  # a cymbal crash whitens the whole room for a moment
+        show.hits(sid, crashes, ["AMBIENT", "WALL_LEDS", "TERRACE_LEDS", "DECORATIVE_LEDS", "ENTRANCE_LEDS", "MAIN_CEILING_LEDS"], 1.0, beat * 1.5, show.pal[5])
+    if bass:
+        lengths = sorted(n["d"] for n in bass)
+        show.hits(sid, [n["t"] for n in bass], ["FAN_LIGHTING", "DECORATIVE_LEDS"], 0.9, min(700, max(160, lengths[len(lengths) // 2])))
+    if melody and not notes_taken:
+        keyboard(show, sid, "MOVING_HEADS", melody, keys[::2], 1.0)
+    strong, last = [], -10 ** 9
+    for n in vocal:
+        if n["s"] >= 0.6 and n["t"] - last >= beat * 0.9:
+            strong.append(n)
+            last = n["t"]
+    if strong and not notes_taken:
+        bloom(show, sid, ["ENTRANCE_LEDS", "AMBIENT"], strong, keys, 0.9)

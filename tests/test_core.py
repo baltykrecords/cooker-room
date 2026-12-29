@@ -1,10 +1,12 @@
 """Run with:  python -m unittest discover tests"""
 import copy
-import unittest
-
-from cooker import design, models, pipeline, preset, quality
-from cooker.ui.common import fmt, parse_time
+import os
 import tempfile
+import unittest
+from unittest import mock
+
+from cooker import design, follow, models, palettes, pipeline, preset, quality, rig
+from cooker.ui.common import fmt, parse_time
 from tests import synth
 
 
@@ -149,9 +151,18 @@ class FollowTests(unittest.TestCase):
         keys = [e for e in self.show()["events"] if e["type"] == "pattern" and "fixtures" in e and e["groups"] == ["PIXEL_TUBES"]]
         self.assertGreater(len(keys), 3)
         self.assertTrue(all(1 <= f <= 42 for e in keys for f in e["fixtures"]))
-        lowest = min(keys, key=lambda e: e["fixtures"][0])
-        highest = max(keys, key=lambda e: e["fixtures"][0])
-        self.assertLess(lowest["fixtures"][-1], highest["fixtures"][0])
+        unit = rig.group("PIXEL_TUBES")
+        columns = [{unit[f - 1]["col"] for f in e["fixtures"]} for e in keys]
+        low, high = min(columns, key=min), max(columns, key=min)
+        self.assertLess(max(low), min(high))  # low notes in the middle, high notes out by the walls
+
+    def test_both_sides_of_the_room_always_match(self):
+        chosen = [e for e in self.show()["events"] if "fixtures" in e]
+        self.assertTrue(chosen)
+        for e in chosen:
+            unit = rig.group(e["groups"][0])
+            lit = {f - 1 for f in e["fixtures"]}
+            self.assertEqual(lit, {unit[i]["mirror"] for i in lit})
 
     def test_the_room_goes_dark_when_the_band_stops(self):
         data = self.show()
@@ -159,6 +170,76 @@ class FollowTests(unittest.TestCase):
 
     def test_following_can_be_switched_off(self):
         self.assertFalse(any("fixtures" in e for e in self.show(follow=False)["events"]))
+
+
+def build_map():
+    """Verse, build-up, chorus: eight, eight and eight bars at 120 BPM."""
+    beats = list(range(0, 48000, 500))
+    drums = [{"t": t, "type": "kick", "confidence": 0.9} for t in beats if t < 16000 or t >= 32000]
+    drums += [{"t": 15000 + 125 * i, "type": "snare", "confidence": 0.9} for i in range(8)]  # a fill at the end of the verse
+    drums += [{"t": 32000, "type": "cymbal", "confidence": 0.9}]
+    section = lambda i, kind, a, b: {"id": i, "type": kind, "start": a, "end": b, "energy": 0.6, "confidence": 0.8, "user": False, "name": kind}
+    return {"track": {"name": "rise", "duration_ms": 48000, "loudness_db": -12.0}, "tempo": {"bpm": 120.0}, "beats_ms": beats,
+            "bars": [{"start": t, "end": t + 2000, "loud": 0.6, "bass": 0.5, "kick": 0.5} for t in beats[::4]],
+            "sections": [section("v", "verse", 0, 16000), section("b", "build", 16000, 32000), section("c", "chorus", 32000, 48000)],
+            "drums": sorted(drums, key=lambda h: h["t"]), "vocals": [], "harmony": {"chords": []},
+            "expression": {"step_ms": 100, "loud": [0.5] * 480, "voice": [], "melody": [], "vocal": [], "bass": [], "stops": [], "swells": []}}
+
+
+def blink_times(events, group):
+    return sorted(e["t"] + t for e in events if e["type"] == "hits" and group in e["groups"] for t in e.get("times", []))
+
+
+class RushTests(unittest.TestCase):
+    def test_the_blinking_speeds_up_towards_the_chorus(self):
+        events = design.generate(build_map(), design.merged_settings({}))
+        times = blink_times(events, "WALL_LEDS")
+        early, late = [t for t in times if 16000 <= t < 20000], [t for t in times if 27500 <= t < 31500]
+        self.assertGreater(len(late), len(early))
+        sparks = [e for e in events if e["type"] == "pattern" and e["groups"] == ["PIXEL_TUBES"] and e["pattern"] == "random"]
+        self.assertTrue(any(16000 <= e["t"] < 32000 for e in sparks))
+
+    def test_it_can_be_switched_off(self):
+        on = design.generate(build_map(), design.merged_settings({}))
+        off = design.generate(build_map(), design.merged_settings({"rush": False}))
+        self.assertGreater(len(blink_times(on, "WALL_LEDS")), len(blink_times(off, "WALL_LEDS")))
+
+    def test_half_a_room_never_blinks_faster_than_three_times_a_second(self):
+        m = build_map()
+        show = design._Show(m, design.merged_settings({}))
+        follow.ramp(show, "b", 16000, 32000, ("#FF0000", "#00FF00", "#0000FF"), True)
+        for group in ("WALL_LEDS", "HEATING_ELEMENTS"):
+            times = blink_times(show.events, group)
+            self.assertTrue(times)
+            self.assertTrue(all(b - a >= 333 for a, b in zip(times, times[1:])), group)
+
+
+class PaletteTests(unittest.TestCase):
+    def test_parts_wear_their_own_colours(self):
+        o = design.merged_settings({})
+        verse, _, chorus = build_map()["sections"]
+        self.assertNotEqual(design.section_colors(verse, o), design.section_colors(chorus, o))
+        self.assertEqual(design.section_palette(chorus, o), design.PALETTES["Cooker Room"])
+
+    def test_one_palette_for_the_whole_song_is_still_possible(self):
+        o = design.merged_settings({"journey": False})
+        for s in build_map()["sections"]:
+            self.assertEqual(design.section_palette(s, o), design.PALETTES["Cooker Room"])
+
+    def test_your_palette_for_one_part_or_one_section(self):
+        mine = ["#010203", "#040506", "#070809", "#0A0B0C", "#0D0E0F", "#101112"]
+        o = design.merged_settings({"custom_palettes": {"Mine": mine}, "part_palettes": {"verse": "Mine"}})
+        verse, build, _ = build_map()["sections"]
+        self.assertEqual(design.section_palette(verse, o), mine)
+        self.assertEqual(design.section_palette({**build, "palette": "Mine"}, o), mine)
+        events = design.generate(build_map(), o)
+        self.assertTrue(any(e.get("color") in mine for e in events if e["t"] < 16000))
+
+    def test_saved_palettes_survive_and_broken_ones_are_ignored(self):
+        with tempfile.TemporaryDirectory() as folder, mock.patch.dict(os.environ, {"COOKER_CACHE": folder}):
+            self.assertEqual(palettes.load(), {})
+            palettes.save({"Mine": ["#FF0000"] * 6, "Broken": ["red"]})
+            self.assertEqual(palettes.load(), {"Mine": ["#FF0000"] * 6})
 
 
 class SafetyTests(unittest.TestCase):

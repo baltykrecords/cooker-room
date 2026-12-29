@@ -6,7 +6,7 @@ from PySide6.QtCore import QPointF, QRectF, Qt
 from PySide6.QtGui import QColor, QPainter, QPen, QPolygonF, QRadialGradient
 from PySide6.QtWidgets import QWidget
 
-from .. import preset as preset_mod
+from .. import preset as preset_mod, rig
 from ..design import GROUPS
 
 
@@ -16,29 +16,10 @@ def _layout():
     def add(g, x, z, **extra):
         f[g].append(dict(x=x, z=z, **extra))
 
-    cells = [(ix * 5.8, iz * 5.8) for ix in range(-7, 8) for iz in range(-7, 8)]
-    cells = [(x, z) for x, z in cells if not (abs(x) > 29 and abs(z) < 9) and z > -46]
-    for x, z in sorted(cells, key=lambda c: (math.hypot(*c), c))[:139]:  # as many tiles as the game has
-        add("DANCE_FLOOR", x, z, w=5, h=5)
-    for z in (-26, 26):
-        for x in range(-22, 23, 4):
-            add("PIXEL_TUBES", x, z)
-    for x in (-39, 39):
-        for z in range(-20, 21, 5):
-            add("PIXEL_TUBES", x, z)
-    for z in (-18, 0, 18):
-        add("MOVING_HEADS", -34.5, z), add("MOVING_HEADS", 34.5, z)
-    for x in (-22, 0, 22):
-        add("MOVING_HEADS", x, -31.5), add("MOVING_HEADS", x, 31.5)
-    for x, z in ((-19, -31.5), (19, -31.5), (-19, 31.5), (19, 31.5), (-6, 7), (6, 7), (-50, -22), (50, -22), (-50, 22), (50, 22)):
-        add("SPOTLIGHTS", x, z)
-    for z in (-31.5, 31.5):
-        for x in (-18, -7, 7, 18):
-            add("BLINDERS", x, z)
-    for x, z in ((-33, -30), (33, -30), (-33, 30), (33, 30), (-14, -31), (14, -31), (-34, 0), (34, 0), (-14, 31), (14, 31)):
-        add("LASERS", x, z)
-    for x, z in ((-28, -31.5), (28, -31.5), (-28, 31.5), (28, 31.5), (-34.5, -9), (34.5, -9), (-34.5, 9), (34.5, 9)):
-        add("STROBES", x, z)
+    sizes = {"DANCE_FLOOR": dict(w=5, h=5)}
+    for g, points in rig.POINTS.items():  # as read from the club
+        for x, z in points:
+            add(g, x, z, **sizes.get(g, {}))
     for k in range(8):
         a = k * math.pi / 4 + math.pi / 8
         add("HEATING_ELEMENTS", math.cos(a) * 16, math.sin(a) * 16, ang=a, len=12)
@@ -61,9 +42,8 @@ def _layout():
     for z in (-10, 8, 26):
         add("COOLING_ZONE_LEDS", -74, z, w=2, h=8)
     for group, items in f.items():
-        for key, fn in (("lr", lambda p: (p["x"] * 1000 + p["z"])), ("cd", lambda p: math.hypot(p["x"], p["z"])), ("an", lambda p: math.atan2(p["z"], p["x"]))):
-            for rank, item in enumerate(sorted(items, key=lambda p: (fn(p), p["x"], p["z"]))):
-                item[key] = rank
+        for item, ranks in zip(items, rig.units([(p["x"], p["z"]) for p in items])):
+            item.update(ranks)
     return f
 
 
@@ -84,7 +64,7 @@ class Stage(QWidget):
         effect = s["effect"]
         if self.calm and effect in ("chase", "alternate", "strobe", "flash"):
             effect = "breathe"
-        i, v, f = item["lr"], s["speed"], 1.0
+        i, v, f = item["col"], s["speed"], 1.0
         if effect == "breathe":
             f = 0.6 + 0.4 * math.sin(t * v * 1.2)
         elif effect == "wave":
@@ -100,7 +80,7 @@ class Stage(QWidget):
         for p in state["patterns"]:
             if group not in p[4]:
                 continue
-            w = preset_mod.weight(p, item["lr"], item["cd"], item["an"], len(FIXTURES[group])) * p[2] * (0.7 if self.calm else 1)
+            w = preset_mod.weight(p, item) * p[2] * (0.7 if self.calm else 1)
             if w > 0:
                 peak = p[0].get("intensity", 1)
                 if peak * w > b * 0.6:
@@ -159,12 +139,14 @@ class Stage(QWidget):
                     if group in ("MOVING_HEADS", "SPOTLIGHTS") and b > 0.02:
                         tx, tz = item["x"] * 0.45, item["z"] * 0.45
                         if group == "MOVING_HEADS":
-                            q, r, name = t * move.get("speed", 1) + item["lr"] * 0.5, move.get("range", 1) * 11, move["pattern"]
+                            pair = int(abs(item["z"]) / 8 + 0.5) + int(abs(item["x"]) / 16 + 0.5)  # the same for both sides
+                            side = 1 if item["x"] > 1 else -1 if item["x"] < -1 else 0
+                            q, r, name = t * move.get("speed", 1) + pair * 0.5, move.get("range", 1) * 11, move["pattern"]
                             dx, dz = {"sweep": (math.sin(q * 0.8) * 1.4, 0), "circle": (math.cos(q), math.sin(q)), "eight": (math.sin(q) * 1.3, math.sin(q * 2) * 0.6),
-                                      "alternate": (math.sin(t * move.get("speed", 1) + (item["lr"] % 2) * math.pi) * 1.3, 0),
-                                      "random": (math.sin(q * 1.7 + item["lr"] * 3) * 1.8, math.cos(q * 1.3 + item["lr"]) * 1.8),
+                                      "alternate": (math.sin(t * move.get("speed", 1) + (pair % 2) * math.pi) * 1.3, 0),
+                                      "random": (math.sin(q * 1.7 + pair * 3) * 1.8, math.cos(q * 1.3 + pair) * 1.8),
                                       "crowd": (math.sin(q * 0.6) * 1.9, math.sin(q * 0.23) * 1.3)}.get(name, (0, 0))
-                            tx, tz = tx + dx * r, tz + dz * r
+                            tx, tz = tx + dx * r * side, tz + dz * r
                         c.setAlphaF(0.2 * b)
                         p.setBrush(c)
                         end = pt(tx, tz)
@@ -173,16 +155,17 @@ class Stage(QWidget):
                     if group == "LASERS" and state["laser"] != "off" and b > 0.02:
                         c.setAlphaF(0.5 * b)
                         p.setPen(QPen(c, 1))
-                        base = math.atan2(-item["z"], -item["x"])
+                        base = math.atan2(-item["z"], -abs(item["x"]))  # worked out on one side, flipped for the other
+                        phase = int(abs(item["x"]) / 12) + int(abs(item["z"]) / 12)
                         for k in range(-3, 4):
-                            a = base + k * 0.14 + 0.2 * math.sin(t * 1.3 + item["lr"])
+                            a = base + k * 0.14 + 0.2 * math.sin(t * 1.3 + phase)
                             if state["laser"] == "cross":
                                 a = base + (1 if k % 2 else -1) * (0.15 + 0.3 * abs(math.sin(t + k)))
                             elif state["laser"] == "sweep":
-                                a = base + 0.7 * math.sin(t * 1.1 + item["lr"]) + k * 0.025
+                                a = base + 0.7 * math.sin(t * 1.1 + phase) + k * 0.025
                             elif state["laser"] == "tunnel":
                                 a = base + 0.3 * math.cos(t * 1.4 + k)
-                            p.drawLine(at, at + QPointF(math.cos(a) * 45 * scale, math.sin(a) * 45 * scale))
+                            p.drawLine(at, at + QPointF((-1 if item["x"] < 0 else 1) * math.cos(a) * 45 * scale, math.sin(a) * 45 * scale))
                         p.setPen(Qt.PenStyle.NoPen)
         if "EFFECTS" not in self.muted:
             def glow(x, z, radius, color, alpha):

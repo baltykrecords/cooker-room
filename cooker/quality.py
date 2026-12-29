@@ -6,7 +6,7 @@ empty, static or repetitive; they cannot say whether a show is good. Only watchi
 import copy
 
 from . import follow, preset as preset_mod
-from .design import GROUPS, palette
+from .design import GROUPS, palette, section_colors, section_palette
 
 ROOM = [g for g in GROUPS if g not in ("STROBES", "BLINDERS", "COOLING_ZONE_LEDS", "AMBIENT")]
 SAMPLE = 0.25
@@ -91,7 +91,11 @@ def evaluate(data, music_map, settings=None):
         t += bar * 4
     repeated = sum(a == b for a, b in zip(signatures, signatures[1:]))
     colors = {e["color"].upper() for e in data["events"] if "color" in e}
-    allowed = {c.upper() for c in palette(settings)} | {c.upper() for c in settings.get("group_colors", {}).values()} if settings else colors
+    allowed = colors
+    if settings:
+        allowed = {c.upper() for c in palette(settings)} | {c.upper() for c in settings.get("group_colors", {}).values()}
+        for s in music_map["sections"]:  # every part may wear its own palette
+            allowed |= {c.upper() for c in (*section_palette(s, settings), *section_colors(s, settings))}
     if settings and settings.get("follow", True) and settings.get("calm_colours", "contrast") == "contrast":
         allowed |= {c.upper() for c in follow.KEYS_CONTRAST + follow.CHORDS_CONTRAST}  # the colours of notes and chords
     used = {g for g in ROOM + ["BLINDERS"] if any(s["bright"][g] > 0.4 for s in samples)}
@@ -126,7 +130,6 @@ def improve(events, music_map, settings):
     if not data["events"]:
         return events, []
     _, issues, _ = evaluate(data, music_map, settings)
-    pal = palette(settings)
     beat = 60000 / music_map["tempo"]["bpm"]
     done = []
 
@@ -139,6 +142,7 @@ def improve(events, music_map, settings):
     for kind, t, amount, text in issues:
         ms = t * 1000
         section = section_at(ms)
+        pal = section_palette(section, settings)
         if section["type"] in ("outro", "pre-drop") or ms > music_map["track"]["duration_ms"] - 3000:
             continue
         if (settings or {}).get("follow", True) and follow.role(section, music_map) == "lead":
@@ -147,7 +151,7 @@ def improve(events, music_map, settings):
             for k in range(1, int(amount // 9) + 1):
                 at = ms + k * amount * 1000 / (int(amount // 9) + 1)
                 add(at, "movement", pattern=["eight", "circle", "sweep", "alternate"][k % 4], speed=0.8, range=1.2)
-                add(at, "pattern", groups=["PIXEL_TUBES"], pattern=["left_right", "right_left", "center_out"][k % 3],
+                add(at, "pattern", groups=["PIXEL_TUBES"], pattern=["center_out", "alternate", "outside_in"][k % 3],
                     dur=int(min(8000, amount * 1000 - (at - ms))), step=int(beat), hold=int(beat), intensity=0.6, color=pal[2])
             done.append(text + " - added a movement change and a tube run")
         elif kind == "empty":
