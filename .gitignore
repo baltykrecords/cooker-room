@@ -1,0 +1,15 @@
+# downloaded models and their licences stay out of the repository
+models/
+# environments and build output
+.venv/
+.venv-build/
+dist/
+build/
+__pycache__/
+*.pyc
+# songs and saved work never go online by accident
+*.mp3
+*.wav
+*.flac
+*.ogg
+*.cooker.json

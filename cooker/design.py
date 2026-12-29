@@ -1,0 +1,640 @@
+"""Lighting design: Musical Map -> events. It never looks at audio and never runs a model.
+Times are integer milliseconds. Output is deterministic for a given map and settings."""
+import copy
+import json
+
+GROUPS = ["FLOOR_LEDS", "DANCE_FLOOR", "DJ_BOOTH_LEDS", "HEATING_ELEMENTS", "MAIN_CEILING_LEDS", "FAN_LIGHTING", "PIXEL_TUBES", "MOVING_HEADS",
+          "SPOTLIGHTS", "LASERS", "BLINDERS", "STROBES", "WALL_LEDS", "TERRACE_LEDS", "DECORATIVE_LEDS", "ENTRANCE_LEDS", "COOLING_ZONE_LEDS", "AMBIENT"]
+LABELS = {"FLOOR_LEDS": "Floor strips", "DANCE_FLOOR": "LED floor tiles", "DJ_BOOTH_LEDS": "DJ booth", "HEATING_ELEMENTS": "Heating coils",
+          "MAIN_CEILING_LEDS": "Ceiling LEDs", "FAN_LIGHTING": "Ventilation fan", "PIXEL_TUBES": "Pixel tubes", "MOVING_HEADS": "Moving heads",
+          "SPOTLIGHTS": "Spotlights", "LASERS": "Lasers", "BLINDERS": "Blinders", "STROBES": "Strobes", "WALL_LEDS": "Wall LEDs",
+          "TERRACE_LEDS": "Terrace", "DECORATIVE_LEDS": "Architectural", "ENTRANCE_LEDS": "Entrance", "COOLING_ZONE_LEDS": "Cooling zone", "AMBIENT": "Ambient"}
+FIXTURES = {"DANCE_FLOOR": 94, "PIXEL_TUBES": 42, "MOVING_HEADS": 12, "SPOTLIGHTS": 10, "BLINDERS": 8, "STROBES": 8, "LASERS": 10}
+PATTERNS = ["sequential", "alternate", "wave", "chase", "center_out", "outside_in", "left_right", "right_left", "random", "rotate", "pulse"]
+MOVES = ["none", "sweep", "circle", "eight", "alternate", "random", "crowd"]
+EFFECTS = ["none", "pulse", "breathe", "wave", "chase", "alternate", "sequence", "flash", "strobe"]
+FANS = ["OFF", "SLOW", "NORMAL", "HIGH", "OVERDRIVE"]
+FLAMES = ["SINGLE BURST", "ALTERNATING FLAMES", "LEFT TO RIGHT", "RIGHT TO LEFT", "DOUBLE BURST", "FULL STAGE IGNITION"]
+LASER_MODES = ["off", "fan", "cross", "sweep", "tunnel"]
+# colour slots: dominant, secondary, accent, highlight, deep, white
+PALETTES = {
+    "Cooker Room": ["#FF6A00", "#C2410C", "#FFA000", "#FFC94D", "#8B0A0A", "#FFE8CC"],
+    "Dark Techno": ["#C40000", "#D2460A", "#FF9500", "#FFB347", "#5E0000", "#FFE8CC"],
+    "Industrial": ["#FFA000", "#C9A227", "#FF7A00", "#E0C040", "#7A0C0C", "#F2F2EE"],
+    "Underground": ["#A80000", "#8A0F28", "#C2410C", "#FF8A3C", "#4A0505", "#FFE6CF"],
+    "Monochrome": ["#FFF4E6", "#B8B0A8", "#FF1E14", "#FFFFFF", "#3A3A3A", "#FFFFFF"],
+    "Cold Contrast": ["#00C8FF", "#0A45D6", "#9FE8FF", "#FFFFFF", "#071A66", "#FFFFFF"],
+    "Melodic": ["#FF9A1F", "#7A5CA8", "#FFE8CC", "#FFC966", "#3A1838", "#4A78C0"],
+    "Minimal": ["#FF6A00", "#8B0A0A", "#FFE8CC", "#FFA000", "#3A0500", "#FFE8CC"],
+}
+ROLES = {"intro": (4, 1, 2), "build": (1, 0, 3), "pre-drop": (4, 1, 5), "drop": (0, 2, 5), "main": (1, 0, 2), "verse": (4, 1, 2), "chorus": (0, 2, 5),
+         "breakdown": (4, 1, 5), "bridge": (1, 4, 2), "interlude": (4, 1, 2), "transition": (1, 4, 2), "outro": (4, 1, 2)}
+# phrase: bars per composition. rhythm: beats between floor steps. tubes: tube steps per beat. layers: how much is stacked
+DENSITY = {"minimal": dict(phrase=8, rhythm=2, tubes=0.5, booth=2, layers=1, fills=False, glow=0.62, split=False),
+           "balanced": dict(phrase=4, rhythm=1, tubes=1, booth=1, layers=2, fills=True, glow=1.0, split=False),
+           "dynamic": dict(phrase=4, rhythm=1, tubes=2, booth=1, layers=3, fills=True, glow=1.07, split=True),
+           "intense": dict(phrase=2, rhythm=1, tubes=2, booth=1, layers=4, fills=True, glow=1.15, split=False)}
+# which fixtures answer to which part of the music (editable in the app)
+MAPPING = {"kick": "DANCE_FLOOR", "bass": "DJ_BOOTH_LEDS", "snare": "SPOTLIGHTS", "hats": "PIXEL_TUBES", "vocals": "SPOTLIGHTS",
+           "energy": "MAIN_CEILING_LEDS", "melody": "FAN_LIGHTING", "piano": "SPOTLIGHTS", "pads": "MAIN_CEILING_LEDS",
+           "lead": "MOVING_HEADS", "synth": "PIXEL_TUBES", "guitar": "TERRACE_LEDS", "strings": "WALL_LEDS"}
+DEFAULTS = {"mode": "professional", "palette": "Cooker Room", "density": "balanced", "intensity": 1.0, "movement": 1.0, "fade": 1.0,
+            "variation": 0.6, "variation_seed": 0, "max_major": 2, "blackout": True, "flashes": True, "auto_mirror": False, "quality_pass": True,
+            "high_confidence": 0.6, "low_confidence": 0.4, "layers_off": [], "energy": "auto",
+            "fx": {"smoke": True, "co2": True, "flames": True, "sparks": False, "confetti": False, "strobes": False, "mirror": False, "blinders": True, "lasers": True},
+            "strobe": {"rate": 2.0, "duration": 1.0, "intensity": 0.6, "group": "STROBES"}, "mapping": MAPPING, "group_colors": {}, "custom_palettes": {}}
+
+
+def palette(settings):
+    return settings["custom_palettes"].get(settings["palette"]) or PALETTES.get(settings["palette"]) or PALETTES["Cooker Room"]
+
+
+def section_colors(section, settings):
+    pal = palette(settings)
+    return section.get("colors") or [pal[i] for i in ROLES.get(section["type"], ROLES["main"])]
+
+
+def merged_settings(saved):
+    """Settings from an older project, completed with today's defaults."""
+    out = copy.deepcopy(DEFAULTS)
+    for key, value in (saved or {}).items():
+        out[key] = {**out[key], **value} if isinstance(out.get(key), dict) and isinstance(value, dict) else value
+    return out
+
+
+ENERGY = {"auto": "Match the track", "relaxed": "Relaxed", "club": "Club", "peak": "Peak"}
+# half the room each, so that the beat can swing from one to the other
+HALF_A = ["HEATING_ELEMENTS", "MAIN_CEILING_LEDS", "WALL_LEDS", "FAN_LIGHTING", "ENTRANCE_LEDS"]
+HALF_B = ["TERRACE_LEDS", "FLOOR_LEDS", "DJ_BOOTH_LEDS", "DECORATIVE_LEDS", "AMBIENT"]
+
+
+def track_power(m):
+    """0 to 1: how hard the track hits, from its loudness, drum density and tempo."""
+    seconds = m["track"]["duration_ms"] / 1000
+    loud = m["track"].get("loudness_db", -14.0)
+    part = lambda x: min(1.0, max(0.0, x))
+    return round(0.4 * part((loud + 20) / 11) + 0.3 * part((len(m["drums"]) / max(1, seconds) - 2) / 3) + 0.3 * part((m["tempo"]["bpm"] - 95) / 55), 2)
+
+
+def show_style(m, settings):
+    """The energy of show to make: the operator's choice, or judged from the track."""
+    choice = settings.get("energy", "auto")
+    if choice != "auto":
+        return choice
+    power = track_power(m)
+    return "peak" if power >= 0.7 else "club" if power >= 0.2 else "relaxed"
+
+
+def _every(items, n):
+    return items[::max(1, int(n))]
+
+
+def _turn(names, index):
+    return names[index % len(names)]
+
+
+# base levels per section type: wash, coils, ceiling, fan, booth, movers, spots, tubes, floor strips, lasers
+LOOK = {"intro": (.14, .38, .06, .16, .22, .34, .2, .1, .08, 0), "build": (.2, .45, .25, .4, .45, .45, .25, .2, .3, 0),
+        "pre-drop": (.05, .12, 0, .15, .2, 0, 0, 0, 0, 0), "drop": (.35, .85, .65, .85, .85, .95, .55, .45, .6, .85),
+        "chorus": (.38, .8, .6, .8, .8, .85, .6, .4, .55, .7), "main": (.2, .6, .35, .5, .55, .6, .25, .25, .35, .35),
+        "verse": (.16, .42, .22, .38, .45, .48, .38, .18, .25, .2), "breakdown": (.22, .35, .2, .3, .3, .45, .45, .15, .15, 0),
+        "bridge": (.25, .4, .3, .35, .35, .5, .45, .22, .2, .2), "interlude": (.2, .4, .2, .3, .3, .4, .35, .15, .15, 0),
+        "transition": (.22, .45, .25, .4, .4, .5, .3, .2, .25, 0), "outro": (.25, .45, .25, .35, .4, .4, .2, .15, .25, 0)}
+WASH = ["AMBIENT", "WALL_LEDS", "TERRACE_LEDS", "DECORATIVE_LEDS", "ENTRANCE_LEDS"]
+
+
+class _Show:
+    def __init__(self, m, settings):
+        self.m, self.o = m, settings
+        self.events, self.majors = [], []
+        self.duration = m["track"]["duration_ms"]
+        self.beat = 60000 / m["tempo"]["bpm"]
+        self.pal = palette(settings)
+        self.mapping = {**MAPPING, **settings.get("mapping", {})}
+        self.overrides = settings.get("group_colors", {})
+
+    def level(self, x):
+        return round(min(1.0, max(0.0, x * self.o["intensity"])), 3)
+
+    def speed(self, x):
+        return round(min(3.0, max(0.25, x * self.o["movement"])), 2)
+
+    def add(self, t, kind, sid, **extra):
+        t = int(round(t))
+        if 0 <= t < self.duration - 20:
+            self.events.append({"t": t, "type": kind, "section": sid, **extra})
+
+    def fade(self, t, sid, groups, value=None, color=None, dur=500):
+        by_color = {}
+        for g in groups:
+            by_color.setdefault(self.overrides.get(g, color) if color else None, []).append(g)
+        for c, gs in by_color.items():
+            extra = {"groups": gs, "dur": int(min(30000, max(50, dur)))}
+            if value is not None:
+                extra["intensity"] = self.level(value)
+            if c:
+                extra["color"] = c
+            self.add(t, "fade", sid, **extra)
+
+    def pattern(self, sid, start, end, group, name, triggers, hold, intensity, color):
+        if end - start < 300:
+            return
+        e = {"groups": [group], "pattern": name, "dur": int(min(240000, end - start)), "hold": int(min(8000, max(50, hold))),
+             "intensity": self.level(intensity), "color": self.overrides.get(group, color)}
+        if triggers is None:
+            e["step"] = e["hold"]
+        else:
+            times = [max(0, int(t - start)) for t in triggers if start - 30 <= t < end - 20][:300]
+            if not times:
+                return
+            e["times"] = times
+        self.add(start, "pattern", sid, **e)
+
+    def hits(self, sid, hits, groups, value, hold, color=None):
+        for i in range(0, len(hits), 300):
+            part = hits[i:i + 300]
+            extra = {"groups": groups, "intensity": self.level(value), "dur": int(hold), "times": [h - part[0] for h in part]}
+            if color:
+                extra["color"] = color
+            self.add(part[0], "hits", sid, **extra)
+
+
+def _grid(beats, a, b, per_beat, fallback):
+    """Times between a and b: `per_beat` steps in every beat."""
+    out = []
+    for i, t in enumerate(beats):
+        nxt = beats[i + 1] if i + 1 < len(beats) else t + fallback
+        if per_beat >= 1:
+            out += [t + (nxt - t) * k / per_beat for k in range(int(per_beat))]
+        elif i % int(round(1 / per_beat)) == 0:
+            out.append(t)
+    return [int(t) for t in out if a - 30 <= t < b - 40]
+
+
+# the game accepts 2000 events, 200,000 characters and 6000 triggers; stay a little inside all three
+BUDGET_EVENTS, BUDGET_CHARS, BUDGET_TRIGGERS = 1850, 182000, 5600
+# what to give up first when a long track needs more than that
+TRIMS = [lambda e: e["type"] == "pulse" and e["groups"] != ["BLINDERS"],
+         lambda e: e["type"] == "effect",
+         lambda e: e["type"] == "pattern" and e["groups"][0] in ("DECORATIVE_LEDS", "TERRACE_LEDS", "FAN_LIGHTING", "WALL_LEDS"),
+         lambda e: e["type"] == "smoke" or (e["type"] == "pattern" and e["groups"][0] in ("SPOTLIGHTS", "MAIN_CEILING_LEDS"))]
+
+
+def _measure(events):
+    from .preset import to_wire  # preset imports this module, so import late
+    text = sum(len(json.dumps(to_wire(e), separators=(",", ":"))) + 1 for e in events)
+    return len(events), text, sum(len(e.get("times", [])) for e in events)
+
+
+def fits(events):
+    n, chars, triggers = _measure(events)
+    return n <= BUDGET_EVENTS and chars <= BUDGET_CHARS and triggers <= BUDGET_TRIGGERS
+
+
+def _halve_triggers(events):
+    out = []
+    for e in events:
+        if e["type"] == "pattern" and len(e.get("times", [])) > 8:
+            e = {**e, "times": e["times"][::2], "hold": min(8000, int(e["hold"] * 1.7))}
+        out.append(e)
+    return out
+
+
+def generate(m, settings, only=None):
+    """Events for the whole map, or only for the sections whose ids are in `only`. Deterministic.
+
+    A long, busy track can need more than the game accepts: phrases are made longer first, then detail is dropped."""
+    for stretch in (1, 2):
+        events = _compose(m, settings, only, stretch)
+        if fits(events):
+            return events
+    events = _halve_triggers(events)
+    for drop in TRIMS:
+        if fits(events):
+            break
+        events = [e for e in events if not drop(e)]
+    # still too big: thin a third of what is left each pass; it ends when it fits or nothing more can go
+    for kinds in (("pattern",), ("flash", "smoke", "movement"), ("fade",), ("hits", "pattern", "fade", "lasers", "fan_speed", "pulse")):
+        while not fits(events):
+            candidates = [i for i, e in enumerate(events) if e["type"] in kinds and e.get("groups") != ["ALL"]]
+            unwanted = set(candidates[1::3])
+            if not unwanted:
+                break
+            events = [e for i, e in enumerate(events) if i not in unwanted]
+    return events
+
+
+def _compose(m, settings, only, stretch):
+    o = settings
+    style = show_style(m, o)
+    show = _Show(m, o)
+    den = DENSITY[o["density"]]
+    pal, mapping, beat = show.pal, show.mapping, show.beat
+    fx, beats = o["fx"], m["beats_ms"]
+    low, high = o["low_confidence"], o["high_confidence"]
+    off = set(o.get("layers_off", []))
+    layers = {n: l for n, l in (m.get("instruments") or {}).get("layers", {}).items() if n not in off}
+    step_ms = (m.get("instruments") or {}).get("step_ms", 500)
+    sections = m["sections"]
+    big_ids = [s["id"] for s in sections if s["type"] in ("drop", "chorus")]
+    vocals = [] if "vocals" in off else m["vocals"]
+    drum_layer = {"kick": "kick", "snare": "snare", "clap": "snare", "closed_hat": "hats", "open_hat": "hats"}
+    drums = [h for h in m["drums"] if h["confidence"] >= low and drum_layer.get(h["type"]) not in off]
+
+    def drum_times(a, b, *kinds):
+        return [h["t"] for h in drums if h["type"] in kinds and a - 30 <= h["t"] < b - 30]
+
+    def heard(name, a, b):
+        """(share of the stretch in which this layer is active, its mean intensity)."""
+        layer = layers.get(name)
+        if not layer:
+            return 0.0, 0.0
+        covered = sum(max(0, min(b, s["end"]) - max(a, s["start"])) for s in layer["segments"] if s["confidence"] >= low)
+        i, j = a // step_ms, max(a // step_ms + 1, b // step_ms)
+        part = layer["intensity"][i:j]
+        return covered / max(1, b - a), (sum(part) / len(part) if part else 0.0)
+
+    counts = {}
+    for number, s in enumerate(sections):
+        kind = s["type"]
+        counts[kind] = counts.get(kind, 0) + 1
+        nth = counts[kind] - 1
+        if only is not None and s["id"] not in only:
+            continue
+        a, b, sid = s["start"], s["end"], s["id"]
+        length = b - a
+        if length < 200:
+            continue
+        dom, sec, acc = section_colors(s, o)
+        sure = s["user"] or s["confidence"] >= low
+        # in a peak show, any stretch as strong as a drop is lit like one, whatever it was called
+        hot = style == "peak" and sure and (kind in ("drop", "chorus") or (kind in ("main", "verse") and s["energy"] >= 0.78))
+        big = (kind in ("drop", "chorus") and sure) or hot
+        calm = kind in ("intro", "breakdown", "interlude", "outro")
+        wash, coil, ceil, fan, booth, move, spot, tube, strip, laser = LOOK[kind]
+        if hot:  # a dark base, so every hit has somewhere to jump from
+            wash, coil, ceil, fan, booth, move, spot, tube, strip, laser = (.1, .26, .16, .3, .24, .9, .4, .25, .16, .95)
+        elif style == "peak" and kind in ("breakdown", "bridge", "interlude"):
+            wash, coil, ceil, booth, strip = (x * 0.65 for x in (wash, coil, ceil, booth, strip))
+        if o["mode"] == "automatic":
+            ceil, tube = ceil * 0.9, tube * 0.9
+        seed = number + nth + o.get("variation_seed", 0)
+        final = bool(big_ids) and sid == big_ids[-1]
+        lift = 1.0 + 0.08 * min(2, nth) + (0.08 if final else 0)  # later repeats of a part are a little bigger
+        # density sets how brightly the room sits as well as how busy it is
+        glow = den["glow"] * (0.85 if style == "relaxed" else 1.0)
+        wash, coil, ceil, fan, booth, move, spot, tube, strip = (min(1.0, x * glow) for x in (wash, coil, ceil, fan, booth, move, spot, tube, strip))
+
+        # ----- layer 1: the atmosphere of the section -----
+        fade = 120 if big else min(length * 0.3, max(300, 4 * beat * o["fade"]))
+        for groups, color, value in ((WASH, dom, wash), (["HEATING_ELEMENTS"], dom, coil * lift), (["MAIN_CEILING_LEDS"], sec, ceil * lift),
+                                     (["FAN_LIGHTING"], sec, fan), (["DJ_BOOTH_LEDS"], acc, booth), (["FLOOR_LEDS"], dom, strip),
+                                     (["MOVING_HEADS"], sec, move * lift), (["SPOTLIGHTS"], acc, spot), (["PIXEL_TUBES"], sec, tube),
+                                     (["DANCE_FLOOR"], dom, 0), (["LASERS"], acc, laser if fx["lasers"] else 0)):
+            show.fade(a, sid, groups, value, color, fade)
+        show.add(a, "effect", sid, groups=["MAIN_CEILING_LEDS"], effect="breathe" if calm else "none", speed=0.6)
+        show.add(a, "effect", sid, groups=["WALL_LEDS", "TERRACE_LEDS"], effect="wave" if not calm else "breathe", speed=0.8 if big else 0.5)
+        show.add(a, "effect", sid, groups=["FAN_LIGHTING"], effect="chase" if big else "none", speed=1.0)
+        show.add(a, "fan_speed", sid, value="OVERDRIVE" if big and final else "HIGH" if big else "SLOW" if calm else "NORMAL")
+        show.add(a, "lasers", sid, value=(_turn(["fan", "cross", "tunnel"], seed) if big else "sweep") if fx["lasers"] and laser > 0 else "off")
+        if fx["smoke"]:
+            show.add(a, "smoke", sid, value=3 if big and final else 2 if big else 0 if kind == "pre-drop" else 1)
+        if fx["mirror"] and o["auto_mirror"]:
+            show.add(a, "mirrorball", sid, value=0.7 if kind in ("breakdown", "bridge") else 0)
+
+        bars = [x for x in m["bars"] if a - 30 <= x["start"] < b - 100]
+        downbeats = [x["start"] for x in bars] or [a]
+        grid = _grid(beats, a, b, 1, beat)
+
+        if kind == "pre-drop":
+            if o["blackout"]:
+                show.add(max(a, b - beat), "set_intensity", sid, groups=["ALL"], intensity=0)
+            continue
+
+        trusted = s["user"] or s["confidence"] >= high or (hot and kind in ("main", "verse") and s["energy"] >= 0.85 and s["confidence"] >= high - 0.15)
+
+        # ----- phrases -----
+        size = den["phrase"] * stretch
+        starts = downbeats[::size]
+        if len(starts) > 1 and b - starts[-1] < beat * 6:
+            starts.pop()
+        phrases = [(a if i == 0 else starts[i], starts[i + 1] if i + 1 < len(starts) else b) for i in range(len(starts))]
+
+        if kind == "build" and sure:
+            _build(show, sid, s, a, b, (dom, sec, acc), den, grid, seed, style == "peak")
+        else:
+            for p, (pa, pb) in enumerate(phrases):
+                turn = seed + p * (1 if o["variation"] > 0.15 else 0)
+                part = [x for x in bars if pa - 30 <= x["start"] < pb - 100] or bars[:1]
+                energy = sum(0.5 * x["loud"] + 0.3 * x["bass"] + 0.2 * x["kick"] for x in part) / max(1, len(part))
+                kicks, snares, hats = drum_times(pa, pb, "kick"), drum_times(pa, pb, "snare", "clap"), drum_times(pa, pb, "closed_hat", "open_hat")
+                pulse_grid = _grid(beats, pa, pb, 1, beat)
+                playing = {n: heard(n, pa, pb) for n in ("piano", "pads", "lead", "synth", "guitar", "strings", "vocals")}
+                rhythmic = len(kicks) >= 2 or kind in ("drop", "chorus", "main", "verse")
+                second = [dom, sec, acc][turn % 3]
+
+                if hot:
+                    _peak_phrase(show, sid, pa, pb, p, turn, (dom, sec, acc), den, kicks, snares, pulse_grid, beats, trusted)
+                    continue
+
+                # colour and atmosphere travel from phrase to phrase inside the palette
+                if p:
+                    show.fade(pa, sid, ["MAIN_CEILING_LEDS"], ceil * lift * (0.75 + 0.5 * energy), [sec, acc, dom][p % 3], beat * 2)
+                    show.fade(pa, sid, ["HEATING_ELEMENTS"], coil * lift * (0.75 + 0.45 * energy), [dom, dom, sec][(p + nth) % 3], beat * 2)
+                    show.fade(pa, sid, ["WALL_LEDS", "TERRACE_LEDS"], wash * (0.8 + 0.6 * energy), [dom, sec][p % 2], beat * 2)
+                    show.fade(pa, sid, ["MOVING_HEADS"], move * lift * (0.85 + 0.3 * energy), [sec, acc, dom][(p + 1) % 3], beat)
+
+                # movement: one decision per phrase, shaped by what is playing
+                lead = playing["lead"][0] > 0.4 or playing["synth"][0] > 0.4
+                paths = ["sweep", "eight", "circle"] if calm else (["circle", "alternate", "crowd", "eight", "random"] if big else ["eight", "circle", "alternate", "sweep"])
+                path = _turn(paths, turn + (1 if lead else 0))
+                pace = (0.3 if calm else 1.15 if big else 0.7) * (0.8 + 0.5 * energy) * (1.2 if lead and not calm else 1)
+                show.add(pa, "movement", sid, pattern=path, speed=show.speed(pace), range=round(min(2, (0.8 if calm else 1.25 if big else 1.0) + 0.15 * (turn % 3)), 2))
+
+                # ----- layer 2: rhythm -----
+                if rhythmic:
+                    floor_triggers = _every(kicks, den["rhythm"]) if len(kicks) >= 3 * (pb - pa) / (beat * 8) else _every(pulse_grid, den["rhythm"] * (2 if calm else 1))
+                    names = ["center_out", "left_right", "rotate", "outside_in", "right_left", "alternate"] if big else ["sequential", "alternate", "rotate", "left_right", "random"]
+                    show.pattern(sid, pa, pb, mapping["kick"], _turn(names, turn + number), floor_triggers, beat * (0.9 if big else 1.3), 0.95 if big else 0.7, second if p % 2 else dom)
+                    ticks = _grid(beats, pa, pb, den["tubes"], beat) if den["tubes"] >= 1 else _every(pulse_grid, 2)
+                    if calm:
+                        ticks = _every(pulse_grid, 2)
+                    show.pattern(sid, pa, pb, mapping["hats"], _turn(["chase", "left_right", "right_left", "alternate", "center_out"], turn), ticks,
+                                 beat * (0.7 if den["tubes"] < 2 else 0.45), 0.85 if big else 0.6, [sec, acc][turn % 2])
+                    booth_hits = _every(kicks or pulse_grid, den["booth"])
+                    show.hits(sid, booth_hits, [mapping["bass"], "FLOOR_LEDS"], 1 if big else 0.85, min(500, max(90, beat * 0.55)))
+                    if den["layers"] >= 2 and (big or kind == "main"):
+                        show.pattern(sid, pa, pb, mapping["energy"], _turn(["center_out", "outside_in", "left_right", "rotate"], turn),
+                                     _every(pulse_grid, 2 if den["layers"] < 3 else 1), beat * 1.1, 0.85 if big else 0.65, acc if p % 2 else dom)
+                    if snares and (big or den["layers"] >= 3):
+                        show.pattern(sid, pa, pb, mapping["snare"], "alternate", snares, beat * 0.6, 0.95, pal[5] if big else acc)
+                        if den["layers"] >= 3:
+                            show.hits(sid, snares, ["MOVING_HEADS"], 1, min(400, beat * 0.5))
+                    if den["layers"] >= 4 and hats:
+                        show.pattern(sid, pa, pb, "DECORATIVE_LEDS", "chase", _every(hats, 2), beat * 0.4, 0.8, acc)
+                    if den["layers"] >= 3 and big:
+                        show.pattern(sid, pa, pb, "FAN_LIGHTING", "rotate", pulse_grid, beat * 0.8, 1, acc)
+                elif kind == "intro":
+                    show.pattern(sid, pa, pb, mapping["hats"], _turn(["wave", "left_right", "right_left"], turn), None, beat * 2, 0.4, sec)
+                else:
+                    # no beat: slow gestures that still move
+                    show.pattern(sid, pa, pb, mapping["kick"], _turn(["wave", "center_out", "rotate"], turn), _every(pulse_grid, 4) or [pa], beat * 3.5, 0.45, second)
+                    show.pattern(sid, pa, pb, mapping["hats"], _turn(["wave", "left_right", "right_left"], turn), None, beat * 2, 0.45, sec)
+                    show.pattern(sid, pa, pb, mapping["energy"], _turn(["outside_in", "center_out"], turn), _every(pulse_grid, 4) or [pa], beat * 3, 0.45, acc)
+
+                if den["split"] and pb - pa > beat * 10:
+                    half = pa + (pb - pa) // 2
+                    show.add(half, "movement", sid, pattern=_turn(paths, turn + 2), speed=show.speed(pace * 1.15), range=round(min(2, 1.1 + 0.2 * ((turn + 1) % 3)), 2))
+                    show.pattern(sid, half, pb, "DECORATIVE_LEDS" if calm else "TERRACE_LEDS", _turn(["right_left", "center_out", "alternate"], turn),
+                                 _every(_grid(beats, half, pb, 1, beat), 2), beat, 0.75, acc)
+
+                # ----- layer 3: what else is being played -----
+                expression = 0
+                limit = {1: 1, 2: 2, 3: 3, 4: 4}[den["layers"]]
+                for name, (cover, amount) in sorted(playing.items(), key=lambda kv: -kv[1][0] * (0.3 + kv[1][1])):
+                    if cover < 0.35 or expression >= limit:
+                        continue
+                    target = mapping.get(name, "SPOTLIGHTS")
+                    strength = 0.45 + 0.55 * min(1, amount * 1.6)
+                    if name == "piano":
+                        show.pattern(sid, pa, pb, target, _turn(["sequential", "center_out", "right_left"], turn), pulse_grid, beat * 1.2, strength, pal[5])
+                    elif name == "pads":
+                        show.fade(pa, sid, [target], min(1, ceil * lift + 0.35 * amount), acc, min(pb - pa, beat * 8))
+                        show.pattern(sid, pa, pb, "WALL_LEDS", "wave", None, beat * 2, 0.35 + 0.4 * amount, acc)
+                    elif name == "lead":
+                        show.pattern(sid, pa, pb, "PIXEL_TUBES", "wave", None, beat / 2, strength, acc)
+                    elif name == "synth":
+                        show.pattern(sid, pa, pb, "TERRACE_LEDS", "chase", _every(pulse_grid, 1), beat * 0.7, strength * 0.9, [acc, sec][turn % 2])
+                    elif name == "vocals":
+                        show.pattern(sid, pa, pb, mapping["vocals"], _turn(["alternate", "sequential"], turn), _every(downbeats_in(downbeats, pa, pb), 1), beat * 3, 0.6, pal[3])
+                    else:
+                        show.pattern(sid, pa, pb, target, "alternate", _every(pulse_grid, 2), beat, strength, acc)
+                    expression += 1
+
+                # a short fill closes the phrase, and the two sides of the room answer each other
+                if den["fills"] and rhythmic and not calm and pb - pa > beat * 8 and p % 2 == 1:
+                    eighths = _grid(beats, pb - int(beat * 2), pb, 2, beat)
+                    show.pattern(sid, pb - int(beat * 2), pb, mapping["hats"], _turn(["left_right", "right_left"], turn), eighths, beat * 0.4, 1, pal[3])
+                    for k, t in enumerate(_grid(beats, pb - int(beat * 2), pb, 1, beat)):
+                        show.add(t, "pulse", sid, groups=[["WALL_LEDS", "TERRACE_LEDS"][k % 2]], color=acc, intensity=show.level(0.9), dur=int(beat * 0.6))
+
+                # a small accent where a later phrase of a big section begins
+                if big and p and p % 2 == 0:
+                    if o["flashes"]:
+                        show.add(pa, "flash", sid, groups=["MOVING_HEADS"], color=pal[5], dur=140, intensity=show.level(0.9))
+                    if trusted and fx["co2"] and p % 4 == 2:
+                        show.majors.append((pa, 8, 1200, "co2", {}, sid))
+                    elif trusted and fx["flames"] and p % 4 == 0:
+                        show.majors.append((pa, 8, 2500, "flame_burst", {"value": _turn(["LEFT TO RIGHT", "RIGHT TO LEFT", "ALTERNATING FLAMES"], turn)}, sid))
+
+        # ----- layer 4: highlights -----
+        if big:
+            if trusted:
+                _drop_impact(show, sid, a, b, (dom, sec, acc), seed + counts[kind], final, grid, style == "peak")
+        elif kind in ("breakdown", "bridge") and number:
+            show.add(a, "pulse", sid, groups=["SPOTLIGHTS"], color=pal[5], intensity=show.level(0.8), dur=int(min(4000, beat * 4)))
+            if fx["smoke"]:
+                show.add(a + 100, "smoke", sid, value=2)
+        if kind == "outro":
+            for i, groups in enumerate((["LASERS", "PIXEL_TUBES", "DANCE_FLOOR"], ["MOVING_HEADS", "SPOTLIGHTS", "FLOOR_LEDS"], ["ALL"])):
+                t = a + length * (0.4 + 0.18 * i)
+                show.fade(t, sid, groups, 0, None, max(500, min(b - t - 100, length * 0.35)))
+
+        following = sections[number + 1] if number + 1 < len(sections) else None
+        if o["blackout"] and following and following["type"] in ("drop", "chorus") and kind not in ("build", "pre-drop", "drop", "chorus"):
+            show.fade(b - beat * 4, sid, ["ALL"], 0.1, None, beat * 3)
+
+        # new instruments announce themselves; slow arrivals are followed instead
+        for name, layer in layers.items():
+            if name in ("kick", "snare", "hats", "bass", "ambient"):
+                continue
+            for seg in layer["segments"]:
+                if not (a <= seg["start"] < b - 1000) or seg["start"] < 1000 or seg["confidence"] < low:
+                    continue
+                target = mapping.get(name, "SPOTLIGHTS")
+                if seg["entrance"] == "gradual":
+                    show.fade(seg["start"], sid, [target], min(1, 0.5 + seg["intensity"]), acc, max(3000, seg["fade_ms"]))
+                elif seg["end"] - seg["start"] > 4000:
+                    show.pattern(sid, seg["start"], min(b, seg["start"] + beat * 4), target, "center_out", _grid(beats, seg["start"], seg["start"] + int(beat * 4), 2, beat), beat * 0.45, 1, pal[3])
+        last = -9000
+        for i, v in enumerate(vocals):
+            quiet_before = v["start"] - (vocals[i - 1]["end"] if i else -9000)
+            if a <= v["start"] < b and v["confidence"] >= high and quiet_before >= 700 and v["start"] - last > 6000:
+                show.add(v["start"], "pulse", sid, groups=[mapping["vocals"], "DJ_BOOTH_LEDS"], color=pal[3], intensity=show.level(0.95), dur=int(min(4000, max(800, v["end"] - v["start"]))))
+                last = v["start"]
+
+    # never more major effects at once than the operator allows
+    running, last_flame = [], -30000
+    for t, _, ms, kind, extra, sid in sorted(show.majors, key=lambda x: (x[0], x[1])):
+        if sum(end > t + 10 for end in running) >= o["max_major"]:
+            continue
+        if kind == "flame_burst":
+            if t - last_flame < 3000:
+                continue
+            if extra["value"] == "FULL STAGE IGNITION" and t - last_flame < 22000:
+                extra = {"value": "DOUBLE BURST"}
+            last_flame = t
+        running.append(t + ms)
+        show.add(t, kind, sid, **copy.deepcopy(extra))
+    events = sorted(show.events, key=lambda e: e["t"])
+    _limit_flashes(events)
+    if o["mode"] == "manual":
+        for e in events:
+            e["suggested"] = e["off"] = True
+    return events
+
+
+def downbeats_in(downbeats, a, b):
+    return [t for t in downbeats if a - 30 <= t < b - 30] or [a]
+
+
+def _limit_flashes(events):
+    """Never more than three flashes in a second."""
+    kept = []
+    for e in list(events):
+        if e["type"] == "flash":
+            if len(kept) >= 3 and e["t"] - kept[-3] < 1010:
+                events.remove(e)
+            else:
+                kept.append(e["t"])
+
+
+def _build(show, sid, s, a, b, colors, den, grid, seed, peak=False):
+    """Four stages: more fixtures, faster steps, narrowing movement, then a breath before the release."""
+    dom, sec, acc = colors
+    o, beat, beats, mapping, pal = show.o, show.beat, show.m["beats_ms"], show.mapping, show.pal
+    end = b - beat if o["blackout"] else b
+    quarter = (end - a) / 4
+    edges = [a + int(quarter * i) for i in range(4)] + [int(end)]
+    rates = [0.5, 1, 2, 4 if den["layers"] >= 2 else 2]
+    paths = [("sweep", 0.45, 1.8), ("eight", 0.8, 1.4), ("circle", 1.3, 0.9), ("circle", 2.2, 0.4)]  # the beams close in
+    for i in range(4):
+        sa, sb = edges[i], edges[i + 1]
+        strength = 0.55 + 0.15 * i
+        show.add(sa, "movement", sid, pattern=paths[i][0], speed=show.speed(paths[i][1]), range=paths[i][2])
+        ticks = _grid(beats, sa, sb, rates[i], beat)
+        show.pattern(sid, sa, sb, mapping["kick"], ["sequential", "outside_in", "center_out", "chase"][i], _grid(beats, sa, sb, min(2, rates[i]), beat), beat / rates[i] * 1.2, strength, [dom, dom, sec, acc][i])
+        show.pattern(sid, sa, sb, mapping["hats"], ["wave", "left_right", "right_left", "chase"][(i + seed) % 4], ticks, beat / rates[i] * 1.1, strength, [sec, sec, acc, pal[3]][i])
+        show.fade(sa, sid, ["MAIN_CEILING_LEDS"], 0.25 + 0.2 * i, [sec, sec, acc, pal[3]][i], sb - sa)
+        show.fade(sa, sid, ["HEATING_ELEMENTS"], 0.45 + 0.15 * i, [dom, dom, sec, acc][i], sb - sa)
+        if i >= 1:
+            show.pattern(sid, sa, sb, mapping["energy"], "outside_in", _grid(beats, sa, sb, rates[i] / 2, beat), beat / rates[i] * 1.6, strength, acc)
+        if i >= 2:
+            show.pattern(sid, sa, sb, "WALL_LEDS", "center_out", ticks, beat / rates[i], strength, acc)
+            show.pattern(sid, sa, sb, "SPOTLIGHTS", "alternate", _grid(beats, sa, sb, min(2, rates[i]), beat), beat / rates[i], strength, pal[5])
+    show.fade(a, sid, ["DJ_BOOTH_LEDS", "FAN_LIGHTING"], 0.95, acc, end - a)
+    show.fade(edges[2], sid, ["MOVING_HEADS"], 0.95, acc, edges[4] - edges[2])
+    if o["fx"]["lasers"]:
+        show.add(edges[3], "lasers", sid, value="cross")
+        show.fade(edges[3], sid, ["LASERS"], 0.8, acc, edges[4] - edges[3])
+    if o["fx"]["smoke"]:
+        show.add(edges[3], "smoke", sid, value=3)
+    trusted = s["user"] or s["confidence"] >= o["high_confidence"]  # blinders and strobes need a section we believe
+    if trusted and o["fx"]["blinders"]:
+        t = b - int(4 * beat)
+        show.add(t, "pulse", sid, groups=["BLINDERS"], color=pal[5], intensity=show.level(0.45), dur=int(min(2000, beat)))
+    if o["flashes"]:
+        t = b - 4 * beat
+        while t < end - 50:
+            show.add(t, "flash", sid, groups=["SPOTLIGHTS"], color=pal[5], dur=120, intensity=show.level(0.85))
+            t += max(beat / (1 if t < b - 2 * beat else 2), 360)
+    if trusted and peak and o["fx"]["strobes"]:  # the strobes speed up into the release, never above 3 a second
+        for start, length, rate in ((b - 8 * beat, 2 * beat, 2.0), (b - 4 * beat, 3 * beat, 3.0)):
+            if start > a:
+                show.add(start, "strobe", sid, groups=[o["strobe"]["group"]], dur=int(min(3000, length)), rate=rate, intensity=o["strobe"]["intensity"])
+    elif trusted and o["fx"]["strobes"]:
+        st = o["strobe"]
+        show.majors.append((b - int(2 * beat) - 0, 5, beat, "strobe", {"groups": [st["group"]], "dur": int(min(3000, beat)), "rate": st["rate"], "intensity": st["intensity"]}, sid))
+    if o["blackout"]:
+        show.fade(b - int(beat * 5), sid, [*WASH, "HEATING_ELEMENTS", "MAIN_CEILING_LEDS", "DJ_BOOTH_LEDS", "FLOOR_LEDS"], 0.14, None, beat * 3)
+        show.add(b - beat, "set_intensity", sid, groups=["ALL"], intensity=0)
+
+
+def _peak_phrase(show, sid, pa, pb, p, turn, colors, den, kicks, snares, pulse_grid, beats, trusted):
+    """Four bars flat out. The room swings on the kick; movers, tubes and floor keep travelling in between."""
+    dom, sec, acc = colors
+    o, fx, beat, pal, mapping = show.o, show.o["fx"], show.beat, show.pal, show.mapping
+    bar = beat * 4
+    hits = kicks if len(kicks) >= (pb - pa) / beat * 0.6 else pulse_grid
+    spaced, last = [], -10 ** 9
+    for t in hits:  # a swing of the whole room at most three times a second
+        if t - last >= 340:
+            spaced.append(t)
+            last = t
+    if not spaced:
+        return
+    hold = int(min(400, max(110, beat * 0.55)))
+    if p % 2 == 0:  # the whole room together
+        show.hits(sid, spaced, HALF_A + HALF_B, 1.0, hold)
+    else:  # one half answers the other
+        show.hits(sid, spaced[0::2], HALF_A, 1.0, hold)
+        show.hits(sid, spaced[1::2], HALF_B, 1.0, hold)
+    first, second = [(dom, sec), (acc, dom), (sec, pal[3])][turn % 3]
+    show.fade(pa, sid, HALF_A, None, first, 150)
+    show.fade(pa, sid, HALF_B, None, second, 150)
+    show.fade(pa, sid, ["MOVING_HEADS", "PIXEL_TUBES"], None, [pal[5], acc, dom][turn % 3], 150)
+    eighths = _grid(beats, pa, pb, 2, beat)
+    show.pattern(sid, pa, pb, mapping["kick"], ["alternate", "center_out", "rotate", "outside_in"][turn % 4], spaced, beat * 0.9, 1.0, pal[3] if p % 2 else dom)
+    show.pattern(sid, pa, pb, mapping["hats"], ["chase", "left_right", "right_left", "center_out"][turn % 4], eighths, beat * 0.45, 1.0, [acc, pal[5], sec][turn % 3])
+    show.pattern(sid, pa, pb, "SPOTLIGHTS", "alternate", snares or spaced[1::2], beat * 0.6, 1.0, pal[5])
+    half = pa + (pb - pa) // 2
+    for k, t in enumerate((pa, half)):  # the movers change course every two bars
+        show.add(t, "movement", sid, pattern=["circle", "alternate", "crowd", "random", "eight"][(turn * 2 + k) % 5], speed=show.speed(1.9 + 0.2 * (turn % 3)), range=2.0)
+    show.add(pa, "lasers", sid, value=["fan", "cross", "tunnel"][turn % 3] if fx["lasers"] else "off")
+    if fx["smoke"] and p % 2 == 0:
+        show.add(pa, "smoke", sid, value=3)
+    if not p:
+        return  # the first phrase has the drop's own impact
+    if o["flashes"]:
+        show.add(pa, "flash", sid, groups=["MOVING_HEADS", "SPOTLIGHTS"], color=pal[5], dur=160, intensity=show.level(1))
+    if trusted and fx["blinders"]:
+        show.majors.append((pa, 6, 600, "pulse", {"groups": ["BLINDERS"], "color": pal[5], "intensity": show.level(1), "dur": int(min(1500, beat * 2))}, sid))
+    if trusted and p % 2 == 0 and fx["flames"]:
+        show.majors.append((pa, 7, 2500, "flame_burst", {"value": _turn(["DOUBLE BURST", "ALTERNATING FLAMES", "LEFT TO RIGHT", "RIGHT TO LEFT"], turn)}, sid))
+    elif trusted and p % 2 == 1 and fx["co2"]:
+        show.majors.append((pa, 7, 1200, "co2", {}, sid))
+    if trusted and fx["strobes"]:  # two beats of strobe lead into the next phrase
+        start = int(pb - beat * 2)
+        show.add(start, "strobe", sid, groups=[o["strobe"]["group"]], dur=int(min(3000, max(300, beat * 2))), rate=3.0, intensity=o["strobe"]["intensity"])
+
+
+def _drop_impact(show, sid, a, b, colors, variant, final, grid, peak=False):
+    """The release at a drop or chorus. Three different combinations, so no two in a row look the same."""
+    dom, sec, acc = colors
+    o, fx, beat, beats, pal = show.o, show.o["fx"], show.beat, show.m["beats_ms"], show.pal
+    bar = int(beat * 4)
+    variant %= 3
+    if o["flashes"]:
+        show.add(a, "flash", sid, groups=["MOVING_HEADS", "SPOTLIGHTS"], color=pal[5], dur=200, intensity=show.level(1))
+    if peak and fx["strobes"]:  # a full bar of strobe on the release
+        show.add(a, "strobe", sid, groups=[o["strobe"]["group"]], dur=int(min(3000, beat * 4)), rate=3.0, intensity=o["strobe"]["intensity"])
+        show.add(a, "strobe", sid, groups=["PIXEL_TUBES"], dur=int(min(3000, beat * 2)), rate=3.0, intensity=0.9)
+    if fx["blinders"]:
+        show.majors.append((a, 0, 900, "pulse", {"groups": ["BLINDERS"], "color": pal[5], "intensity": show.level(1), "dur": int(min(2000, max(500, beat * 2)))}, sid))
+    # everything opens from the centre for one bar
+    show.pattern(sid, a, min(b, a + bar), "MAIN_CEILING_LEDS", "center_out", _grid(beats, a, a + bar, 2, beat), beat * 0.6, 1, pal[5])
+    show.pattern(sid, a, min(b, a + bar), "WALL_LEDS", ["center_out", "left_right", "outside_in"][variant], _grid(beats, a, a + bar, 2, beat), beat * 0.6, 1, acc)
+    show.pattern(sid, a, min(b, a + bar), "TERRACE_LEDS", ["outside_in", "right_left", "center_out"][variant], _grid(beats, a, a + bar, 2, beat), beat * 0.6, 1, pal[3])
+    show.add(a, "movement", sid, pattern=["circle", "alternate", "crowd"][variant], speed=show.speed(1.6), range=2.0)
+    first = [("flame_burst", {"value": "FULL STAGE IGNITION" if final else "DOUBLE BURST"}), ("co2", {}), ("flame_burst", {"value": "LEFT TO RIGHT"})]
+    if final:
+        first = [first[0]] * 3
+    order = [first[variant], first[(variant + 1) % 3]]
+    for priority, (kind, extra) in enumerate(order, start=1):
+        key = "flames" if kind == "flame_burst" else "co2"
+        if fx[key]:
+            show.majors.append((a, priority, 2500 if kind == "flame_burst" else 1200, kind, extra, sid))
+    if fx["sparks"]:
+        show.majors.append((a, 4, 3000, "sparks", {"dur": 3000}, sid))
+    if fx["strobes"] and variant == 2 and not peak:
+        st = o["strobe"]
+        show.majors.append((a, 3, st["duration"] * 1000, "strobe", {"groups": [st["group"]], "dur": int(min(3, max(.1, st["duration"])) * 1000), "rate": st["rate"], "intensity": st["intensity"]}, sid))
+    if fx["confetti"] and final:
+        show.majors.append((a, 6, 4000, "confetti", {}, sid))
+    mid = a + (b - a) // 2
+    if b - a > 24 * beat:
+        near = min(grid, key=lambda t: abs(t - mid)) if grid else mid
+        if fx["flames"]:
+            show.majors.append((near, 7, 2500, "flame_burst", {"value": "ALTERNATING FLAMES"}, sid))
+        if fx["blinders"]:
+            show.majors.append((near, 7, 700, "pulse", {"groups": ["BLINDERS"], "color": pal[5], "intensity": show.level(0.8), "dur": int(min(1500, beat))}, sid))

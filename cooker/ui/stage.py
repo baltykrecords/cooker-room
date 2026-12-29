@@ -1,0 +1,226 @@
+"""Top view of the Cooker Room rig, drawn at the real fixture positions used in the game."""
+import math
+import random
+
+from PySide6.QtCore import QPointF, QRectF, Qt
+from PySide6.QtGui import QColor, QPainter, QPen, QPolygonF, QRadialGradient
+from PySide6.QtWidgets import QWidget
+
+from .. import preset as preset_mod
+from ..design import GROUPS
+
+
+def _layout():
+    f = {g: [] for g in GROUPS}
+
+    def add(g, x, z, **extra):
+        f[g].append(dict(x=x, z=z, **extra))
+
+    for ix in range(-6, 7):
+        for iz in range(-6, 7):
+            x, z = ix * 5.8, iz * 5.8
+            if 23 < math.hypot(x, z) < 40 and not (abs(x) > 29 and abs(z) < 9):
+                add("DANCE_FLOOR", x, z, w=5, h=5)
+    for z in (-26, 26):
+        for x in range(-22, 23, 4):
+            add("PIXEL_TUBES", x, z)
+    for x in (-39, 39):
+        for z in range(-20, 21, 5):
+            add("PIXEL_TUBES", x, z)
+    for z in (-18, 0, 18):
+        add("MOVING_HEADS", -34.5, z), add("MOVING_HEADS", 34.5, z)
+    for x in (-22, 0, 22):
+        add("MOVING_HEADS", x, -31.5), add("MOVING_HEADS", x, 31.5)
+    for x, z in ((-19, -31.5), (19, -31.5), (-19, 31.5), (19, 31.5), (-6, 7), (6, 7), (-50, -22), (50, -22), (-50, 22), (50, 22)):
+        add("SPOTLIGHTS", x, z)
+    for z in (-31.5, 31.5):
+        for x in (-18, -7, 7, 18):
+            add("BLINDERS", x, z)
+    for x, z in ((-33, -30), (33, -30), (-33, 30), (33, 30), (-14, -31), (14, -31), (-34, 0), (34, 0), (-14, 31), (14, 31)):
+        add("LASERS", x, z)
+    for x, z in ((-28, -31.5), (28, -31.5), (-28, 31.5), (28, 31.5), (-34.5, -9), (34.5, -9), (-34.5, 9), (34.5, 9)):
+        add("STROBES", x, z)
+    for k in range(8):
+        a = k * math.pi / 4 + math.pi / 8
+        add("HEATING_ELEMENTS", math.cos(a) * 16, math.sin(a) * 16, ang=a, len=12)
+        add("DJ_BOOTH_LEDS", math.cos(a) * 12.5, math.sin(a) * 12.5, ang=a + math.pi / 2, len=9)
+        add("FLOOR_LEDS", math.cos(a - math.pi / 8) * 19, math.sin(a - math.pi / 8) * 19, ang=a + 3 * math.pi / 8, len=9)
+    for z in (-55, -43, 43, 52):
+        for x in (-30, -8, 8, 30):
+            add("HEATING_ELEMENTS", x, z, ang=0, len=11)
+    for k in range(-3, 4):
+        add("MAIN_CEILING_LEDS", k * 9, -35, w=8, h=1), add("MAIN_CEILING_LEDS", k * 9, 35, w=8, h=1)
+    for z in range(-45, 46, 10):
+        add("WALL_LEDS", -63, z, w=1, h=6), add("WALL_LEDS", 63, z, w=1, h=6)
+        add("TERRACE_LEDS", -44.6, z, w=1, h=9), add("TERRACE_LEDS", 44.6, z, w=1, h=9)
+    for k in range(24):
+        add("FAN_LIGHTING", math.cos(k * math.pi / 12) * 13, -70 + math.sin(k * math.pi / 12) * 4, w=2, h=1.4)
+    for x in (-52, -30, 30, 52):
+        add("DECORATIVE_LEDS", x, -62, w=4, h=1)
+    for x in (-50, -44, -38):
+        add("ENTRANCE_LEDS", x, 70, w=4, h=2)
+    for z in (-10, 8, 26):
+        add("COOLING_ZONE_LEDS", -74, z, w=2, h=8)
+    for group, items in f.items():
+        for key, fn in (("lr", lambda p: (p["x"] * 1000 + p["z"])), ("cd", lambda p: math.hypot(p["x"], p["z"])), ("an", lambda p: math.atan2(p["z"], p["x"]))):
+            for rank, item in enumerate(sorted(items, key=lambda p: (fn(p), p["x"], p["z"]))):
+                item[key] = rank
+    return f
+
+
+FIXTURES = _layout()
+
+
+class Stage(QWidget):
+    def __init__(self, app):
+        super().__init__()
+        self.app = app
+        self.setMinimumSize(360, 360)
+        self.calm = False
+        self.muted = set()
+        self._playback = None
+
+    def level(self, state, group, item, t):
+        s = state["groups"][group]
+        effect = s["effect"]
+        if self.calm and effect in ("chase", "alternate", "strobe", "flash"):
+            effect = "breathe"
+        i, v, f = item["lr"], s["speed"], 1.0
+        if effect == "breathe":
+            f = 0.6 + 0.4 * math.sin(t * v * 1.2)
+        elif effect == "wave":
+            f = 0.6 + 0.4 * math.sin(t * v * 2.5 - i * 0.45)
+        elif effect == "chase":
+            f = 1.0 if (int(t * min(v * 4, 6)) - i) % 6 < 2 else 0.15
+        elif effect == "alternate":
+            f = 1.0 if (int(t * min(v * 2, 3)) + i) % 2 == 0 else 0.15
+        elif effect == "strobe":
+            f = 1.0 if (t * min(v * 2.5, 3)) % 1 < 0.2 else 0.05
+        b = s["bright"] * f if s["on"] else 0.0
+        color = s["color"]
+        for p in state["patterns"]:
+            if group not in p[4]:
+                continue
+            w = preset_mod.weight(p, item["lr"], item["cd"], item["an"], len(FIXTURES[group])) * p[2] * (0.7 if self.calm else 1)
+            if w > 0:
+                peak = p[0].get("intensity", 1)
+                if peak * w > b * 0.6:
+                    color = p[0].get("color") or s["color"]
+                b += max(0, peak - b) * w
+        return color, min(1.0, max(0.0, b))
+
+    def paintEvent(self, _):
+        p = QPainter(self)
+        p.setRenderHint(QPainter.RenderHint.Antialiasing)
+        p.fillRect(self.rect(), QColor("#070505"))
+        scale = min(self.width() / 148, self.height() / 150)
+        ox, oy = self.width() / 2, self.height() / 2 + 3 * scale
+        pt = lambda x, z: QPointF(ox + x * scale, oy + z * scale)
+        p.setPen(QPen(QColor("#2a1a15"), 2))
+        p.setBrush(Qt.BrushStyle.NoBrush)
+        p.drawRect(QRectF(pt(-64, -74), pt(64, 64)))
+        p.drawLine(pt(-44, -74), pt(-44, 64)), p.drawLine(pt(44, -74), pt(44, 64))
+        p.setBrush(QColor("#17100e"))
+        p.drawPolygon(QPolygonF([pt(math.cos(k * math.pi / 4 + math.pi / 8) * 11, math.sin(k * math.pi / 4 + math.pi / 8) * 11) for k in range(8)]))
+        p.setPen(QColor("#6a5248"))
+        p.drawText(pt(-3, 1), "DJ")
+        preview = self.app.preview_events()
+        if preview is None:
+            p.drawText(self.rect(), Qt.AlignmentFlag.AlignBottom | Qt.AlignmentFlag.AlignHCenter, "Lighting preview")
+            return
+        t = self.app.player.position_ms() / 1000
+        if self._playback is None or self._playback.events is not preview:
+            self._playback = preset_mod.Playback(preview, self.app.default_color())
+        state = self._playback.at(t)
+        p.setPen(Qt.PenStyle.NoPen)
+        move = state["move"]
+        for group, items in FIXTURES.items():
+            if group in self.muted or group == "AMBIENT":
+                continue
+            for item in items:
+                color, b = self.level(state, group, item, t)
+                c = QColor(color if b > 0.015 else "#3a2a24")
+                c.setAlphaF(min(1.0, 0.1 + 0.9 * b))
+                p.setBrush(c)
+                at = pt(item["x"], item["z"])
+                if group == "DANCE_FLOOR":
+                    c.setAlphaF(min(1.0, 0.1 + 0.72 * b))
+                    p.setBrush(c)
+                    p.drawRect(QRectF(at.x() - 2.5 * scale, at.y() - 2.5 * scale, 5 * scale, 5 * scale))
+                elif "len" in item:
+                    p.save()
+                    p.translate(at)
+                    p.rotate(math.degrees(item["ang"]))
+                    p.drawRect(QRectF(-item["len"] / 2 * scale, -0.45 * scale, item["len"] * scale, 0.9 * scale))
+                    p.restore()
+                elif "w" in item:
+                    p.drawRect(QRectF(at.x() - item["w"] / 2 * scale, at.y() - item["h"] / 2 * scale, item["w"] * scale, item["h"] * scale))
+                else:
+                    p.drawEllipse(at, (1.8 if group == "BLINDERS" else 1.1) * scale, (1.8 if group == "BLINDERS" else 1.1) * scale)
+                    if group in ("MOVING_HEADS", "SPOTLIGHTS") and b > 0.02:
+                        tx, tz = item["x"] * 0.45, item["z"] * 0.45
+                        if group == "MOVING_HEADS":
+                            q, r, name = t * move.get("speed", 1) + item["lr"] * 0.5, move.get("range", 1) * 11, move["pattern"]
+                            dx, dz = {"sweep": (math.sin(q * 0.8) * 1.4, 0), "circle": (math.cos(q), math.sin(q)), "eight": (math.sin(q) * 1.3, math.sin(q * 2) * 0.6),
+                                      "alternate": (math.sin(t * move.get("speed", 1) + (item["lr"] % 2) * math.pi) * 1.3, 0),
+                                      "random": (math.sin(q * 1.7 + item["lr"] * 3) * 1.8, math.cos(q * 1.3 + item["lr"]) * 1.8),
+                                      "crowd": (math.sin(q * 0.6) * 1.9, math.sin(q * 0.23) * 1.3)}.get(name, (0, 0))
+                            tx, tz = tx + dx * r, tz + dz * r
+                        c.setAlphaF(0.2 * b)
+                        p.setBrush(c)
+                        end = pt(tx, tz)
+                        p.drawPolygon(QPolygonF([at, end + QPointF(-4 * scale, 0), end + QPointF(4 * scale, 0)]))
+                        p.drawEllipse(end, 4 * scale, 4 * scale)
+                    if group == "LASERS" and state["laser"] != "off" and b > 0.02:
+                        c.setAlphaF(0.5 * b)
+                        p.setPen(QPen(c, 1))
+                        base = math.atan2(-item["z"], -item["x"])
+                        for k in range(-3, 4):
+                            a = base + k * 0.14 + 0.2 * math.sin(t * 1.3 + item["lr"])
+                            if state["laser"] == "cross":
+                                a = base + (1 if k % 2 else -1) * (0.15 + 0.3 * abs(math.sin(t + k)))
+                            elif state["laser"] == "sweep":
+                                a = base + 0.7 * math.sin(t * 1.1 + item["lr"]) + k * 0.025
+                            elif state["laser"] == "tunnel":
+                                a = base + 0.3 * math.cos(t * 1.4 + k)
+                            p.drawLine(at, at + QPointF(math.cos(a) * 45 * scale, math.sin(a) * 45 * scale))
+                        p.setPen(Qt.PenStyle.NoPen)
+        if "EFFECTS" not in self.muted:
+            def glow(x, z, radius, color, alpha):
+                g = QRadialGradient(pt(x, z), radius * scale)
+                c = QColor(color)
+                c.setAlphaF(max(0, min(1, alpha)))
+                g.setColorAt(0, c)
+                c.setAlphaF(0)
+                g.setColorAt(1, c)
+                p.setBrush(g)
+                p.drawEllipse(pt(x, z), radius * scale, radius * scale)
+            if state["ball"] > 0:
+                p.setBrush(QColor("#cdd6e6"))
+                p.drawEllipse(pt(0, 0), 2.6 * scale, 2.6 * scale)
+                for k in range(40):
+                    a, r = k * 2.4 + t * 0.5, 11 + (k * 13) % 46
+                    p.drawEllipse(pt(math.cos(a) * r, math.sin(a) * r), 0.5 * scale, 0.5 * scale)
+            if 0 <= state["flame"] < 1.6:
+                for x, z in ((-11, -11), (11, -11), (-11, 11), (11, 11), (-30, -64), (30, -64), (-40, -18), (40, -18), (-40, 18), (40, 18), (-40, 34), (40, 34)):
+                    glow(x, z, 7 * (1 - state["flame"] / 1.8), "#ffb030", 1)
+            if 0 <= state["co2"] < 1.5:
+                for x, z in ((-18, -12), (18, -12), (-26, 30), (26, 30)):
+                    glow(x, z, 3 + 8 * state["co2"], "#e8f4ff", 1 - state["co2"] / 1.5)
+            rng = random.Random(int(t * 12))
+            if state["sparks"] > 0:
+                p.setBrush(QColor("#fff2c0"))
+                for x, z in ((-15, 0), (15, 0), (-12, -64), (12, -64), (-33, 14), (33, 14)):
+                    for _k in range(12):
+                        p.drawEllipse(pt(x + rng.uniform(-3, 3), z + rng.uniform(-3, 3)), 0.3 * scale, 0.3 * scale)
+            if 0 <= state["confetti"] < 5:
+                fixed = random.Random(3)
+                for _k in range(120):
+                    c = QColor(fixed.choice(["#ff6a00", "#ffc94d", "#ffe8cc", "#c2410c"]))
+                    c.setAlphaF(1 - state["confetti"] / 5)
+                    p.setBrush(c)
+                    at = pt(fixed.uniform(-60, 60), fixed.uniform(-70, 50) + state["confetti"] * 5)
+                    p.drawRect(QRectF(at.x(), at.y(), scale, 1.6 * scale))
+            if state["smoke"] > 0:
+                for k in range(6):
+                    glow(-55 + (k * 23 + t * 2) % 110, -50 + k * 20, 26, "#96786e", 0.06 * state["smoke"])

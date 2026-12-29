@@ -1,0 +1,63 @@
+# Cooker Room Song Analyzer 3.0
+
+A desktop tool that analyses a track on your own computer, drafts a light show for Cooker Room, lets you
+edit it on a timeline, and exports the preset text the game imports.
+
+## Run on Windows
+1. Install 64-bit **Python 3.11 or newer**. 3.12 to 3.14 run everything. 3.15 runs without the AI models
+   (ONNX Runtime has no build for it yet). The script picks the best version you have.
+2. Double-click `start_windows.bat`. The first run installs the libraries and asks about each model (about 230 MB).
+3. After that, everything works without internet.
+
+To build a standalone `.exe`, double-click `build_windows.bat`. The result is `dist\CookerAnalyzer\`.
+
+macOS / Linux: `pip install -r requirements.txt && python setup_models.py && python run.py`
+
+## Show energy
+**Energy → Match the track** judges loudness, drum density and tempo. Hard-hitting tracks get **Peak**: the room
+swings on the kick from a dark base, the two halves answer each other, and movers, lasers, flames and CO2 work harder.
+Strobes stay off until you switch them on; the app asks first. Flashes are limited to 3 a second.
+
+## Warning for visitors
+If a show flashes, warn players before they see it. `roblox/CookerRoomWarning.client.lua` does this: in Studio add a
+LocalScript named CookerRoomWarning under StarterPlayer > StarterPlayerScripts and paste the file into it.
+
+## Use
+1. **Open track** (MP3, WAV, FLAC, OGG). A 3-minute song took about a minute on one CPU core in testing; results are cached.
+2. Check the **instrument lanes** and **Sections**. Click a segment to see which models support it; edit or delete what is wrong.
+3. Press Space to play. Watch the preview and the timeline.
+4. **Show quality** lists empty, static or flat stretches. "Repair weak spots" fixes them; "New variation" recomposes.
+5. Adjust **Design**, **Effects**, **Colours**, **Layers**. Click lighting events to edit them.
+6. **Export preset** shows a validation report, then copies the text. In game: Control → Music sync → Import preset.
+
+Analysis modes (Performance tab): Fast (one tag model, window moved every 1.5 s), Balanced, Detailed (every 0.25 s).
+Correct the beat grid under **Music**: play, then press "First beat here" or "Bar starts here".
+
+On by default: smoke, CO2, flames, blinders, lasers and flash accents (about 5 a minute). Off: strobes, sparks, confetti,
+mirror ball.
+
+**Upgrading from 3.0:** unzip into a new folder. To avoid downloading Beat This! again, copy the old `models` folder across.
+The first run asks about the two new models (about 205 MB).
+
+## What it can and cannot recognise
+| Element | How | Trust |
+|---|---|---|
+| Beats, bars | Beat This! | good; check by ear |
+| Vocals, piano, bass, drums present | Spleeter stems, musicnn support for vocals and piano | fairly good |
+| Kick, snare, hats | signal processing on the drum stem | estimates with confidence |
+| Synth, guitar, strings, ambient | musicnn, only where the remaining stem has sound | weak to moderate |
+| Pad-like and lead-like layers | signal processing: held notes or changing notes | a description of behaviour, not of an instrument |
+| Chords, key | chroma templates | rough; unverified |
+| Sections | rules over energy, rhythm, arrangement, vocals | moderate; no structure model |
+| Electric piano, backing vocals | **not recognised** | |
+
+See `docs/VALIDATION.md` for what was measured.
+
+## Tests
+    python -m unittest discover -s tests -t .
+    python -m tests.evaluate
+    python -m tests.real_arrangement FOLDER      # see the file for the recordings it needs
+    python -m tools.compare_shows map.json old.json new.json out
+
+## Check an installation
+    CookerAnalyzer.exe --selftest yourtrack.mp3 report.txt

@@ -1,0 +1,19 @@
+# Builds the Windows program in the cloud: GitHub > Actions > Build Windows app > Run workflow.
+name: Build Windows app
+on: [workflow_dispatch]
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - run: pip install -r requirements-build.txt
+      - run: python -m unittest discover -s tests -t .
+      - run: pyinstaller --noconfirm packaging/cooker.spec
+      # Put the models next to the program so it works as downloaded. See THIRD_PARTY_LICENSES.md
+      # before sharing the result outside your team (Spleeter's weights have no separate licence).
+      - run: python setup_models.py --yes
+      - run: Copy-Item -Recurse models dist/CookerAnalyzer/models
+      - uses: actions/upload-artifact@v4
+        with: { name: CookerAnalyzer-windows, path: dist/CookerAnalyzer }
