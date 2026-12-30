@@ -3,15 +3,57 @@
 A desktop tool that analyses a track on your own computer, drafts a light show for Cooker Room, lets you
 edit it on a timeline, and exports the preset text the game imports.
 
-## Run on Windows
-1. Install 64-bit **Python 3.11 or newer**. 3.12 to 3.14 run everything. 3.15 runs without the AI models
-   (ONNX Runtime has no build for it yet). The script picks the best version you have.
-2. Double-click `start_windows.bat`. The first run installs the libraries and asks about each model (about 230 MB).
-3. After that, everything works without internet.
+## Install and run
 
-To build a standalone `.exe`, double-click `build_windows.bat`. The result is `dist\CookerAnalyzer\`.
+| System | Python (64-bit) | Start with | Standalone app |
+|---|---|---|---|
+| Windows 10 or 11 | 3.11 or newer | `start_windows.bat` | yes, `build_windows.bat` |
+| macOS 14 or newer, Apple Silicon (M1 and later) | 3.11 or newer | `bash start_mac_linux.sh` | no |
+| macOS 14 or newer, Intel | 3.11, 3.12 or 3.13 | `bash start_mac_linux.sh` | no |
+| Linux (x86_64) | 3.11 or newer | `bash start_mac_linux.sh` | no |
 
-macOS / Linux: `pip install -r requirements.txt && python setup_models.py && python run.py`
+3.12 to 3.14 are the best choice. Python 3.15 runs the app without the AI models (ONNX Runtime has no build for it yet).
+
+**Get the files:** on GitHub press **Code → Download ZIP** and unpack it, or run
+`git clone https://github.com/baltykrecords/cooker-room.git`.
+
+The first start needs the internet: it installs the libraries into a `.venv` folder next to the program and asks about
+each AI model (about 290 MB of models in total). After that everything works offline.
+
+### Windows
+1. Install Python: in Command Prompt run `winget install Python.Python.3.14`, or use the installer from python.org.
+2. Double-click `start_windows.bat`.
+
+To build a standalone `.exe`, double-click `build_windows.bat`. The result is `dist\CookerAnalyzer\`; keep the whole
+folder together.
+
+### macOS
+1. Install Python: `brew install python@3.13`, or use the installer from python.org.
+2. Open **Terminal**, type `cd ` (with the space), drag the program folder into the window and press Enter.
+3. Run `bash start_mac_linux.sh`.
+
+### Linux
+1. Install Python and the two system libraries:
+
+   | Distribution | Command |
+   |---|---|
+   | Ubuntu, Debian, Mint | `sudo apt install python3 python3-venv libportaudio2 libxcb-cursor0` |
+   | Fedora | `sudo dnf install python3 portaudio xcb-util-cursor` |
+   | Arch | `sudo pacman -S python portaudio xcb-util-cursor` |
+
+2. In the program folder run `bash start_mac_linux.sh`.
+
+Without PortAudio the app runs but plays no sound. Ubuntu 22.04 ships Python 3.10, which is too old.
+
+### Update or repair
+- **Update:** `git pull`, or unpack the new ZIP over the old folder so `models` and `.venv` are kept. If the new version
+  needs different libraries, delete `.venv` and start again.
+- **Setup failed or the app does not start:** delete the `.venv` folder and run the start script again.
+
+### What has been tested
+Earlier versions have been used on Windows. On Linux a clean install, the tests and a start without a screen passed (Ubuntu
+packages; the Fedora and Arch commands are untested). On macOS only the library versions were checked; nobody has run
+the app there yet.
 
 ## Show energy
 **Energy → Match the track** judges loudness, drum density and tempo. Hard-hitting tracks get **Peak**: the room
