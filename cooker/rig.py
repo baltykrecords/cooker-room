@@ -6,13 +6,15 @@ from functools import lru_cache
 
 
 def _floor():
-    full = [-35, -29, -23, -17, -12, -6, 0, 6, 12, 17, 23, 29, 35]
-    inner = [-12, -6, 0, 6, 12]
-    outer = [-35, -29, -23, -17, 17, 23, 29, 35]
-    mid, ends = [-17] + inner + [17], [-35, -29, -23, 23, 29, 35]
-    columns = {-35: [-17, -12, 12, 17], -29: full[2:11], -23: full[1:12], -17: outer + inner, -12: mid + ends, -6: mid + ends,
-               0: full, 6: ends + mid, 12: ends + mid, 17: inner + outer, 23: full[1:12], 29: full[2:11], 35: [-17, -12, 12, 17]}
-    return [(x, z) for x, zs in columns.items() for z in zs]
+    """The 139 tiles sit on two grids a few tenths of a stud apart. The difference decides how the game numbers them."""
+    span = lambda first, count: [round(first + 5.8 * k, 1) for k in range(count)]
+    inner = [-17, -12, -6, 0, 6, 12, 17]
+    ends = [-34.8, -29, -23.2, 23.2, 29, 34.8]
+    half = {34.8: [-17.4, -11.6, 11.6, 17.4], 29: span(-23.2, 9), 23.2: span(-29, 11),
+            17.4: [-34.8, -29, -23.2, -17.4, 17.4, 23.2, 29, 34.8], 17: inner[1:-1], 12: inner, 11.6: ends, 6: inner, 5.8: ends}
+    columns = {sign * x: zs for x, zs in half.items() for sign in (-1, 1)}
+    columns[0] = sorted(ends + inner[1:-1] + [-17, 17])
+    return [(x, z) for x in sorted(columns) for z in columns[x]]
 
 
 def _tubes():
@@ -24,7 +26,8 @@ def _tubes():
 POINTS = {
     "DANCE_FLOOR": _floor(),
     "PIXEL_TUBES": _tubes(),
-    "MOVING_HEADS": [(-34, -18), (-34, 18), (-34, 0), (-22, 32), (-22, -32), (0, -32), (0, 32), (22, -32), (22, 32), (34, 18), (34, 0), (34, -18)],
+    "MOVING_HEADS": [(-34.16, -18.33), (-34.16, 18.33), (-34.13, 0), (-22.3, 31.88), (-22.17, -32.14), (0, -32.15), (0, 31.91), (22.17, -32.14),
+                     (22.3, 31.88), (34.13, 0), (34.16, -18.33), (34.16, 18.33)],
     "SPOTLIGHTS": [(-50, -22), (-50, 22), (-19, -31), (-19, 31), (-6, -54), (6, -54), (19, 31), (19, -31), (50, 22), (50, -22)],
     "BLINDERS": [(-19, -31), (-17, 31), (-8, 31), (-6, -31), (8, -31), (8, 31), (17, 31), (19, -31)],
     "STROBES": [(-34, -9), (-34, 9), (-28, -31), (-28, 32), (28, -31), (28, 32), (35, -9), (35, 9)],
@@ -60,7 +63,8 @@ def units(points):
 
 @lru_cache(maxsize=None)
 def group(name):
-    return units(POINTS[name])
+    """The group's lights in the game's order: group(name)[n - 1] is fixture number n."""
+    return sorted(units(POINTS[name]), key=lambda u: u["lr"])
 
 
 def count(name):

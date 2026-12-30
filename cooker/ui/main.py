@@ -12,7 +12,7 @@ from PySide6.QtWidgets import (QAbstractItemView, QApplication, QCheckBox, QComb
                                QMessageBox, QPushButton, QScrollArea, QScrollBar, QSlider, QSplitter, QTableWidget,
                                QTableWidgetItem, QTabWidget, QTextEdit, QToolBar, QVBoxLayout, QWidget)
 
-from .. import __version__, design, instruments, ml, models, palettes, pipeline, preset, quality, structure
+from .. import __version__, chorus, design, instruments, ml, models, palettes, pipeline, preset, quality, structure
 from .common import STYLE, ColorButton, TimeEdit, fmt, parse_time
 from .player import Player
 from .insight import Activation
@@ -150,7 +150,7 @@ class Window(QMainWindow):
         self.mode_box = combo("Mode", [("automatic", "Automatic"), ("professional", "Professional"), ("manual", "Manual assisted")], "mode")
         self.palette_box = combo("Palette", [(n, n) for n in design.PALETTES], "palette")
         self.sync_palette_box()
-        self.palette_box.setToolTip("The song's main palette. Each part of the song can have its own: see the Colours and Sections tabs.")
+        self.palette_box.setToolTip("The song's main palette. Auto picks one for each song. Each part of the song can have its own: see the Colours and Sections tabs.")
         button("+", self.new_palette, tip="New palette: your own colours")
         self.density_box = combo("Density", [(k, k.capitalize()) for k in design.DENSITY], "density")
         self.density_box.setToolTip("How much is layered and how often the composition changes")
@@ -354,6 +354,18 @@ class Window(QMainWindow):
         page = self._page(self.design_area)
         form = QFormLayout()
         page.addLayout(form)
+        looks = QComboBox()
+        looks.addItem("Auto (from the song)", "auto")
+        for key, look in chorus.LOOKS.items():
+            looks.addItem(look["name"], key)
+        looks.setCurrentIndex(max(0, looks.findData(o["chorus_look"])))
+        looks.setToolTip("How choruses and drops move light through the room. \"New variation\" also tries another one.")
+        looks.activated.connect(lambda: self.set_setting("chorus_look", looks.currentData()))
+        form.addRow("Chorus look", looks)
+        self.chorus_info = QLabel()
+        self.chorus_info.setWordWrap(True)
+        form.addRow(self.chorus_info)
+        self.show_chorus_info()
         for key, text, lo, hi, step in (("intensity", "Overall intensity", 0.4, 1.3, 0.05), ("movement", "Movement intensity", 0.4, 1.8, 0.1),
                                         ("fade", "Transition smoothness", 0.25, 3, 0.25), ("variation", "Fixture variation", 0, 1, 0.1)):
             form.addRow(text, self._slider(o[key], lo, hi, step, lambda v, k=key: self.set_setting(k, v)))
@@ -614,7 +626,8 @@ class Window(QMainWindow):
         o = self.settings
         page = self._page(self.palette_area)
         custom = o["palette"] in o["custom_palettes"]
-        heading = QLabel(f"<b>{o['palette']}</b>: the song's main palette")
+        picked = f"Auto: {design.palette_name(o)}" if o["palette"] == design.AUTO else o["palette"]
+        heading = QLabel(f"<b>{picked}</b>: the song's main palette")
         page.addWidget(heading)
         row = QHBoxLayout()
         for text, slot, on in (("New palette", self.new_palette, True), ("Edit", self.edit_current_palette, True), ("Delete", self.delete_palette, custom)):
@@ -672,7 +685,7 @@ class Window(QMainWindow):
             self.changed()
             return
         self.auto_rebuild()
-        if key == "palette":
+        if key in ("palette", "variation_seed", "chorus_look"):
             self.build_palette_page()
             self.map_changed()
 
@@ -728,7 +741,7 @@ class Window(QMainWindow):
             self._palettes_changed()
 
     def edit_current_palette(self):
-        old = self.settings["palette"]
+        old = design.palette_name(self.settings)
         mine = old in self.settings["custom_palettes"]
         others = [n for n in self.settings["custom_palettes"] if n != old]
         dialog = PaletteEditor(self, old if mine else f"{old} (mine)", design.palette(self.settings), others)
@@ -760,12 +773,12 @@ class Window(QMainWindow):
         for s in self.map["sections"] if self.map else []:
             if s.get("palette") == name:
                 s.pop("palette")
-        o["palette"] = "Cooker Room"
+        o["palette"] = design.AUTO
         self._palettes_changed()
 
     def edit_palette(self, index, color):
         """One colour of the song's palette. A built-in palette is copied first, so it stays as it was."""
-        old = self.settings["palette"]
+        old = design.palette_name(self.settings)
         mine = old in self.settings["custom_palettes"]
         colors = list(design.palette(self.settings))
         colors[index] = color
@@ -776,7 +789,7 @@ class Window(QMainWindow):
         box = self.palette_box
         box.blockSignals(True)
         box.clear()
-        fill_palettes(box, self.settings)
+        fill_palettes(box, self.settings, [(design.AUTO, "Auto (per song)")])
         box.setIconSize(pixmap(["#000000"], 40).size())
         box.setCurrentIndex(max(0, box.findData(self.settings["palette"])))
         box.blockSignals(False)
@@ -1047,6 +1060,16 @@ class Window(QMainWindow):
             self.changed()
         with_busy(self, "Rebuilding the show…", work)
 
+    def show_chorus_info(self):
+        """Which choreography and colours this song's choruses got."""
+        if not self.map:
+            self.chorus_info.setText("Open a track to see what its choruses get.")
+            return
+        design.tune(self.map, self.settings)
+        main, answer = chorus.choose(self.map, self.settings, design.track_power(self.map))
+        short = lambda key: chorus.LOOKS[key]["name"].split(":")[0]
+        self.chorus_info.setText(f"This song: {short(main)}, answered by {short(answer)}. Colours: {design.palette_name(self.settings)}.")
+
     def auto_rebuild(self):
         if self.map and self.settings["mode"] != "manual":
             self.rebuild()
@@ -1280,6 +1303,8 @@ class Window(QMainWindow):
         m = self.map
         if not m:
             return
+        self.show_chorus_info()
+        self.build_palette_page()
         t = m["tempo"]
         self.bpm_box.blockSignals(True), self.bpm_box.setValue(t["bpm"]), self.bpm_box.blockSignals(False)
         table = self.sections_table

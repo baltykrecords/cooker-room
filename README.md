@@ -1,4 +1,4 @@
-# Cooker Room Song Analyzer 3.4
+# Cooker Room Song Analyzer 3.5
 
 A desktop tool that analyses a track on your own computer, drafts a light show for Cooker Room, lets you
 edit it on a timeline, and exports the preset text the game imports.
@@ -78,13 +78,24 @@ Since 3.4 every effect is mirrored: lights move in whole columns counted from th
 the same rule and the real light positions as the game (`cooker/rig.py`). This needs the matching change in the game's
 `CookerRoomLights` and `CookerRoomMachines` scripts.
 
+## Choruses
+Since 3.5 a song's choruses and drops get their own choreography, one of eight (`cooker/chorus.py`): rings bursting from
+the middle, waves rolling up and down the room, a runway, the whole room on the kick, ceiling against floor, a
+checkerboard, beams in the dark, or a room that fills up every bar. The choice follows the song's drums and voice plus its
+own fingerprint, so the same track always looks the same and two tracks seldom match. A second look answers the first.
+Pick one yourself under **Design → Chorus look**, or press **New variation** for another look and other colours.
+
+The floor tiles are now numbered exactly as in the game, so a ring or a row lights the same tiles in the preview and in
+the club. Whole-room jumps are held to three a second in every generated show.
+
 ## Speeding up
 Before a chorus or drop, on risers and in quick drum fills, the room blinks every beat, then twice a beat, then the pixel
 tubes sparkle on top. Half a room never flashes more than about twice a second. Cymbals, bass notes, melody and voice get
 their own reactions in loud parts too. Switch: **Design → Blink faster when the music speeds up**.
 
 ## Colours
-The palette in the toolbar is the song's main one, worn by the choruses. With **Colours → Change colours from part to
+The palette in the toolbar is the song's main one, worn by the choruses. **Auto (per song)**, the default, picks one for
+each track. With **Colours → Change colours from part to
 part** (on by default) verses, build-ups and quiet parts take contrasting palettes. You can set a palette for each kind of
 part, or for one section in the **Sections** tab. **+** makes a palette of your own; it is saved on this computer.
 

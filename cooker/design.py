@@ -3,7 +3,7 @@ Times are integer milliseconds. Output is deterministic for a given map and sett
 import copy
 import json
 
-from . import follow
+from . import chorus, follow
 
 GROUPS = ["FLOOR_LEDS", "DANCE_FLOOR", "DJ_BOOTH_LEDS", "HEATING_ELEMENTS", "MAIN_CEILING_LEDS", "FAN_LIGHTING", "PIXEL_TUBES", "MOVING_HEADS",
           "SPOTLIGHTS", "LASERS", "BLINDERS", "STROBES", "WALL_LEDS", "TERRACE_LEDS", "DECORATIVE_LEDS", "ENTRANCE_LEDS", "COOLING_ZONE_LEDS", "AMBIENT"]
@@ -44,15 +44,27 @@ DENSITY = {"minimal": dict(phrase=8, rhythm=2, tubes=0.5, booth=2, layers=1, fil
 MAPPING = {"kick": "DANCE_FLOOR", "bass": "DJ_BOOTH_LEDS", "snare": "SPOTLIGHTS", "hats": "PIXEL_TUBES", "vocals": "SPOTLIGHTS",
            "energy": "MAIN_CEILING_LEDS", "melody": "FAN_LIGHTING", "piano": "SPOTLIGHTS", "pads": "MAIN_CEILING_LEDS",
            "lead": "MOVING_HEADS", "synth": "PIXEL_TUBES", "guitar": "TERRACE_LEDS", "strings": "WALL_LEDS"}
-DEFAULTS = {"mode": "professional", "palette": "Cooker Room", "density": "balanced", "intensity": 1.0, "movement": 1.0, "fade": 1.0,
+AUTO = "Auto"  # palette: chosen for each song
+DEFAULTS = {"mode": "professional", "palette": AUTO, "song_palette": "Cooker Room", "chorus_look": "auto", "density": "balanced", "intensity": 1.0, "movement": 1.0, "fade": 1.0,
             "variation": 0.6, "variation_seed": 0, "max_major": 2, "blackout": True, "flashes": True, "auto_mirror": False, "quality_pass": True,
             "follow": True, "rush": True, "calm_colours": "contrast", "high_confidence": 0.6, "low_confidence": 0.4, "layers_off": [], "energy": "auto",
             "fx": {"smoke": True, "co2": True, "flames": True, "sparks": False, "confetti": False, "strobes": False, "mirror": False, "blinders": True, "lasers": True},
             "strobe": {"rate": 2.0, "duration": 1.0, "intensity": 0.6, "group": "STROBES"}, "mapping": MAPPING, "group_colors": {}, "custom_palettes": {}, "journey": True, "part_palettes": {}}
 
 
+def palette_name(settings):
+    """The song's main palette by name, with "Auto" resolved to the one picked for this song."""
+    return settings.get("song_palette", "Cooker Room") if settings["palette"] == AUTO else settings["palette"]
+
+
 def palette(settings):
-    return settings["custom_palettes"].get(settings["palette"]) or PALETTES.get(settings["palette"]) or PALETTES["Cooker Room"]
+    name = palette_name(settings)
+    return settings["custom_palettes"].get(name) or PALETTES.get(name) or PALETTES["Cooker Room"]
+
+
+def tune(m, settings):
+    """Remember which colours this song gets. Call before reading palettes for a map."""
+    settings["song_palette"] = chorus.song_palette(m, settings)
 
 
 # the kinds of part a song is made of, for giving each its own palette
@@ -70,7 +82,7 @@ def named_palette(name, settings):
 
 def part_palette_name(part, settings):
     """Which palette a kind of part wears when nothing was chosen for the section itself."""
-    base = settings["palette"]
+    base = palette_name(settings)
     chosen = (settings.get("part_palettes") or {}).get(part)
     if chosen == SONG:
         return base
@@ -242,10 +254,12 @@ def generate(m, settings, only=None):
     """Events for the whole map, or only for the sections whose ids are in `only`. Deterministic.
 
     A long, busy track can need more than the game accepts: phrases are made longer first, then detail is dropped."""
+    tune(m, settings)
+    from .quality import limit_jumps  # quality imports this module, so import late
     for stretch in (1, 2):
         events = _compose(m, settings, only, stretch)
         if fits(events):
-            return events
+            return limit_jumps(events, m, settings)
     events = _halve_triggers(events)
     for drop in TRIMS:
         if fits(events):
@@ -259,7 +273,7 @@ def generate(m, settings, only=None):
             if not unwanted:
                 break
             events = [e for i, e in enumerate(events) if i not in unwanted]
-    return events
+    return limit_jumps(events, m, settings)
 
 
 def _compose(m, settings, only, stretch):
@@ -293,6 +307,7 @@ def _compose(m, settings, only, stretch):
         return covered / max(1, b - a), (sum(part) / len(part) if part else 0.0)
 
     rising = follow.lifts(m) if o.get("rush", True) else []
+    main_look, answer_look = chorus.choose(m, o, track_power(m))
     counts = {}
     for number, s in enumerate(sections):
         kind = s["type"]
@@ -306,6 +321,10 @@ def _compose(m, settings, only, stretch):
         if length < 200:
             continue
         dom, sec, acc = section_colors(s, o)
+        choreo = kind in ("drop", "chorus") and (s["user"] or s["confidence"] >= low)
+        turn_of_chorus = big_ids.index(s["id"]) if choreo else 0
+        if choreo and not s.get("colors"):  # every chorus of a song turns the palette a little
+            dom, sec, acc = (pal[i] for i in chorus.COLOURS[turn_of_chorus % len(chorus.COLOURS)])
         nuance = follow.role(s, m) if o.get("follow", True) else None
         sure = s["user"] or s["confidence"] >= low
         # in a peak show, any stretch as strong as a drop is lit like one, whatever it was called
@@ -322,6 +341,8 @@ def _compose(m, settings, only, stretch):
         seed = number + nth + o.get("variation_seed", 0)
         final = bool(big_ids) and sid == big_ids[-1]
         lift = 1.0 + 0.08 * min(2, nth) + (0.08 if final else 0)  # later repeats of a part are a little bigger
+        if choreo:
+            wash, coil, ceil, fan, booth, move, spot, tube, strip, laser = chorus.LOOKS[main_look]["base"]
         # density sets how brightly the room sits as well as how busy it is
         glow = den["glow"] * (0.85 if style == "relaxed" else 1.0)
         wash, coil, ceil, fan, booth, move, spot, tube, strip = (min(1.0, x * glow) for x in (wash, coil, ceil, fan, booth, move, spot, tube, strip))
@@ -337,7 +358,8 @@ def _compose(m, settings, only, stretch):
         show.add(a, "effect", sid, groups=["WALL_LEDS", "TERRACE_LEDS"], effect="wave" if not calm else "breathe", speed=0.8 if big else 0.5)
         show.add(a, "effect", sid, groups=["FAN_LIGHTING"], effect="chase" if big else "none", speed=1.0)
         show.add(a, "fan_speed", sid, value="OVERDRIVE" if big and final else "HIGH" if big else "SLOW" if calm else "NORMAL")
-        show.add(a, "lasers", sid, value=(_turn(["fan", "cross", "tunnel"], seed) if big else "sweep") if fx["lasers"] and laser > 0 and nuance != "lead" else "off")
+        lasers = chorus.LOOKS[main_look]["lasers"] if choreo else _turn(["fan", "cross", "tunnel"], seed) if big else "sweep"
+        show.add(a, "lasers", sid, value=lasers if fx["lasers"] and laser > 0 and nuance != "lead" else "off")
         if fx["smoke"]:
             show.add(a, "smoke", sid, value=3 if big and final else 2 if big else 0 if kind == "pre-drop" else 1)
         if fx["mirror"] and o["auto_mirror"]:
@@ -370,6 +392,14 @@ def _compose(m, settings, only, stretch):
             follow.lead(show, o, s, (dom, sec, acc), drums)
         elif kind == "build" and sure:
             _build(show, sid, s, a, b, (dom, sec, acc), den, grid, seed, style == "peak")
+        elif choreo:
+            strength = 0.8 if style == "relaxed" else 1.0
+            for p, (pa, pb) in enumerate(phrases):
+                # the answering look takes every third phrase of four, and every other one in the last chorus
+                answering = p % 2 == 1 if final else p % 4 == 2
+                part = chorus.Phrase(show, sid, pa, pb, _grid(beats, pa, pb, 1, beat), downbeats, drum_times(pa, pb, "kick"),
+                                     drum_times(pa, pb, "snare", "clap"), (dom, sec, acc), strength, den["layers"])
+                chorus.phrase(show, sid, answer_look if answering else main_look, p, part, trusted)
         else:
             for p, (pa, pb) in enumerate(phrases):
                 turn = seed + p * (1 if o["variation"] > 0.15 else 0)
@@ -502,7 +532,10 @@ def _compose(m, settings, only, stretch):
             follow.layers(show, sid, a, b, drums, keys, nuance == "blend")
 
         # ----- layer 4: highlights -----
-        if big:
+        if choreo:
+            if trusted:
+                chorus.impact(show, sid, a, main_look, pal[5], final, style == "peak")
+        elif big:
             if trusted:
                 _drop_impact(show, sid, a, b, (dom, sec, acc), seed + counts[kind], final, grid, style == "peak")
         elif kind in ("breakdown", "bridge") and number:

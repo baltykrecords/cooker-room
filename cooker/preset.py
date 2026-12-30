@@ -4,7 +4,7 @@ import json
 import math
 import re
 
-from .design import (EFFECTS, FANS, FLAMES, GROUPS, LASER_MODES, MOVES, PATTERNS, palette)
+from .design import (EFFECTS, FANS, FLAMES, GROUPS, LASER_MODES, MOVES, PATTERNS, palette, tune)
 
 FORMAT, VERSION = "COOKER_LIGHTING_PRESET", 3
 MS_KEYS = {"dur": "duration", "step": "step", "hold": "hold"}
@@ -25,6 +25,7 @@ def to_wire(event):
 
 
 def export(music_map, events, settings):
+    tune(music_map, settings)
     live = sorted((e for e in events if not e.get("off")), key=lambda e: e["t"])
     return {"format": FORMAT, "version": VERSION,
             "track": {"name": music_map["track"]["name"][:48], "duration": min(900, music_map["track"]["duration_ms"] / 1000), "bpm": music_map["tempo"]["bpm"]},

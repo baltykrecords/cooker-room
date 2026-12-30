@@ -6,7 +6,7 @@ empty, static or repetitive; they cannot say whether a show is good. Only watchi
 import copy
 
 from . import follow, preset as preset_mod
-from .design import GROUPS, palette, section_colors, section_palette
+from .design import GROUPS, palette, section_colors, section_palette, tune
 
 ROOM = [g for g in GROUPS if g not in ("STROBES", "BLINDERS", "COOLING_ZONE_LEDS", "AMBIENT")]
 SAMPLE = 0.25
@@ -36,6 +36,48 @@ def sample(data):
     return out
 
 
+def room_jumps(data, step=0.04):
+    """Times at which the brightness of the whole room jumps up, strobes aside."""
+    playback = preset_mod.Playback([e for e in data["events"] if e["type"] != "strobe"], data["settings"]["defaultColor"])
+    low, out, t = 1.0, [], 0.0
+    while t < data["track"]["duration"]:
+        groups = playback.at(t)["groups"]
+        level = sum(groups[g]["bright"] for g in ROOM if groups[g]["on"]) / len(ROOM)
+        low = min(low, level)
+        if level - low >= 0.2:
+            out.append(t)
+            low = level
+        t += step
+    return out
+
+
+def limit_jumps(events, music_map, settings, passes=6):
+    """Never more than three room-wide jumps in a second, however many layers happen to land together.
+
+    Takes single hits out of the widest layers around the fourth jump, until the show is within the limit."""
+    events = copy.deepcopy(events)
+    for _ in range(passes):
+        jumps = room_jumps(preset_mod.export(music_map, events, settings))
+        too_many = [t * 1000 for i, t in enumerate(jumps) if i >= 3 and t - jumps[i - 3] < 1.0]
+        if not too_many:
+            break
+        for at in too_many:
+            near = lambda t: at - 130 <= t <= at + 20
+            found = [e for e in events if e["type"] in ("hits", "pattern", "pulse", "flash")
+                     and any(near(e["t"] + x) for x in e.get("times", [0]))]
+            if not found:
+                continue
+            # the layer that lights the most goes first: whole-group hits before patterns over single lamps
+            widest = max(found, key=lambda e: (e["type"] == "hits", len(e.get("groups", [])), len(e.get("fixtures", []))))
+            if "times" in widest:
+                widest["times"] = [x for x in widest["times"] if not near(widest["t"] + x)]
+                if not widest["times"]:
+                    events.remove(widest)
+            else:
+                events.remove(widest)
+    return events
+
+
 def running_patterns(data, t):
     return {(g, e["pattern"]) for e in data["events"] if e["type"] == "pattern" and e["time"] <= t < e["time"] + e["duration"] for g in e["groups"]}
 
@@ -54,6 +96,8 @@ def patterns_over_time(data, times):
 
 
 def evaluate(data, music_map, settings=None):
+    if settings:
+        tune(music_map, settings)
     samples = sample(data)
     active = [[g for g in ROOM if s["bright"][g] > 0.18] for s in samples]
     density = [sum(s["bright"][g] for g in ROOM) / len(ROOM) for s in samples]

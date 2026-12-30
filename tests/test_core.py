@@ -5,7 +5,7 @@ import tempfile
 import unittest
 from unittest import mock
 
-from cooker import design, follow, models, palettes, pipeline, preset, quality, rig
+from cooker import chorus, design, follow, models, palettes, pipeline, preset, quality, rig
 from cooker.ui.common import fmt, parse_time
 from tests import synth
 
@@ -216,13 +216,13 @@ class RushTests(unittest.TestCase):
 
 class PaletteTests(unittest.TestCase):
     def test_parts_wear_their_own_colours(self):
-        o = design.merged_settings({})
+        o = design.merged_settings({"palette": "Cooker Room"})
         verse, _, chorus = build_map()["sections"]
         self.assertNotEqual(design.section_colors(verse, o), design.section_colors(chorus, o))
         self.assertEqual(design.section_palette(chorus, o), design.PALETTES["Cooker Room"])
 
     def test_one_palette_for_the_whole_song_is_still_possible(self):
-        o = design.merged_settings({"journey": False})
+        o = design.merged_settings({"journey": False, "palette": "Cooker Room"})
         for s in build_map()["sections"]:
             self.assertEqual(design.section_palette(s, o), design.PALETTES["Cooker Room"])
 
@@ -240,6 +240,57 @@ class PaletteTests(unittest.TestCase):
             self.assertEqual(palettes.load(), {})
             palettes.save({"Mine": ["#FF0000"] * 6, "Broken": ["red"]})
             self.assertEqual(palettes.load(), {"Mine": ["#FF0000"] * 6})
+
+
+def renamed(music_map, name):
+    out = copy.deepcopy(music_map)
+    out["track"]["name"] = name
+    return out
+
+
+class ChorusTests(unittest.TestCase):
+    setUpClass = classmethod(ShowTests.setUpClass.__func__)
+    tearDownClass = classmethod(ShowTests.tearDownClass.__func__)
+
+    def chorus_events(self, music_map, **changes):
+        o = design.merged_settings(changes)
+        events = design.generate(music_map, o)
+        big = [x for x in music_map["sections"] if x["type"] in ("drop", "chorus")]
+        return o, [e for e in events if any(x["start"] <= e["t"] < x["end"] for x in big)]
+
+    def test_different_songs_get_different_choruses(self):
+        picked = set()
+        for i in range(24):
+            m = renamed(self.map, f"song {i}")
+            o = design.merged_settings({})
+            design.tune(m, o)
+            picked.add((chorus.choose(m, o, design.track_power(m))[0], o["song_palette"]))
+        self.assertGreaterEqual(len({look for look, _ in picked}), 4)
+        self.assertGreaterEqual(len({colours for _, colours in picked}), 4)
+
+    def test_the_same_song_always_gets_the_same_chorus(self):
+        self.assertEqual(self.chorus_events(self.map)[1], self.chorus_events(copy.deepcopy(self.map))[1])
+
+    def test_new_variation_moves_on_to_another_look(self):
+        first, second = (chorus.choose(self.map, design.merged_settings({"variation_seed": n}), 0.5)[0] for n in (0, 1))
+        self.assertNotEqual(first, second)
+
+    def test_every_look_is_its_own_valid_show(self):
+        seen = []
+        fx = {k: True for k in design.DEFAULTS["fx"]}
+        for key in chorus.LOOKS:
+            o, events = self.chorus_events(self.map, chorus_look=key, fx=fx, energy="peak", max_major=3)
+            data = preset.export(self.map, design.generate(self.map, o), o)
+            self.assertEqual(preset.validate(data, o)[0], [], key)
+            self.assertLessEqual(room_rises_per_second(data), 3, key)
+            for e in events:
+                if "fixtures" in e:  # both sides match
+                    unit = rig.group(e["groups"][0])
+                    lit = {f - 1 for f in e["fixtures"]}
+                    self.assertEqual(lit, {unit[i]["mirror"] for i in lit}, key)
+            shape = {(e["groups"][0], tuple(e.get("fixtures", ()))) for e in events if e["type"] in ("hits", "pattern")}
+            self.assertNotIn(shape, seen, key)
+            seen.append(shape)
 
 
 class SafetyTests(unittest.TestCase):
