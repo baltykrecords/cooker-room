@@ -52,7 +52,6 @@ h2 { font: 800 clamp(1.8rem, 3.6vw, 2.7rem)/1.1 Oxanium, system-ui, sans-serif; 
 .r-entrance img, .r-cooling img { order: 0 !important; }
 .r-fan { grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr) !important; }
 .r-fan img { max-width: 31rem; justify-self: end; }
-.r-battle img { max-width: 30rem; }
 
 /* the walk ends in the cold room: the whole floor of the page turns blue */
 .r-cooling { position: relative; isolation: isolate; padding-bottom: 6rem; }
