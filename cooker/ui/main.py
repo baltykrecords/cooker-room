@@ -16,6 +16,7 @@ from .. import __version__, chorus, design, instruments, ml, models, palettes, p
 from .common import STYLE, ColorButton, TimeEdit, fmt, parse_time
 from .player import Player
 from .insight import Activation
+from .logo import app_icon
 from .overlay import Overlay, duration_words
 from .palette_editor import PaletteEditor, fill as fill_palettes, pixmap
 from .stage import Stage
@@ -328,6 +329,47 @@ class Window(QMainWindow):
         layout = QVBoxLayout(page)
         area.setWidget(page)
         return layout
+
+    def missing_models(self):
+        if not ml.available():
+            return []
+        return [key for key in models.MODELS if key not in models.LEGACY and not models.installed(key)]
+
+    def offer_models(self):
+        keys = self.missing_models()
+        size = sum(models.MODELS[k]["size_mb"] for k in keys)
+        names = "\n".join(f"•  {models.MODELS[k]['title']}  ({models.MODELS[k]['license']})" for k in keys)
+        self.overlay.ask("Download the AI models?",
+                         f"About {size} MB, once, from their authors:\n\n{names}\n\nThey find the beats, the voice and the instruments. "
+                         "Your music is never uploaded. Without them the app works, but understands songs less well.",
+                         [("Not now", self.skip_models, False), ("Download", lambda: self.download_models(keys), True)])
+
+    def skip_models(self):
+        self.overlay.welcome()
+        if not tutorial_seen():
+            self.show_tutorial(offer=True)
+
+    def download_models(self, keys):
+        def job(progress, cancel):
+            for n, key in enumerate(keys):
+                ml.check(cancel)
+                models.install(key, progress=lambda m, n=n: progress(m, n / len(keys)))
+            return None, None
+
+        def done(*_):
+            self.overlay.welcome()
+            self.statusBar().showMessage("Models ready. Audio is processed on this computer only.")
+            if not tutorial_seen():
+                self.show_tutorial(offer=True)
+
+        self.overlay.ask("Downloading the AI models…", "This can take a few minutes. It happens only once.", [])
+        self.worker = Worker(job)
+        self.worker.progress.connect(lambda stage, _: self.statusBar().showMessage(stage))
+        self.worker.done.connect(done)
+        self.worker.failed.connect(lambda message: self.overlay.ask(
+            "The download did not finish", message + "\n\nCheck the internet connection and try again.",
+            [("Continue without", self.skip_models, False), ("Try again", lambda: self.download_models(self.missing_models()), True)]))
+        self.worker.start()
 
     def model_status(self):
         if not ml.available():
@@ -1737,11 +1779,18 @@ def with_busy(window, message, work):
 
 def main():
     app = QApplication.instance() or QApplication(sys.argv)
+    if sys.platform == "win32":  # otherwise the taskbar shows the Python icon
+        import ctypes
+        ctypes.windll.shell32.SetCurrentProcessExplicitAppUserModelID("BaltykGroup.CookerAnalyzer")
     app.setStyleSheet(STYLE)
+    app.setDesktopFileName("cooker-analyzer")
+    app.setWindowIcon(app_icon())
     window = Window()
     window.showMaximized()  # the timeline and its scroll bar need the whole screen
     if len(sys.argv) > 1 and Path(sys.argv[1]).exists():
         window.analyse(sys.argv[1])
+    elif getattr(sys, "frozen", False) and window.missing_models():
+        QTimer.singleShot(300, window.offer_models)  # a downloaded program has no setup script to run
     elif not tutorial_seen():
         QTimer.singleShot(400, lambda: window.show_tutorial(offer=True))
     sys.exit(app.exec())

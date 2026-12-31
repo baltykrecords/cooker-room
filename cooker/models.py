@@ -44,7 +44,13 @@ def model_dir():
     if os.environ.get("COOKER_MODELS"):
         return Path(os.environ["COOKER_MODELS"])
     if getattr(sys, "frozen", False):
-        return Path(sys.executable).parent / "models"
+        beside = Path(sys.executable).parent / "models"
+        if beside.exists() or sys.platform == "win32":
+            return beside
+        # macOS and Linux builds: a program must not write into itself, so the models go to the user's own data folder
+        if sys.platform == "darwin":
+            return Path.home() / "Library" / "Application Support" / "CookerAnalyzer" / "models"
+        return Path(os.environ.get("XDG_DATA_HOME") or Path.home() / ".local" / "share") / "CookerAnalyzer" / "models"
     return Path(__file__).resolve().parent.parent / "models"
 
 

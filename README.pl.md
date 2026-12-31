@@ -1,4 +1,4 @@
-# Cooker Room Song Analyzer 3.6
+# Cooker Room Song Analyzer 3.7
 
 [English](README.md) | **Polski**
 
@@ -24,13 +24,30 @@ Nazwy przycisków są po angielsku, dokładnie tak jak w programie.
 
 | System | Python (64-bit) | Uruchamianie | Samodzielna aplikacja |
 |---|---|---|---|
-| Windows 10 lub 11 | 3.11 lub nowszy | `start_windows.bat` | tak, `build_windows.bat` |
-| macOS 14+, Apple Silicon (M1 i nowsze) | 3.11 lub nowszy | `bash start_mac_linux.sh` | nie |
-| macOS 14+, Intel | 3.11, 3.12 lub 3.13 | `bash start_mac_linux.sh` | nie |
-| Linux (x86_64) | 3.11 lub nowszy | `bash start_mac_linux.sh` | nie |
+| Windows 10 lub 11 | 3.11 lub nowszy | `start_windows.bat` | tak, `build_windows.bat` albo workflow dla Windows |
+| macOS, Apple Silicon (M1 i nowsze) | 3.11 lub nowszy | `bash start_mac_linux.sh` | tak, patrz niżej |
+| macOS, Intel | 3.11, 3.12 lub 3.13 | `bash start_mac_linux.sh` | tak, patrz niżej |
+| Linux (x86_64) | 3.11 lub nowszy | `bash start_mac_linux.sh` | tak, patrz niżej |
 
 Najlepiej Python 3.12–3.14. Na 3.15 program działa, ale bez modeli AI (ONNX Runtime nie ma jeszcze wersji dla 3.15).
 
+### Gotowe programy na macOS i Linuxa (bez instalowania Pythona)
+Na GitHubie otwórz **Actions → Build Mac and Linux apps**, wybierz najnowszy zielony przebieg i pobierz plik
+z sekcji **Artifacts** (trzeba być zalogowanym na GitHubie; pliki są trzymane 90 dni).
+
+| Plik | Dla kogo |
+|---|---|
+| `CookerAnalyzer-macOS-AppleSilicon` | Maki z M1 lub nowszym |
+| `CookerAnalyzer-macOS-Intel` | starsze Maki z procesorem Intel |
+| `CookerAnalyzer-Linux` | 64-bitowy Linux (budowany na Ubuntu 22.04) |
+
+- **macOS:** rozpakuj dwa razy (GitHub pakuje plik w jeszcze jeden ZIP) i przeciągnij **Cooker Room Analyzer** do
+  Aplikacji. Program nie jest podpisany kontem deweloperskim Apple, więc pierwsze uruchomienie zostanie zablokowane.
+  Wejdź w **Ustawienia systemowe → Prywatność i ochrona**, przewiń w dół i kliknij **Otwórz mimo to**.
+- **Linux:** rozpakuj ZIP, potem `tar -xzf CookerAnalyzer-Linux.tar.gz` i uruchom `./CookerAnalyzer/CookerAnalyzer`.
+- Przy pierwszym uruchomieniu program proponuje pobranie modeli AI (około 290 MB, raz).
+
+### Ze źródeł (każdy system)
 **Pobranie:** na GitHubie **Code → Download ZIP** i rozpakuj, albo
 `git clone https://github.com/baltykrecords/cooker-room.git`.
 

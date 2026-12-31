@@ -4,6 +4,8 @@ import time
 from PySide6.QtCore import QEvent, Qt, QTimer, Signal
 from PySide6.QtWidgets import QFrame, QGridLayout, QHBoxLayout, QLabel, QProgressBar, QPushButton, QVBoxLayout, QWidget
 
+from . import logo
+
 # id, what the user reads, stage names reported by the analysis, share of the whole job (from timing runs)
 STEPS = [("read", "Reading the audio", ("Reading audio",), 0.02),
          ("separate", "Separating vocals, piano, drums and bass", ("Separating", "Isolating"), 0.38),
@@ -79,7 +81,11 @@ class Overlay(QWidget):
         self.bar = QProgressBar()
         self.bar.setRange(0, 1000)
         self.bar.setAccessibleName("Analysis progress")
-        for w in (self.title, self.body, self.steps, self.bar, self.detail):
+        self.wave = QLabel()
+        self.wave.setPixmap(logo.wave_pixmap(300, 84))
+        self.wave.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        self.wave.setAccessibleName("Cooker Room")
+        for w in (self.wave, self.title, self.body, self.steps, self.bar, self.detail):
             lay.addWidget(w)
         self.buttons = QGridLayout()
         lay.addLayout(self.buttons)
@@ -95,6 +101,7 @@ class Overlay(QWidget):
 
     def _show(self, state, title, body, buttons):
         self.state = state
+        self.wave.setVisible(state == "welcome")
         self.title.setText(title)
         self.body.setText(body)
         for w in (self.steps, self.bar, self.detail):
@@ -129,6 +136,10 @@ class Overlay(QWidget):
                    "2.  It drafts a show you can watch, listen to and change.\n"
                    "3.  You copy it into the Cooker Room control panel.\n\n"
                    "MP3, WAV, FLAC or OGG, up to 15 minutes.", [("Open a track…  (Ctrl+O)", self.open_requested.emit, True)])
+
+    def ask(self, title, body, buttons):
+        self.timer.stop()
+        self._show("ask", title, body, buttons)
 
     def working(self, name, note=""):
         self.progress, self.started = Progress(), time.monotonic()
