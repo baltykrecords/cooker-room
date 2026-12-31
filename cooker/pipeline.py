@@ -208,7 +208,8 @@ def interpret(s, settings, corrections=None, progress=lambda stage, f: None, can
     progress("Notes, phrasing and stops", 0.8)
     nuances = expression.analyze(s, settings)
     ml.check(cancel)
-    bars = structure.describe_bars(s.mix, edges, hits, vocal, bass, harm, playing)
+    tonal = s.other + s.bass if s.separated else s.mix
+    bars = structure.describe_bars(s.mix, edges, hits, vocal, bass, harm, playing, tonal)
     info = structure.label(bars, structure.segments(bars, settings["section_sensitivity"]), bpm, s.vocals is not None,
                            settings["build_sensitivity"], settings["drop_sensitivity"])
     sections = keep_sections or structure.sections(bars, info, duration)

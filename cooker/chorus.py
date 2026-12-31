@@ -31,7 +31,7 @@ SONG_PALETTES = ["Cooker Room", "Neon Night", "Electric Blue", "Sunset", "Acid",
 # which palette colours lead, answer and highlight: the first chorus, the second, the third
 COLOURS = [(0, 2, 5), (2, 1, 5), (0, 1, 3)]
 ARCHITECTURE = ["HEATING_ELEMENTS", "MAIN_CEILING_LEDS", "WALL_LEDS", "FAN_LIGHTING", "ENTRANCE_LEDS",
-                "TERRACE_LEDS", "FLOOR_LEDS", "DJ_BOOTH_LEDS", "DECORATIVE_LEDS", "AMBIENT"]
+                "TERRACE_LEDS", "FLOOR_LEDS", "DJ_BOOTH_LEDS", "DECORATIVE_LEDS", "AMBIENT", "COOLING_ZONE_LEDS"]
 
 
 def _hash(music_map, what):

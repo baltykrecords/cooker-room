@@ -5,7 +5,7 @@ import tempfile
 import unittest
 from unittest import mock
 
-from cooker import chorus, design, follow, models, palettes, pipeline, preset, quality, rig
+from cooker import chorus, design, follow, models, moments, palettes, pipeline, preset, quality, rig
 from cooker.ui.common import fmt, parse_time
 from tests import synth
 
@@ -56,19 +56,19 @@ class CoreTests(unittest.TestCase):
     def test_disabled_effects_are_never_generated(self):
         fx = {k: False for k in design.DEFAULTS["fx"]}
         _, events = self.show(fx=fx, density="intense")
-        banned = {"flame_burst", "co2", "sparks", "confetti", "strobe", "smoke", "mirrorball"}
+        banned = {"flame_burst", "co2", "sparks", "confetti", "strobe", "smoke", "mirrorball", "fire", "fog", "screen_strobe"}
         self.assertFalse(banned & {e["type"] for e in events})
         self.assertTrue(all(e["value"] == "off" for e in events if e["type"] == "lasers"))
 
     def test_mirror_ball_needs_permission(self):
         fx = {**design.DEFAULTS["fx"], "mirror": True}
-        self.assertNotIn("mirrorball", {e["type"] for e in self.show(fx=fx)[1]})
+        self.assertNotIn("mirrorball", {e["type"] for e in self.show(fx=fx, auto_mirror=False)[1]})
         self.assertIn("mirrorball", {e["type"] for e in self.show(fx=fx, auto_mirror=True)[1]})
 
     def test_low_confidence_gets_no_major_effects(self):
         fx = {k: True for k in design.DEFAULTS["fx"]}
         _, events = self.show(fx=fx, high_confidence=1.01)
-        self.assertFalse({"flame_burst", "co2", "sparks", "confetti", "strobe"} & {e["type"] for e in events})
+        self.assertFalse({"flame_burst", "co2", "sparks", "confetti", "strobe", "fire", "screen_strobe"} & {e["type"] for e in events})
 
     def test_floor_tiles_start_dark(self):
         state = preset.look_at([], "#FF6A00", 1.0)
@@ -301,9 +301,80 @@ class SafetyTests(unittest.TestCase):
     def test_unsure_sections_get_no_blinders_or_strobes(self):
         fx = {k: True for k in design.DEFAULTS["fx"]}
         _, data = self.measure(fx=fx, high_confidence=1.01)
-        banned = {"flame_burst", "co2", "sparks", "confetti", "strobe"}
+        banned = {"flame_burst", "co2", "sparks", "confetti", "strobe", "fire", "screen_strobe"}
         self.assertFalse(banned & {e["type"] for e in data["events"]})
         self.assertFalse(any(e["type"] == "pulse" and e["groups"] == ["BLINDERS"] for e in data["events"]))
+
+class MomentTests(unittest.TestCase):
+    """The big moments: fire through a chorus, confetti, the full-screen strobe, and what the app can switch off."""
+    setUpClass = classmethod(ShowTests.setUpClass.__func__)
+    tearDownClass = classmethod(ShowTests.tearDownClass.__func__)
+
+    def make(self, **changes):
+        o = copy.deepcopy(design.DEFAULTS)
+        o.update(changes)
+        return o, design.generate(self.map, o)
+
+    def test_every_other_chorus_burns_and_the_last_one_always(self):
+        self.assertEqual(moments.fire_blocks(1), {0})
+        self.assertEqual(moments.fire_blocks(2), {1})
+        self.assertEqual(moments.fire_blocks(3), {0, 2})
+        self.assertEqual(moments.fire_blocks(4), {1, 3})
+
+    def test_fire_repeats_through_a_chorus_and_stays_out_of_the_rest(self):
+        o, events = self.make()
+        burning = [x for x in moments.plan(self.map, o) if x["kind"] == "fire"]
+        self.assertTrue(burning)
+        last = burning[-1]
+        inside = [e for e in events if e["type"] in ("flame_burst", "fire") and last["t"] - 100 <= e["t"] < last["end"]]
+        self.assertGreaterEqual(len(inside), 3)
+        hooks = moments.blocks(self.map, o)
+        for e in events:
+            if e["type"] in ("flame_burst", "fire"):
+                self.assertTrue(any(x["start"] - 100 <= e["t"] < x["end"] for x in hooks), e)
+
+    def test_confetti_is_shot_more_than_once(self):
+        _, events = self.make()
+        self.assertGreaterEqual(sum(e["type"] == "confetti" for e in events), 2)
+
+    def test_screen_strobes_are_few_slow_enough_and_apart(self):
+        o, events = self.make()
+        strobes = [e for e in events if e["type"] == "screen_strobe"]
+        self.assertTrue(strobes)
+        self.assertLessEqual(len(strobes), 3)
+        self.assertTrue(all(e["rate"] <= 3 and e["dur"] <= 3000 for e in strobes))
+        data = preset.export(self.map, events, o)
+        data["events"].append({**next(e for e in data["events"] if e["type"] == "screen_strobe"), "time": strobes[0]["t"] / 1000 + 2})
+        data["events"].sort(key=lambda e: e["time"])
+        self.assertTrue(any("8 s apart" in x for x in preset.validate(data, o)[0]))
+
+    def test_a_moment_can_be_switched_off(self):
+        o, events = self.make()
+        first = next(x for x in moments.plan(self.map, o) if x["kind"] == "confetti")
+        _, without = self.make(moments={first["id"]: False})
+        self.assertEqual(sum(e["type"] == "confetti" for e in without), sum(e["type"] == "confetti" for e in events) - 1)
+
+    def test_lasers_show_several_colours_and_fluid_shapes(self):
+        _, events = self.make()
+        lasers = [e for e in events if e["type"] == "lasers" and e["value"] != "off"]
+        self.assertTrue(any(e.get("colors") == "rainbow" for e in lasers))
+        self.assertTrue({"wave", "circle", "bloom", "liquid"} & {e["value"] for e in lasers})
+        _, plain = self.make(laser_colours="single")
+        self.assertFalse(any("colors" in e for e in plain if e["type"] == "lasers"))
+
+    def test_floor_tiles_hit_at_full_power_in_choruses(self):
+        _, events = self.make()
+        choruses = {s["id"] for s in self.map["sections"] if s["type"] in ("chorus", "drop")}
+        floor = [e for e in events if e["type"] == "pattern" and e["groups"] == ["DANCE_FLOOR"] and e["section"] in choruses]
+        self.assertTrue(all(e["intensity"] == 1.0 for e in floor))
+
+    def test_screen_strobe_fills_the_whole_preview(self):
+        events = [{"time": 1.0, "type": "screen_strobe", "duration": 2.0, "rate": 2}]
+        lit, dark = preset.look_at(events, "#FF6A00", 1.05), preset.look_at(events, "#FF6A00", 1.3)
+        self.assertTrue(lit["screen"]["on"])
+        self.assertTrue(all(g["on"] for g in lit["groups"].values()))
+        self.assertFalse(any(g["on"] for g in dark["groups"].values()))
+        self.assertIsNone(preset.look_at(events, "#FF6A00", 3.5)["screen"])
 
 
 def room_rises_per_second(data):
@@ -333,8 +404,8 @@ class PeakTests(unittest.TestCase):
         self.assertTrue(all(e["rate"] <= 3 for e in data["events"] if e["type"] == "strobe"))
 
     def test_strobes_only_when_switched_on(self):
-        _, data = self.measure(energy="peak")
-        self.assertFalse(any(e["type"] == "strobe" for e in data["events"]))
+        _, data = self.measure(energy="peak", fx={**design.DEFAULTS["fx"], "strobes": False, "screen_strobe": False})
+        self.assertFalse(any(e["type"] in ("strobe", "screen_strobe") for e in data["events"]))
 
     def test_a_fifteen_minute_track_still_fits_the_game(self):
         long = copy.deepcopy(self.map)

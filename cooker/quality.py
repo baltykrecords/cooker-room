@@ -156,7 +156,7 @@ def evaluate(data, music_map, settings=None):
         "groups_used": len(used),
         "colours": len(colors), "colours_outside_palette": len(colors - allowed),
         "flashes_per_minute": round(sum(e["type"] == "flash" for e in data["events"]) / minutes, 1),
-        "major_effects": sum(e["type"] in ("flame_burst", "co2", "sparks", "confetti", "strobe") for e in data["events"]),
+        "major_effects": sum(e["type"] in ("flame_burst", "fire", "co2", "sparks", "confetti", "strobe", "screen_strobe") for e in data["events"]),
     }
     issues = [("static", t, d, f"{t:.0f}s: the composition does not change for {d:.0f} s") for t, d in stretches if d > 16]
     issues += [("empty", t, d, f"{t:.0f}s: fewer than four fixture groups lit for {d:.0f} s") for t, d in empty]

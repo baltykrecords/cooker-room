@@ -1,12 +1,14 @@
-"""COOKER_LIGHTING_PRESET v3: export, import (v1-v3), validation and the playback model the game follows."""
+"""COOKER_LIGHTING_PRESET v4: export, import (v1-v4), validation and the playback model the game follows."""
 import bisect
 import json
 import math
 import re
 
-from .design import (EFFECTS, FANS, FLAMES, GROUPS, LASER_MODES, MOVES, PATTERNS, palette, tune)
+from .design import (EFFECTS, FANS, FIRES, FLAMES, GROUPS, LASER_MODES, MOVES, PATTERNS, palette, tune)
 
-FORMAT, VERSION = "COOKER_LIGHTING_PRESET", 3
+FORMAT, VERSION = "COOKER_LIGHTING_PRESET", 4
+FIRE_SECONDS = {"jets": 2, "columns": 4, "rings": 8, "finale": 7}  # how long each stage fire lasts in the game
+SCREEN_GAP = 8  # the game refuses full-screen strobes that start closer together than this
 MS_KEYS = {"dur": "duration", "step": "step", "hold": "hold"}
 PRIVATE = {"t", "type", "section", "id", "manual", "off", "suggested", "locked", "times", *MS_KEYS}
 
@@ -41,8 +43,8 @@ def dumps(preset):
 def import_preset(text):
     """Turn an existing preset (any version) back into editable events."""
     data = json.loads(text)
-    if data.get("format") != FORMAT or data.get("version") not in (1, 2, 3):
-        raise ValueError("This is not a Cooker lighting preset (versions 1 to 3).")
+    if data.get("format") != FORMAT or data.get("version") not in (1, 2, 3, 4):
+        raise ValueError("This is not a Cooker lighting preset (versions 1 to 4).")
     events = []
     for raw in data["events"]:
         e = {"t": int(round(raw["time"] * 1000)), "type": raw["type"], "manual": True}
@@ -81,11 +83,11 @@ def validate(preset, settings=None):
         errors.append("Tempo must be between 40 and 220.")
     if not events or len(events) > 2000:
         errors.append(f"A preset needs 1 to 2000 events (this has {len(events)}).")
-    limits = {"flash": 0.5, "strobe": 3, "sparks": 6, "pattern": 240}
-    values = {"fan_speed": FANS, "flame_burst": FLAMES, "lasers": LASER_MODES}
+    limits = {"flash": 0.5, "strobe": 3, "sparks": 6, "pattern": 240, "screen_strobe": 3}
+    values = {"fan_speed": FANS, "flame_burst": FLAMES, "lasers": LASER_MODES, "fire": FIRES}
     grouped = {"set_color", "set_intensity", "fade", "effect", "pulse", "flash", "strobe", "pattern", "hits", "group_enable", "group_disable"}
-    known = grouped | {"movement", "fan_speed", "smoke", "flame_burst", "lasers", "mirrorball", "confetti", "sparks", "co2", "reset"}
-    hits, flashes, strobes, flames = 0, [], [], []
+    known = grouped | {"movement", "fan_speed", "smoke", "flame_burst", "lasers", "mirrorball", "confetti", "sparks", "co2", "reset", "fire", "fog", "screen_strobe"}
+    hits, flashes, strobes, flames, screens = 0, [], [], [], []
     for i, e in enumerate(events):
         kind = e["type"]
         if kind not in known:
@@ -108,7 +110,7 @@ def validate(preset, settings=None):
             bad(i, "needs a colour")
         if kind == "set_intensity" and "intensity" not in e:
             bad(i, "needs an intensity")
-        if kind in ("fade", "pulse", "flash", "strobe", "pattern", "hits", "sparks") and not num(e.get("duration"), 0.05, limits.get(kind, 30)):
+        if kind in ("fade", "pulse", "flash", "strobe", "pattern", "hits", "sparks", "screen_strobe") and not num(e.get("duration"), 0.05, limits.get(kind, 30)):
             bad(i, f"duration must be 0.05 to {limits.get(kind, 30)} s")
         if "speed" in e and not num(e["speed"], 0.25, 3):
             bad(i, "speed must be 0.25 to 3")
@@ -129,6 +131,16 @@ def validate(preset, settings=None):
             bad(i, "smoke is 0 to 4")
         if kind == "mirrorball" and not num(e.get("value"), 0, 1):
             bad(i, "mirror ball is 0 to 1")
+        if kind == "fog" and not num(e.get("value"), 0, 1):
+            bad(i, "floor fog is 0 to 1")
+        if kind == "lasers" and "colors" in e:
+            colors = e["colors"]
+            if colors != "rainbow" and not (isinstance(colors, list) and 2 <= len(colors) <= 8 and all(re.fullmatch(r"#[0-9a-fA-F]{6}", str(c)) for c in colors)):
+                bad(i, 'laser colours must be "rainbow" or 2 to 8 colours like #FF6A00')
+        if kind == "screen_strobe":
+            screens.append(e["time"])
+            if "rate" in e and not num(e["rate"], 1, 3):
+                bad(i, "a screen strobe flashes 1 to 3 times a second")
         if "times" in e:
             times = e["times"]
             hits += len(times)
@@ -145,6 +157,9 @@ def validate(preset, settings=None):
     flashes.sort()
     if any(flashes[i] - flashes[i - 3] < 1 for i in range(3, len(flashes))):
         errors.append("More than 3 flashes within one second.")
+    screens.sort()
+    if any(b - a < SCREEN_GAP for a, b in zip(screens, screens[1:])):
+        errors.append(f"Full-screen strobes must start at least {SCREEN_GAP} s apart.")
     if hits > 6000:
         errors.append("Too many rhythm triggers (limit 6000).")
     strobes.sort()
@@ -154,10 +169,11 @@ def validate(preset, settings=None):
     if any(b - a < 2.2 for a, b in zip(flames, flames[1:])):
         warnings.append("Flame bursts closer than 2.2 s will be skipped by the recharge time.")
     if settings:
-        used = {"flame_burst": "flames", "co2": "co2", "sparks": "sparks", "confetti": "confetti", "strobe": "strobes", "mirrorball": "mirror"}
+        used = {"flame_burst": "flames", "co2": "co2", "sparks": "sparks", "confetti": "confetti", "strobe": "strobes", "mirrorball": "mirror",
+                "fire": "flames", "fog": "fog", "screen_strobe": "screen_strobe"}
         for kind, key in used.items():
             if not settings["fx"].get(key) and any(e["type"] == kind for e in events):
-                warnings.append(f"{key.capitalize()} is switched off, but your own events still use it.")
+                warnings.append(f"{key.replace('_', ' ').capitalize()} is switched off, but your own events still use it.")
     return errors, warnings
 
 
@@ -169,7 +185,8 @@ def _mix(a, b, k):
 def _blank(default):
     dark = ("STROBES", "BLINDERS", "DANCE_FLOOR")
     groups = {g: {"on": g not in dark, "bright": 0.0 if g in dark else 0.3, "color": default, "effect": "none", "speed": 1.0} for g in GROUPS}
-    return {"groups": groups, "move": {"pattern": "none", "speed": 1, "range": 1}, "fan": "NORMAL", "smoke": 1, "laser": "off", "ball": 0,
+    return {"groups": groups, "move": {"pattern": "none", "speed": 1, "range": 1}, "fan": "NORMAL", "smoke": 1, "laser": "off", "laser_colors": None, "ball": 0, "fog": 0.0,
+            "fire": ("", -1.0),
             "at": {"flame_burst": -99.0, "co2": -99.0, "confetti": -99.0}, "sparks_until": -1.0}
 
 
@@ -178,7 +195,7 @@ def _ids(e):
     return [x for x in GROUPS if x not in ("STROBES", "BLINDERS")] if "ALL" in g else g
 
 
-TRANSIENT = ("pattern", "hits", "pulse", "flash", "strobe")
+TRANSIENT = ("pattern", "hits", "pulse", "flash", "strobe", "screen_strobe")
 
 
 def _apply(state, e, t):
@@ -191,7 +208,11 @@ def _apply(state, e, t):
     elif kind == "smoke":
         state["smoke"] = e["value"]
     elif kind == "lasers":
-        state["laser"] = e["value"]
+        state["laser"], state["laser_colors"] = e["value"], e.get("colors")
+    elif kind == "fog":
+        state["fog"] = e["value"]
+    elif kind == "fire":
+        state["fire"] = (e["value"], e["time"] + FIRE_SECONDS.get(e["value"], 2))
     elif kind == "mirrorball":
         state["ball"] = e["value"]
     elif kind in ("flame_burst", "co2", "confetti"):
@@ -222,7 +243,7 @@ def _apply(state, e, t):
 
 def _finish(state, transients, t):
     """Lay the passing events over the lasting state and describe the room."""
-    patterns, temporary = [], []
+    patterns, temporary, screen = [], [], None
     for e in transients:
         kind, rel = e["type"], t - e["time"]
         if kind == "pattern":
@@ -241,6 +262,9 @@ def _finish(state, transients, t):
             k = bisect.bisect_right(e["times"], rel) - 1
             if k >= 0 and rel - e["times"][k] < e["duration"]:
                 temporary.append((e, 1 - (rel - e["times"][k]) / e["duration"]))
+        elif kind == "screen_strobe":
+            if rel < e["duration"]:
+                screen = {"on": (rel * e.get("rate", 3)) % 1 < 0.4, "color": e.get("color", "#ffffff")}
         elif rel < e["duration"]:
             temporary.append((e, 1 - rel / e["duration"]))
     groups = state["groups"]
@@ -259,7 +283,13 @@ def _finish(state, transients, t):
                 x.update(bright=e.get("intensity", 0.6), on=True, effect="strobe", speed=e.get("rate", 2) / 2.5)
             if "color" in e:
                 x["color"] = e["color"]
+    if screen:  # the whole room and the screen switch between full and dark together
+        for x in groups.values():
+            x.update(bright=1.0 if screen["on"] else 0.0, on=screen["on"], color=screen["color"], effect="none")
+        patterns = []
+    fire_kind, fire_until = state["fire"]
     return {"groups": groups, "patterns": patterns, "move": state["move"], "fan": state["fan"], "smoke": state["smoke"], "laser": state["laser"],
+            "laser_colors": state["laser_colors"], "fog": state["fog"], "screen": screen, "fire": fire_kind if t < fire_until else "",
             "ball": state["ball"], "flame": t - state["at"]["flame_burst"], "co2": t - state["at"]["co2"], "confetti": t - state["at"]["confetti"],
             "sparks": state["sparks_until"] - t}
 

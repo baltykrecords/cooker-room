@@ -3,7 +3,7 @@ Times are integer milliseconds. Output is deterministic for a given map and sett
 import copy
 import json
 
-from . import chorus, follow
+from . import chorus, follow, moments
 
 GROUPS = ["FLOOR_LEDS", "DANCE_FLOOR", "DJ_BOOTH_LEDS", "HEATING_ELEMENTS", "MAIN_CEILING_LEDS", "FAN_LIGHTING", "PIXEL_TUBES", "MOVING_HEADS",
           "SPOTLIGHTS", "LASERS", "BLINDERS", "STROBES", "WALL_LEDS", "TERRACE_LEDS", "DECORATIVE_LEDS", "ENTRANCE_LEDS", "COOLING_ZONE_LEDS", "AMBIENT"]
@@ -17,7 +17,9 @@ MOVES = ["none", "sweep", "circle", "eight", "alternate", "random", "crowd"]
 EFFECTS = ["none", "pulse", "breathe", "wave", "chase", "alternate", "sequence", "flash", "strobe"]
 FANS = ["OFF", "SLOW", "NORMAL", "HIGH", "OVERDRIVE"]
 FLAMES = ["SINGLE BURST", "ALTERNATING FLAMES", "LEFT TO RIGHT", "RIGHT TO LEFT", "DOUBLE BURST", "FULL STAGE IGNITION"]
-LASER_MODES = ["off", "fan", "cross", "sweep", "tunnel"]
+LASER_MODES = ["off", "fan", "cross", "sweep", "tunnel", "wave", "circle", "bloom", "liquid"]
+LASER_COLOURS = {"auto": "Rainbow in choruses", "rainbow": "Always rainbow", "palette": "Several palette colours", "single": "One colour"}
+FIRES = ["jets", "columns", "rings", "finale"]
 # colour slots: dominant, secondary, accent, highlight, deep, white
 PALETTES = {
     "Cooker Room": ["#FF6A00", "#C2410C", "#FFA000", "#FFC94D", "#8B0A0A", "#FFE8CC"],
@@ -46,9 +48,10 @@ MAPPING = {"kick": "DANCE_FLOOR", "bass": "DJ_BOOTH_LEDS", "snare": "SPOTLIGHTS"
            "lead": "MOVING_HEADS", "synth": "PIXEL_TUBES", "guitar": "TERRACE_LEDS", "strings": "WALL_LEDS"}
 AUTO = "Auto"  # palette: chosen for each song
 DEFAULTS = {"mode": "professional", "palette": AUTO, "song_palette": "Cooker Room", "chorus_look": "auto", "density": "balanced", "intensity": 1.0, "movement": 1.0, "fade": 1.0,
-            "variation": 0.6, "variation_seed": 0, "max_major": 2, "blackout": True, "flashes": True, "auto_mirror": False, "quality_pass": True,
+            "variation": 0.6, "variation_seed": 0, "max_major": 2, "blackout": True, "flashes": True, "auto_mirror": True, "laser_colours": "auto", "moments": {}, "quality_pass": True,
             "follow": True, "rush": True, "calm_colours": "contrast", "high_confidence": 0.6, "low_confidence": 0.4, "layers_off": [], "energy": "auto",
-            "fx": {"smoke": True, "co2": True, "flames": True, "sparks": False, "confetti": False, "strobes": False, "mirror": False, "blinders": True, "lasers": True},
+            "fx": {"smoke": True, "co2": True, "flames": True, "sparks": True, "confetti": True, "strobes": True, "screen_strobe": True, "fog": True,
+                   "mirror": True, "blinders": True, "lasers": True},
             "strobe": {"rate": 2.0, "duration": 1.0, "intensity": 0.6, "group": "STROBES"}, "mapping": MAPPING, "group_colors": {}, "custom_palettes": {}, "journey": True, "part_palettes": {}}
 
 
@@ -115,7 +118,7 @@ def merged_settings(saved):
 ENERGY = {"auto": "Match the track", "relaxed": "Relaxed", "club": "Club", "peak": "Peak"}
 # half the room each, so that the beat can swing from one to the other
 HALF_A = ["HEATING_ELEMENTS", "MAIN_CEILING_LEDS", "WALL_LEDS", "FAN_LIGHTING", "ENTRANCE_LEDS"]
-HALF_B = ["TERRACE_LEDS", "FLOOR_LEDS", "DJ_BOOTH_LEDS", "DECORATIVE_LEDS", "AMBIENT"]
+HALF_B = ["TERRACE_LEDS", "FLOOR_LEDS", "DJ_BOOTH_LEDS", "DECORATIVE_LEDS", "AMBIENT", "COOLING_ZONE_LEDS"]
 
 
 def track_power(m):
@@ -146,11 +149,11 @@ def _turn(names, index):
 # base levels per section type: wash, coils, ceiling, fan, booth, movers, spots, tubes, floor strips, lasers
 LOOK = {"intro": (.14, .38, .06, .16, .22, .34, .2, .1, .08, 0), "build": (.2, .45, .25, .4, .45, .45, .25, .2, .3, 0),
         "pre-drop": (.05, .12, 0, .15, .2, 0, 0, 0, 0, 0), "drop": (.35, .85, .65, .85, .85, .95, .55, .45, .6, .85),
-        "chorus": (.38, .8, .6, .8, .8, .85, .6, .4, .55, .7), "main": (.2, .6, .35, .5, .55, .6, .25, .25, .35, .35),
-        "verse": (.16, .42, .22, .38, .45, .48, .38, .18, .25, .2), "breakdown": (.22, .35, .2, .3, .3, .45, .45, .15, .15, 0),
-        "bridge": (.25, .4, .3, .35, .35, .5, .45, .22, .2, .2), "interlude": (.2, .4, .2, .3, .3, .4, .35, .15, .15, 0),
+        "chorus": (.38, .8, .6, .8, .8, .85, .6, .4, .55, .7), "main": (.15, .45, .27, .45, .45, .55, .22, .2, .28, .35),
+        "verse": (.11, .3, .15, .32, .36, .42, .34, .13, .18, .2), "breakdown": (.22, .35, .2, .3, .3, .45, .45, .15, .15, .4),
+        "bridge": (.25, .4, .3, .35, .35, .5, .45, .22, .2, .45), "interlude": (.2, .4, .2, .3, .3, .4, .35, .15, .15, 0),
         "transition": (.22, .45, .25, .4, .4, .5, .3, .2, .25, 0), "outro": (.25, .45, .25, .35, .4, .4, .2, .15, .25, 0)}
-WASH = ["AMBIENT", "WALL_LEDS", "TERRACE_LEDS", "DECORATIVE_LEDS", "ENTRANCE_LEDS"]
+WASH = ["AMBIENT", "WALL_LEDS", "TERRACE_LEDS", "DECORATIVE_LEDS", "ENTRANCE_LEDS", "COOLING_ZONE_LEDS"]
 
 
 class _Show:
@@ -362,8 +365,6 @@ def _compose(m, settings, only, stretch):
         show.add(a, "lasers", sid, value=lasers if fx["lasers"] and laser > 0 and nuance != "lead" else "off")
         if fx["smoke"]:
             show.add(a, "smoke", sid, value=3 if big and final else 2 if big else 0 if kind == "pre-drop" else 1)
-        if fx["mirror"] and o["auto_mirror"]:
-            show.add(a, "mirrorball", sid, value=0.7 if kind in ("breakdown", "bridge") else 0)
 
         bars = [x for x in m["bars"] if a - 30 <= x["start"] < b - 100]
         downbeats = [x["start"] for x in bars] or [a]
@@ -583,12 +584,56 @@ def _compose(m, settings, only, stretch):
             last_flame = t
         running.append(t + ms)
         show.add(t, kind, sid, **copy.deepcopy(extra))
-    events = sorted(show.events, key=lambda e: e["t"])
+    events = sorted(moments.apply(show.events, m, o, only), key=lambda e: e["t"])
+    _style_lasers(events, m, o)
+    _full_floor(events, m, o)
     _limit_flashes(events)
     if o["mode"] == "manual":
         for e in events:
             e["suggested"] = e["off"] = True
     return events
+
+
+CHORUS_LASERS = ["fan", "bloom", "cross", "circle", "tunnel", "wave"]
+
+
+def _style_lasers(events, m, o):
+    """Fluid shapes in the quiet parts, many shapes in the big ones, and several colours at once."""
+    by_id = {s["id"]: s for s in m["sections"]}
+    turn = o.get("variation_seed", 0)
+    mode = o.get("laser_colours", "auto")
+    for e in events:
+        if e["type"] != "lasers":
+            continue
+        section = by_id.get(e["section"])
+        kind = section["type"] if section else "main"
+        pal = section_palette(section, o) if section else palette(o)
+        big = kind in ("chorus", "drop")
+        if not o["fx"]["lasers"]:
+            e["value"] = "off"
+        if e["value"] == "off" and not (big and o["fx"]["lasers"]):
+            continue
+        turn += 1
+        if big:
+            e["value"] = CHORUS_LASERS[turn % len(CHORUS_LASERS)]
+        elif kind in ("breakdown", "bridge", "interlude", "intro", "outro"):
+            e["value"] = ["liquid", "circle"][turn % 2]
+        elif kind not in ("build", "pre-drop"):
+            e["value"] = ["wave", "sweep", "liquid"][turn % 3]
+        if mode == "rainbow" or (mode == "auto" and big):
+            e["colors"] = "rainbow"
+        elif mode in ("auto", "palette"):
+            e["colors"] = list(dict.fromkeys([pal[0], pal[1], pal[2], pal[3]]))
+            if len(e["colors"]) < 2:
+                del e["colors"]
+
+
+def _full_floor(events, m, o):
+    """Outside the quiet parts the floor tiles hit at full power; half power looked broken."""
+    loud = {s["id"] for s in m["sections"] if s["type"] not in ("intro", "breakdown", "interlude", "outro", "bridge")}
+    for e in events:
+        if e["type"] in ("pattern", "hits") and e["section"] in loud and e["groups"] == ["DANCE_FLOOR"]:
+            e["intensity"] = round(min(1.0, o["intensity"]), 3)
 
 
 def downbeats_in(downbeats, a, b):
@@ -731,13 +776,9 @@ def _drop_impact(show, sid, a, b, colors, variant, final, grid, peak=False):
         key = "flames" if kind == "flame_burst" else "co2"
         if fx[key]:
             show.majors.append((a, priority, 2500 if kind == "flame_burst" else 1200, kind, extra, sid))
-    if fx["sparks"]:
-        show.majors.append((a, 4, 3000, "sparks", {"dur": 3000}, sid))
     if fx["strobes"] and variant == 2 and not peak:
         st = o["strobe"]
         show.majors.append((a, 3, st["duration"] * 1000, "strobe", {"groups": [st["group"]], "dur": int(min(3, max(.1, st["duration"])) * 1000), "rate": st["rate"], "intensity": st["intensity"]}, sid))
-    if fx["confetti"] and final:
-        show.majors.append((a, 6, 4000, "confetti", {}, sid))
     mid = a + (b - a) // 2
     if b - a > 24 * beat:
         near = min(grid, key=lambda t: abs(t - mid)) if grid else mid

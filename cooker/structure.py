@@ -6,8 +6,23 @@ from . import dsp
 TYPES = ["intro", "build", "pre-drop", "drop", "main", "verse", "chorus", "breakdown", "bridge", "interlude", "transition", "outro"]
 
 
-def describe_bars(mix, bar_edges, hits, vocal_regions, bass_info, harm, playing=None):
+def _tunes(tonal, bar_edges):
+    """What is being played in each bar: the notes of its first and second half. Used to find parts that come back."""
     import librosa
+    chroma = librosa.feature.chroma_cqt(y=tonal.astype(np.float32), sr=dsp.SR, hop_length=512)
+    out = []
+    for a, b in bar_edges:
+        i = min(chroma.shape[1] - 2, int(a / 1000 * dsp.SR / 512))
+        piece = chroma[:, i:max(i + 2, int(b / 1000 * dsp.SR / 512))]
+        halves = np.array_split(piece, 2, axis=1)
+        v = np.concatenate([h.mean(axis=1) - h.mean() for h in halves])
+        out.append(v / (np.linalg.norm(v) + 1e-9))
+    return out
+
+
+def describe_bars(mix, bar_edges, hits, vocal_regions, bass_info, harm, playing=None, tonal=None):
+    import librosa
+    tunes = _tunes(mix if tonal is None else tonal, bar_edges)
     spec = dsp.spectrogram(mix)
     rms = np.sqrt(np.mean(spec ** 2, axis=1))
     high = dsp.band(spec, 5500, 11000)
@@ -26,7 +41,7 @@ def describe_bars(mix, bar_edges, hits, vocal_regions, bass_info, harm, playing=
                      "bass": float(level[i:j].mean()) if i < len(level) else 0.0,
                      "kick": min(1.5, sum(h["type"] == "kick" for h in inside) / beats),
                      "density": len(inside) / seconds, "vocal": float(min(1, vocal)), "melody": harm["activity"][n],
-                     "layers": _layer_levels(playing, a, b),
+                     "layers": _layer_levels(playing, a, b), "tune": tunes[n],
                      "timbre": mfcc[:, fi:fj].mean(axis=1) if fi < mfcc.shape[1] else np.zeros(13), "chroma": harm["chroma"][n]})
     for key in ("loud", "high", "density"):
         top = float(np.percentile([x[key] for x in bars], 95)) or 1e-9
@@ -131,11 +146,62 @@ def label(bars, segs, tempo_bpm, has_vocal_layer, build_sens=1.0, drop_sens=1.0)
             elif s["vocal"] > 0.3:
                 kind, conf = "verse", 0.55
         confidence = round(float(min(conf, s["novelty"] + 0.2)), 2)
-        # an unsure guess is not worth acting on: use the neutral label
+        # an unsure guess is not worth acting on: use the neutral label. A part without a kick stays quiet, though.
         if confidence < 0.42 and kind not in ("intro", "outro"):
-            kind = "main"
+            kind = "main" if s["kick_on"] or s["e"] >= 0.6 else "breakdown"
         s["type"], s["confidence"] = kind, confidence
+    _second_look(bars, info, song_like)
     return info
+
+
+def _returns(bars, part, others):
+    """Share of the bars of `part` whose music (a run of four bars) is also played somewhere in `others`."""
+    pool = [j for s in others for j in range(s["a"], s["b"])]
+    if not pool:
+        return 0.0
+    found = 0
+    for j in range(part["a"], part["b"]):
+        best = 0.0
+        for q in pool:
+            pairs = [(j + k, q + k) for k in range(-1, 3) if 0 <= j + k < len(bars) and 0 <= q + k < len(bars)]
+            best = max(best, float(np.mean([bars[x]["tune"] @ bars[y]["tune"] for x, y in pairs])))
+        found += best >= 0.6
+    return found / max(1, part["b"] - part["a"])
+
+
+def _second_look(bars, info, song_like):
+    """Judgements that need the whole song: bridges, verses that only looked neutral, drops after the last chorus."""
+    hooks = [i for i, s in enumerate(info) if s["type"] in ("chorus", "drop")]
+    total = max(1, bars[-1]["end"])
+    for i in hooks:
+        s = info[i]
+        before, after = [info[j] for j in hooks if j < i], [info[j] for j in hooks if j > i]
+        position = bars[s["a"]]["start"] / total
+        # a "chorus" late in the song that sounds like no other chorus, with a real chorus still to come, is the bridge
+        if song_like and len(before) >= 2 and after and 0.45 <= position <= 0.85 and s["b"] - s["a"] >= 4 and "tune" in bars[0]:
+            if _returns(bars, s, before + after) < 0.3:
+                s["type"], s["confidence"] = "bridge", 0.65
+    for i, s in enumerate(info):
+        previous = info[i - 1] if i else None
+        if s["type"] == "breakdown" and previous and previous["type"] == "intro" and s["vocal"] > 0.45 and s["density"] > 0.25:
+            s["type"] = "verse"  # singing over light percussion right after the intro
+        elif s["type"] == "main" and song_like and s["vocal"] > 0.6:
+            s["type"], s["confidence"] = "verse", max(s["confidence"], 0.5)
+        elif s["type"] == "main" and previous and previous["type"] in ("chorus", "drop") and s["e"] > 0.85 and s["vocal"] < 0.25 and s["kick_on"]:
+            s["type"], s["confidence"] = "drop", 0.62
+
+
+def split_long_builds(info, longest=10):
+    """Half a minute cannot be one build-up: the start of a very long one is a bridge, the last eight bars build."""
+    out = []
+    for s in info:
+        if s["type"] == "build" and s["b"] - s["a"] > longest:
+            cut = s["b"] - 8
+            out.append({**s, "b": cut, "type": "bridge" if s["vocal"] > 0.3 else "breakdown", "confidence": 0.55})
+            out.append({**s, "a": cut})
+        else:
+            out.append(s)
+    return out
 
 
 CHARACTER = {"intro": "quiet, slow, one colour", "build": "layers adding up", "pre-drop": "near darkness", "drop": "full but focused",
@@ -144,7 +210,7 @@ CHARACTER = {"intro": "quiet, slow, one colour", "build": "layers adding up", "p
 
 
 def sections(bars, info, duration_ms):
-    out = []
+    out, info = [], split_long_builds(info)
     for i, s in enumerate(info):
         elements = [name for name, on in (("kick", s["kick"] > 0.3), ("bass", s["bass"] > 0.3), ("vocals", s["vocal"] > 0.2), ("melody", s["melody"] > 0.45), ("busy percussion", s["density"] > 0.55)) if on]
         elements += s["layers"]
