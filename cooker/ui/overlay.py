@@ -2,7 +2,7 @@
 import time
 
 from PySide6.QtCore import QEvent, Qt, QTimer, Signal
-from PySide6.QtWidgets import QFrame, QHBoxLayout, QLabel, QProgressBar, QPushButton, QVBoxLayout, QWidget
+from PySide6.QtWidgets import QFrame, QGridLayout, QHBoxLayout, QLabel, QProgressBar, QPushButton, QVBoxLayout, QWidget
 
 # id, what the user reads, stage names reported by the analysis, share of the whole job (from timing runs)
 STEPS = [("read", "Reading the audio", ("Reading audio",), 0.02),
@@ -81,7 +81,7 @@ class Overlay(QWidget):
         self.bar.setAccessibleName("Analysis progress")
         for w in (self.title, self.body, self.steps, self.bar, self.detail):
             lay.addWidget(w)
-        self.buttons = QHBoxLayout()
+        self.buttons = QGridLayout()
         lay.addLayout(self.buttons)
         self.progress, self.started, self.state = Progress(), 0.0, "hidden"
         self.timer = QTimer(self, interval=250, timeout=self._tick)  # the clock keeps moving even when a step is slow
@@ -104,16 +104,16 @@ class Overlay(QWidget):
             if item.widget():
                 item.widget().hide()
                 item.widget().deleteLater()
-        self.buttons.addStretch()
         first = None
-        for text, slot, primary in buttons:
+        per_row = 2 if len(buttons) > 2 else max(1, len(buttons))  # more than two side by side would cut their labels
+        for n, (text, slot, primary) in enumerate(buttons):
             b = QPushButton(text)
             if primary:
                 b.setObjectName("primary")
                 b.setDefault(True)
                 first = b
             b.clicked.connect(slot)
-            self.buttons.addWidget(b)
+            self.buttons.addWidget(b, n // per_row, n % per_row)
         self.setGeometry(self.target.geometry())
         self.show()
         self.raise_()

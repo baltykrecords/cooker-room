@@ -57,7 +57,7 @@ class Stage(QWidget):
     def __init__(self, app):
         super().__init__()
         self.app = app
-        self.setMinimumSize(360, 360)
+        self.setMinimumSize(280, 240)  # small enough for a laptop screen with enlarged text
         self.calm = False
         self.muted = set()
         self._playback = None

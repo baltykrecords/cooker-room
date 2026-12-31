@@ -19,6 +19,8 @@ from .insight import Activation
 from .overlay import Overlay, duration_words
 from .palette_editor import PaletteEditor, fill as fill_palettes, pixmap
 from .stage import Stage
+from .suggestions import Suggestions
+from .tutorial import Tutorial, seen as tutorial_seen
 from .timeline import LANE_NAMES, LANE_ORDER, SNAPS, Timeline
 
 TEMPLATES = {
@@ -29,11 +31,13 @@ TEMPLATES = {
     "effect": dict(groups=["PIXEL_TUBES"], effect="wave", speed=1.0), "movement": dict(pattern="sweep", speed=0.5, range=1.0),
     "lasers": dict(value="fan"), "mirrorball": dict(value=1.0), "smoke": dict(value=2), "fan_speed": dict(value="HIGH"),
     "flame_burst": dict(value="DOUBLE BURST"), "co2": {}, "sparks": dict(dur=3000), "confetti": {},
+    "fire": dict(value="columns"), "fog": dict(value=1.0), "screen_strobe": dict(dur=2000, rate=2.5),
 }
-FX_NAMES = {"smoke": "Smoke", "co2": "CO2", "flames": "Flames", "sparks": "Sparks", "confetti": "Confetti", "strobes": "Strobes",
-            "blinders": "Blinders", "lasers": "Lasers", "mirror": "Mirror ball"}
-FX_TYPES = {"smoke": "smoke", "co2": "co2", "flames": "flame_burst", "sparks": "sparks", "confetti": "confetti", "strobes": "strobe",
-            "lasers": "lasers", "mirror": "mirrorball"}
+FX_NAMES = {"smoke": "Smoke", "fog": "Floor fog", "co2": "CO2 jets", "flames": "Flames and stage fire", "sparks": "Spark fountains",
+            "confetti": "Confetti", "strobes": "Strobe lamps", "screen_strobe": "Full-screen strobe", "blinders": "Blinders", "lasers": "Lasers",
+            "mirror": "Mirror ball"}
+FX_TYPES = {"smoke": ("smoke",), "fog": ("fog",), "co2": ("co2",), "flames": ("flame_burst", "fire"), "sparks": ("sparks",),
+            "confetti": ("confetti",), "strobes": ("strobe",), "screen_strobe": ("screen_strobe",), "lasers": ("lasers",), "mirror": ("mirrorball",)}
 
 
 class Worker(QThread):
@@ -106,6 +110,7 @@ class Window(QMainWindow):
         self.overlay.open_requested.connect(self.open_track)
         self.overlay.welcome()
         self._update_enabled()
+        self.tutorial = None
         self.timer = QTimer(self, interval=33, timeout=self._tick)
         self.timer.start()
 
@@ -128,13 +133,16 @@ class Window(QMainWindow):
             bar.addWidget(b)
             return b
 
-        self.open_buttons = [button("Open track", self.open_track, True, "Analyze an audio file (Ctrl+O). You can also drop it on the window.")]
+        self.open_button = button("Open track", self.open_track, True, "Analyze an audio file (Ctrl+O). You can also drop it on the window.")
+        self.open_buttons = [self.open_button]
         self.cancel_button = button("Cancel", self.cancel, tip="Stop the analysis (Esc). Nothing is changed.")
+        self.cancel_action = bar.actions()[-1]
         self.open_buttons.append(button("Open project", self.open_project, tip="Reopen saved work"))
         button("Save project", self.save_project, tip="Save the analysis and your edits (Ctrl+S)", needs=True)
         button("Import preset", self.import_preset, tip="Load a preset made earlier, to edit it", needs=True)
-        button("Export preset", self.export_preset, True, "Check the show and copy it for the game (Ctrl+E)", needs=True)
+        self.export_button = button("Export preset", self.export_preset, True, "Check the show and copy it for the game (Ctrl+E)", needs=True)
         button("Help", self.show_help, tip="Keyboard shortcuts and how to use the app (F1)")
+        button("Tutorial", self.show_tutorial, tip="A short tour of the window and of how to get a show into the game")
         bar.addSeparator()
 
         def combo(label, items, key):
@@ -163,6 +171,7 @@ class Window(QMainWindow):
         self.energy_box.activated.connect(lambda: self.choose_energy(self.energy_box.currentData()))
         bar.addWidget(self.energy_box)
         self.cancel_button.setEnabled(False)
+        self.cancel_action.setVisible(False)  # only there while something can be cancelled: the toolbar is full
 
         # preview + transport
         self.stage = Stage(self)
@@ -250,7 +259,8 @@ class Window(QMainWindow):
         self.quality_list.itemDoubleClicked.connect(lambda i: i.data(Qt.ItemDataRole.UserRole) is not None and self.seek(i.data(Qt.ItemDataRole.UserRole)))
         ql.addWidget(self.quality_list, 2)
         self.quality_tab = show
-        for widget, name in ((self.inspector_area, "Inspector"), (sections, "Sections"), (self.layers_area, "Layers"), (show, "Show quality"), (self.design_area, "Design"), (self.effects_area, "Effects"),
+        self.suggestions = Suggestions(self)
+        for widget, name in ((self.inspector_area, "Inspector"), (sections, "Sections"), (self.suggestions, "Special effects"), (self.layers_area, "Layers"), (show, "Show quality"), (self.design_area, "Design"), (self.effects_area, "Effects"),
                              (self.palette_area, "Colours"), (self.music_area, "Music"), (analysis, "Analysis"), (self.performance_area, "Performance")):
             self.tabs.addTab(widget, name)
 
@@ -258,11 +268,11 @@ class Window(QMainWindow):
         upper.addWidget(left), upper.addWidget(self.tabs)
         upper.setSizes([640, 860])
 
-        lower = QWidget()
+        lower = self.timeline_box = QWidget()
         ll = QVBoxLayout(lower)
         ll.setContentsMargins(6, 0, 6, 4)
-        row = QHBoxLayout()
-        row.addWidget(QLabel("Snap"))
+        row = QToolBar()
+        row.addWidget(QLabel("Snap "))
         snap = QComboBox()
         snap.addItems(SNAPS)
         snap.setCurrentText("Beat")
@@ -275,8 +285,7 @@ class Window(QMainWindow):
             b = QPushButton(text)
             b.clicked.connect(slot)
             row.addWidget(b)
-        row.addStretch()
-        ll.addLayout(row)
+        ll.addWidget(row)
         self.timeline = Timeline(self)
         self.timeline_scroll = QScrollArea()
         self.timeline_scroll.setWidgetResizable(True)
@@ -294,7 +303,7 @@ class Window(QMainWindow):
 
         main = QSplitter(Qt.Orientation.Vertical)
         main.addWidget(upper), main.addWidget(lower)
-        main.setSizes([420, 520])
+        main.setSizes([460, 520])
         self.setCentralWidget(main)
         for keys, slot in ((QKeySequence.StandardKey.Copy, self.copy_events), (QKeySequence.StandardKey.Paste, self.paste_events),
                            (QKeySequence.StandardKey.Undo, self.undo), (QKeySequence.StandardKey.Delete, self.delete_events),
@@ -362,6 +371,13 @@ class Window(QMainWindow):
         looks.setToolTip("How choruses and drops move light through the room. \"New variation\" also tries another one.")
         looks.activated.connect(lambda: self.set_setting("chorus_look", looks.currentData()))
         form.addRow("Chorus look", looks)
+        lasers = QComboBox()
+        for key, text in design.LASER_COLOURS.items():
+            lasers.addItem(text, key)
+        lasers.setCurrentIndex(max(0, lasers.findData(o["laser_colours"])))
+        lasers.setToolTip("Whether the laser beams of one moment share a colour or show many")
+        lasers.activated.connect(lambda: self.set_setting("laser_colours", lasers.currentData()))
+        form.addRow("Laser colours", lasers)
         self.chorus_info = QLabel()
         self.chorus_info.setWordWrap(True)
         form.addRow(self.chorus_info)
@@ -693,7 +709,7 @@ class Window(QMainWindow):
         self.snapshot()
         self.settings["fx"][key] = value
         if not value:  # off means off: remove it everywhere, including your own events
-            self.events = [e for e in self.events if e["type"] != FX_TYPES.get(key) and not (key == "blinders" and e.get("groups") == ["BLINDERS"])]
+            self.events = [e for e in self.events if e["type"] not in FX_TYPES.get(key, ()) and not (key == "blinders" and e.get("groups") == ["BLINDERS"])]
         self.auto_rebuild()
 
     def set_group_color(self, group, color):
@@ -815,6 +831,7 @@ class Window(QMainWindow):
         self.worker.failed.connect(self.failed)
         self.worker.finished.connect(self._job_over)
         self.cancel_button.setEnabled(True)
+        self.cancel_action.setVisible(True)
         self.player.pause()
         self.worker.start()
         self._update_enabled()
@@ -832,6 +849,7 @@ class Window(QMainWindow):
 
     def _job_over(self):
         self.cancel_button.setEnabled(False)
+        self.cancel_action.setVisible(False)
         self._update_enabled()
         self._title()
 
@@ -951,26 +969,52 @@ class Window(QMainWindow):
         buttons = [("Look around first", self.overlay.dismiss, False), ("Play the show  (Space)", lambda: (self.overlay.dismiss(), self.player.play()), True)]
         if project:
             lines.append("Your saved work was restored.")
-        elif style == "peak" and not self.settings["fx"]["strobes"]:
-            lines.append("This track hits hard, so it got a <b>peak</b> show. It can go further with strobes, sparks and confetti.")
-            lines.append(FLASH_WARNING)
-            # the default (and Enter) is the safe choice
-            buttons = [("Add strobes, sparks and confetti", self.add_peak_effects, False), ("Keep it without strobes", self.overlay.dismiss, True)]
         else:
             lines.append(f"Show energy: <b>{design.ENERGY[style].lower()}</b>. Change it at the top under Energy.")
+            count = len(self.suggestions.rows)
+            if count:
+                lines.append(f"{count} special moments are suggested (fire, confetti, sparks, strobe and more).")
+                buttons.insert(1, ("See the suggestions", self.show_suggestions, False))
+        if any(e["type"] in ("strobe", "screen_strobe") for e in self.events):
+            lines.append(FLASH_WARNING)
+            buttons.insert(0, ("Remove strobes", self.remove_strobes, False))
         self.overlay.body.setTextFormat(Qt.TextFormat.RichText)
         self.overlay.finished("Your show is ready", "<br><br>".join(lines), buttons)
         QApplication.alert(self)
 
+    def show_suggestions(self):
+        self.overlay.dismiss()
+        self.tabs.setCurrentWidget(self.suggestions)
+
+    def remove_strobes(self):
+        self.snapshot()
+        for key in ("strobes", "screen_strobe"):
+            self.settings["fx"][key] = False
+        self.events = [e for e in self.events if e["type"] not in ("strobe", "screen_strobe")]
+        with_busy(self, "Removing the strobes…", lambda: (self.auto_rebuild(), self.build_settings_pages()))
+        self.overlay.dismiss()
+
+    def set_moments(self, chosen):
+        """Switch suggested moments on or off and rebuild."""
+        self.snapshot()
+        self.settings["moments"] = {**self.settings.get("moments", {}), **chosen}
+        with_busy(self, "Rebuilding the show…", self.auto_rebuild)
+
+    def show_tutorial(self, offer=False):
+        if self.tutorial is not None and self.tutorial.isVisible():
+            return
+        self.tutorial = Tutorial(self, offer is True)
+        self.tutorial.open()
+
     def add_peak_effects(self):
         self.snapshot()
-        self.settings["fx"].update(strobes=True, sparks=True, confetti=True)
+        self.settings["fx"].update(strobes=True, screen_strobe=True, sparks=True, confetti=True)
         self.settings["max_major"] = 3
         with_busy(self, "Adding strobes, sparks and confetti…", lambda: (self.auto_rebuild(), self.build_settings_pages()))
         self.overlay.dismiss()
 
     def toggle_effect(self, key, on, box):
-        if on and key == "strobes":
+        if on and key in ("strobes", "screen_strobe"):
             answer = QMessageBox.warning(self, "Strobes", FLASH_WARNING + "<br><br>Switch strobes on?", QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No, QMessageBox.StandardButton.No)
             if answer != QMessageBox.StandardButton.Yes:
                 box.blockSignals(True), box.setChecked(False), box.blockSignals(False)
@@ -1078,6 +1122,8 @@ class Window(QMainWindow):
     def changed(self):
         self.events.sort(key=lambda e: e["t"])
         self._preview = None
+        if self.map:
+            self.suggestions.refresh()
         self.timeline.update()
         self.show_inspector()
 
@@ -1275,13 +1321,25 @@ class Window(QMainWindow):
         if e["type"] == "effect":
             form.addRow("Effect", combo(design.EFFECTS, e["effect"], lambda v: set_("effect", v)))
             form.addRow("Speed", spin(e.get("speed", 1), 0.25, 3, 0.05, lambda v: set_("speed", v)))
-        if e["type"] == "strobe":
+        if e["type"] in ("strobe", "screen_strobe"):
             form.addRow("Flashes per second", spin(e["rate"], 1, 3, 0.5, lambda v: set_("rate", v), 1))
-        for kind, choices in (("flame_burst", design.FLAMES), ("lasers", design.LASER_MODES), ("fan_speed", design.FANS)):
+        if e["type"] == "lasers":
+            names = {"one": "One colour", "rainbow": "Rainbow", "palette": "Palette colours"}
+            now = "rainbow" if e.get("colors") == "rainbow" else "palette" if e.get("colors") else "one"
+
+            def colours(name):
+                value = {"rainbow": "rainbow", "palette": design.palette(self.settings)[:4]}.get(name)
+                self.edit(lambda x: x.__setitem__("colors", value) if value else x.pop("colors", None))
+
+            box = combo(list(names.values()), names[now], lambda text: colours(next(k for k, v in names.items() if v == text)))
+            form.addRow("Beam colours", box)
+        for kind, choices in (("flame_burst", design.FLAMES), ("lasers", design.LASER_MODES), ("fan_speed", design.FANS), ("fire", design.FIRES)):
             if e["type"] == kind:
                 form.addRow("Setting", combo(choices, e["value"], lambda v: set_("value", v)))
         if e["type"] == "smoke":
             form.addRow("Smoke (0-4)", spin(e["value"], 0, 4, 1, lambda v: set_("value", int(v)), 0))
+        if e["type"] == "fog":
+            form.addRow("Floor fog (0-1)", spin(e["value"], 0, 1, 0.1, lambda v: set_("value", v)))
         if e["type"] == "mirrorball":
             form.addRow("Mirror ball (0 retracts)", spin(e["value"], 0, 1, 0.1, lambda v: set_("value", v)))
         if "groups" in e:
@@ -1305,6 +1363,7 @@ class Window(QMainWindow):
             return
         self.show_chorus_info()
         self.build_palette_page()
+        self.suggestions.refresh()
         t = m["tempo"]
         self.bpm_box.blockSignals(True), self.bpm_box.setValue(t["bpm"]), self.bpm_box.blockSignals(False)
         table = self.sections_table
@@ -1680,7 +1739,9 @@ def main():
     app = QApplication.instance() or QApplication(sys.argv)
     app.setStyleSheet(STYLE)
     window = Window()
-    window.show()
+    window.showMaximized()  # the timeline and its scroll bar need the whole screen
     if len(sys.argv) > 1 and Path(sys.argv[1]).exists():
         window.analyse(sys.argv[1])
+    elif not tutorial_seen():
+        QTimer.singleShot(400, lambda: window.show_tutorial(offer=True))
     sys.exit(app.exec())
