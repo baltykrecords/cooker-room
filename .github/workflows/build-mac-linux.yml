@@ -12,7 +12,7 @@ jobs:
       matrix:
         include:
           - { os: ubuntu-22.04, name: CookerAnalyzer-Linux }
-          - { os: macos-15, name: CookerAnalyzer-macOS-AppleSilicon }
+          - { os: macos-26, name: CookerAnalyzer-macOS-AppleSilicon }
           - { os: macos-15-intel, name: CookerAnalyzer-macOS-Intel }
     name: ${{ matrix.name }}
     runs-on: ${{ matrix.os }}
