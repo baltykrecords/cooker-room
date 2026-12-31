@@ -25,20 +25,22 @@ Nazwy przycisków są po angielsku, dokładnie tak jak w programie.
 | System | Python (64-bit) | Uruchamianie | Samodzielna aplikacja |
 |---|---|---|---|
 | Windows 10 lub 11 | 3.11 lub nowszy | `start_windows.bat` | tak, patrz niżej, albo `build_windows.bat` |
-| macOS, Apple Silicon (M1 i nowsze) | 3.11 lub nowszy | `bash start_mac_linux.sh` | tak, patrz niżej |
+| macOS, Apple Silicon (M1 i nowsze) | 3.11 lub nowszy | `bash start_mac_linux.sh` | nie ma, uruchom ze źródeł |
 | macOS, Intel | 3.11, 3.12 lub 3.13 | `bash start_mac_linux.sh` | tak, patrz niżej |
 | Linux (x86_64) | 3.11 lub nowszy | `bash start_mac_linux.sh` | tak, patrz niżej |
 
 Najlepiej Python 3.12–3.14. Na 3.15 program działa, ale bez modeli AI (ONNX Runtime nie ma jeszcze wersji dla 3.15).
 
 ### Gotowe programy (bez instalowania Pythona)
-Na GitHubie otwórz **Actions → Build apps**, wybierz najnowszy zielony przebieg i pobierz plik
-z sekcji **Artifacts** (trzeba być zalogowanym na GitHubie; pliki są trzymane 90 dni).
+Wersja 3.7: [Windows i Linux](https://github.com/baltykrecords/cooker-room/actions/runs/52943773428), [macOS Intel](https://github.com/baltykrecords/cooker-room/actions/runs/52978367398). Plik jest na dole strony, w sekcji **Artifacts**
+(trzeba być zalogowanym na GitHubie; pliki są trzymane 90 dni). Nowsze: **Actions → Build apps**, najnowszy przebieg.
+
+**Na Maki z Apple Silicon (M1 i nowsze) gotowego programu nie ma**, bo GitHub nie przydzielił maszyny do jego zbudowania.
+Program działa tam ze źródeł: [instrukcja dla macOS](#macos).
 
 | Plik | Dla kogo |
 |---|---|
 | `CookerAnalyzer-Windows` | Windows 10 lub 11 |
-| `CookerAnalyzer-macOS-AppleSilicon` | Maki z M1 lub nowszym |
 | `CookerAnalyzer-macOS-Intel` | starsze Maki z procesorem Intel |
 | `CookerAnalyzer-Linux` | 64-bitowy Linux (budowany na Ubuntu 22.04) |
 
@@ -49,6 +51,16 @@ z sekcji **Artifacts** (trzeba być zalogowanym na GitHubie; pliki są trzymane 
   Wejdź w **Ustawienia systemowe → Prywatność i ochrona**, przewiń w dół i kliknij **Otwórz mimo to**.
 - **Linux:** rozpakuj ZIP, potem `tar -xzf CookerAnalyzer-Linux.tar.gz` i uruchom `./CookerAnalyzer/CookerAnalyzer`.
 - Przy pierwszym uruchomieniu program proponuje pobranie modeli AI (około 290 MB, raz).
+
+### Starsze wersje
+| Wersja | Kod | Pobierz |
+|---|---|---|
+| 3.7 | [zobacz](https://github.com/baltykrecords/cooker-room/tree/e13d87f5aa6c72ea646483d350755da130fcb651) | [ZIP](https://github.com/baltykrecords/cooker-room/archive/e13d87f5aa6c72ea646483d350755da130fcb651.zip) |
+| 3.6 | [zobacz](https://github.com/baltykrecords/cooker-room/tree/cd255987a8557fa188a105e3c9e49467d3995b08) | [ZIP](https://github.com/baltykrecords/cooker-room/archive/cd255987a8557fa188a105e3c9e49467d3995b08.zip) |
+| 3.5 | [zobacz](https://github.com/baltykrecords/cooker-room/tree/80b75b2a2f9e01a314595f67343abb98d5ea3004) | [ZIP](https://github.com/baltykrecords/cooker-room/archive/80b75b2a2f9e01a314595f67343abb98d5ea3004.zip) |
+| 3.4 | [zobacz](https://github.com/baltykrecords/cooker-room/tree/7db788c0a69d9fa609526fd3f606633dab7d585e) | [ZIP](https://github.com/baltykrecords/cooker-room/archive/7db788c0a69d9fa609526fd3f606633dab7d585e.zip) |
+| 3.3 | [zobacz](https://github.com/baltykrecords/cooker-room/tree/e862035ec5d06773ccbace55b5bc4eed1782deca) | [ZIP](https://github.com/baltykrecords/cooker-room/archive/e862035ec5d06773ccbace55b5bc4eed1782deca.zip) |
+| 3.2 | [zobacz](https://github.com/baltykrecords/cooker-room/tree/12dbe8cf429c766acfcd5b3187d0e05ab5bcf151) | [ZIP](https://github.com/baltykrecords/cooker-room/archive/12dbe8cf429c766acfcd5b3187d0e05ab5bcf151.zip) |
 
 ### Ze źródeł (każdy system)
 **Pobranie:** na GitHubie **Code → Download ZIP** i rozpakuj, albo
