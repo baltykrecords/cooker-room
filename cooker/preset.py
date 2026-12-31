@@ -242,6 +242,8 @@ def _apply(state, e, t):
     elif kind in ("flame_burst", "co2", "confetti"):
         if kind == "flame_burst":
             state["flame_mode"] = e["value"]
+        if kind == "confetti":
+            state["confetti_color"] = e.get("color")
         state["at"][kind] = e["time"]
     elif kind == "sparks":
         state["sparks_until"] = e["time"] + e["duration"]
@@ -316,7 +318,7 @@ def _finish(state, transients, t):
     fire_kind, fire_until = state["fire"]
     return {"laser_cue":state.get("laser_cue",{}), "flame_mode":state.get("flame_mode"), "groups": groups, "patterns": patterns, "move": state["move"], "fan": state["fan"], "smoke": state["smoke"], "laser": state["laser"],
             "laser_colors": state["laser_colors"], "fog": state["fog"], "screen": screen, "fire": fire_kind if t < fire_until else "",
-            "ball": state["ball"], "flame": t - state["at"]["flame_burst"], "co2": t - state["at"]["co2"], "confetti": t - state["at"]["confetti"],
+            "ball": state["ball"], "flame": t - state["at"]["flame_burst"], "co2": t - state["at"]["co2"], "confetti": t - state["at"]["confetti"], "confetti_color": state.get("confetti_color"),
             "sparks": state["sparks_until"] - t}
 
 

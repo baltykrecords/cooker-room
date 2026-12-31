@@ -57,3 +57,6 @@ Checked December 2026. A record of what the sources state, not legal advice. Mod
 Run `pip-licenses` in the build environment for the full dependency list before distributing.
 
 U-Net and musicnn layouts follow their authors' code (MIT © Deezer SA; ISC © MTG-UPF).
+
+## Michroma (font)
+Copyright 2011 The Michroma Project Authors, SIL Open Font License 1.1. The full text is in `cooker/ui/fonts/LICENSE-Michroma.txt`.

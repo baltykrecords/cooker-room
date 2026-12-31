@@ -10,6 +10,7 @@ class Player:
         self.sr = 44100
         self.pos = 0.0          # samples
         self.speed = 1.0
+        self.volume = 1.0       # 0 to 1
         self.playing = False
         self.loop = None        # (start_ms, end_ms)
         self.stream = None
@@ -39,7 +40,7 @@ class Player:
                 index = np.where(index >= b, a + (index - b) % (b - a), index)
         end = len(self.data) - 1
         i = np.clip(index.astype(np.int64), 0, end)
-        out[:] = self.data[i]
+        out[:] = self.data[i] * self.volume ** 2  # squared: the ear hears loudness that way
         out[(index >= end) | (index < 0)] = 0
         self.pos = float(index[-1] + self.speed)
         if self.pos >= end:

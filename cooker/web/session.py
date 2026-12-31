@@ -47,6 +47,7 @@ SETTING_CHECKS = {
     "mode": lambda v: one_of(v, ("automatic", "professional", "manual")),
     "density": lambda v: one_of(v, design.DENSITY), "energy": lambda v: one_of(v, design.ENERGY),
     "chorus_look": lambda v: one_of(v, ("auto", *chorus.LOOKS)), "laser_colours": lambda v: one_of(v, design.LASER_COLOURS),
+    "confetti_colour": lambda v: v if v in design.CONFETTI_COLOURS else colour(v),
     "intensity": lambda v: number(v, 0.4, 1.3), "movement": lambda v: number(v, 0.4, 1.8), "fade": lambda v: number(v, 0.25, 3),
     "variation": lambda v: number(v, 0, 1), "max_major": lambda v: int(number(v, 1, 3)),
     "high_confidence": lambda v: number(v, 0.2, 0.9), "low_confidence": lambda v: number(v, 0.2, 0.9),
@@ -500,6 +501,8 @@ class Editor:
         if field == "intensity":
             return set_("intensity", number(value, 0, 100) / 100)
         if field == "color":
+            if value is None and all(e["type"] == "confetti" for e in chosen):  # back to many colours
+                return edit(lambda x: x.pop("color", None))
             return set_("color", colour(value))
         e = chosen[0]
         if field == "type":

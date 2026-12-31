@@ -7,6 +7,12 @@ export class Player {
     this.audio.preservesPitch = false; // the desktop player changes pitch with speed, too
     this.url = null;
     this.speed = 1;
+    this.volume = 1;
+    try {
+      const saved = parseFloat(localStorage.getItem("cooker.volume"));
+      if (saved >= 0 && saved <= 1) this.volume = saved;
+    } catch { /* not essential */ }
+    this.setVolume(this.volume);
     this.loop = null;
     this.silent = true;
     this.silentPlaying = false;
@@ -63,6 +69,12 @@ export class Player {
     this.pos = Math.max(0, Math.min(ms, this.duration() - 1));
     this.clock = performance.now();
     if (!this.silent) this.audio.currentTime = this.pos / 1000;
+  }
+
+  setVolume(volume) {
+    this.volume = volume;
+    this.audio.volume = volume ** 2; // squared: the ear hears loudness that way
+    try { localStorage.setItem("cooker.volume", volume); } catch { /* not essential */ }
   }
 
   setSpeed(speed) {

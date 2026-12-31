@@ -44,7 +44,7 @@ class PaletteEditor(QDialog):
         self.strip = QLabel()
         layout.addWidget(self.strip)
         self.problem = QLabel()
-        self.problem.setStyleSheet("color:#ffc94d;")
+        self.problem.setStyleSheet("color:#ff4d00;")
         layout.addWidget(self.problem)
         buttons = QDialogButtonBox(QDialogButtonBox.StandardButton.Save | QDialogButtonBox.StandardButton.Cancel)
         buttons.accepted.connect(self.accept)

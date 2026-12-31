@@ -22,7 +22,7 @@ class Activation(QWidget):
 
     def paintEvent(self, _):
         p = QPainter(self)
-        p.fillRect(self.rect(), QColor("#090909"))
+        p.fillRect(self.rect(), QColor("#000000"))
         if not self.data or not self.data["t"]:
             return
         groups = self.data["groups"]
@@ -43,7 +43,7 @@ class Activation(QWidget):
         base = self.height() - 6
         p.setPen(QColor("#f4e6d0"))
         p.drawText(4, base - 30, "Room fullness")
-        p.setPen(QPen(QColor("#ffc94d"), 1.2))
+        p.setPen(QPen(QColor("#ff4d00"), 1.2))
         previous = None
         for c in range(columns):
             v = self.data["density"][c * count // columns]

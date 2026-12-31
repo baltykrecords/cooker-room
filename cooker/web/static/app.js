@@ -191,6 +191,7 @@ class App {
       ["Movers", ["MOVING_HEADS", "SPOTLIGHTS"]], ["Tubes", ["PIXEL_TUBES"]], ["Lasers", ["LASERS"]], ["Effects", ["EFFECTS"]]]) {
       filters.append(check(name, true, (on) => { groups.forEach((g) => (on ? this.stage.muted.delete(g) : this.stage.muted.add(g))); this.stage.draw(); }));
     }
+    filters.append(this.volumeSlider());
 
     // tabs
     for (const name of TABS) $("tabs").append(button(name, () => this.showTab(name), { role: "tab", dataset: { tab: name } }));
@@ -220,6 +221,15 @@ class App {
     addEventListener("beforeunload", (ev) => {
       if (!this.leaving && this.view?.dirty && this.map) ev.preventDefault();
     });
+  }
+
+  volumeSlider() {
+    const input = el("input", { type: "range", min: 0, max: 100, step: 1, value: Math.round(this.player.volume * 100) });
+    const label = el("span", { class: "percent" });
+    const show = () => { label.textContent = `${input.value}%`; };
+    input.addEventListener("input", () => { this.player.setVolume(input.value / 100); show(); });
+    show();
+    return el("label", { class: "tool volume", title: "Only what you hear here; the preset does not change" }, el("span", { text: "Volume" }), input, label);
   }
 
   splitter(handle, onMove) {

@@ -33,6 +33,11 @@ Analizator odczytuje rytm, instrumenty i części utworu z lokalnego pliku audio
 - W **pattern** czas przejścia określa **hold**, a odstęp kolejnych startów **step** lub zapisane trafienia **times**. Na początek ustaw oba czasy na 2 sekundy.
 - Wyłączenie **Studio 3.9 FX** dotyczy generowania. Importowane zdarzenia i ręczne poprawki zachowują swoje ustawienia.
 
+### Głośność i konfetti
+
+- **Volume** pod podglądem zmienia tylko to, co słyszysz. Program zapamiętuje ustawienie.
+- **Effects → Confetti colour** ustawia konfetti wielokolorowe, w głównym kolorze utworu albo w jednym wybranym. Pojedynczy wystrzał może mieć własny kolor: kliknij go i użyj **Paper colour** w Inspectorze. W klubie ten sam wybór jest w **Control → Fire**.
+
 ### Synchronizacja i test lokalny
 
 **Export preset** zapisuje format v4. Pole `track.beatSeconds` pozwala ruchom śledzić lokalne zmiany tempa. Gdy brakuje mapy lub nie mieści się w limicie 200 000 znaków, odtwarzacz korzysta z BPM. Wymagane są skrypty **Music**, **Shared**, **Machines** i **Lights** z obsługą nowych figur. Starszy **Shared** może odrzucić nowe płomienie.

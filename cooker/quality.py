@@ -145,7 +145,7 @@ def evaluate(data, music_map, settings=None):
         t += bar * 4
         bar = timing.period(music_map, t*1000) * music_map["tempo"].get("beats_per_bar",4) / 1000
     repeated = sum(a == b for a, b in zip(signatures, signatures[1:]))
-    colors = {e["color"].upper() for e in data["events"] if "color" in e}
+    colors = {e["color"].upper() for e in data["events"] if "color" in e and e["type"] != "confetti"}
     allowed = colors
     if settings:
         allowed = {c.upper() for c in palette(settings)} | {c.upper() for c in settings.get("group_colors", {}).values()}

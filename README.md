@@ -33,6 +33,11 @@ Open a local recording to analyse beats, instruments and sections. The program b
 - For spatial patterns, **hold** controls travel time and **step** or **times** controls the next start. Try two seconds for both hold and step.
 - Turning off **Studio 3.9 FX** affects generation. Imported cues and manual edits retain their settings.
 
+### Volume and confetti
+
+- **Volume** under the preview changes only what you hear. The program remembers it.
+- **Effects → Confetti colour** makes all confetti multicoloured, in the song's main colour or in one colour of your choice. One shot can have its own: click it and use **Paper colour** in the Inspector. The club has the same choice in **Control → Fire**.
+
 ### Sync and local testing
 
 **Export preset** writes v4 JSON. The optional `track.beatSeconds` grid follows local tempo changes. Music Sync uses BPM when the grid is unavailable or exceeds the 200,000-character preset limit. The new figures require updated **Music**, **Shared**, **Machines** and **Lights** scripts. Older **Shared** versions can reject new flame sequences.

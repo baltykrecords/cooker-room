@@ -14,7 +14,7 @@ for package in ("librosa", "soundfile", "sounddevice", "onnxruntime", "onnx", "c
     hidden += h
 hidden += collect_submodules("cooker") + collect_submodules("scipy")
 
-a = Analysis(["../run.py"], pathex=[".."], binaries=binaries, datas=datas + [("../THIRD_PARTY_LICENSES.md", "."), ("../README.md", "."), ("../README.pl.md", ".")],
+a = Analysis(["../run.py"], pathex=[".."], binaries=binaries, datas=datas + [("../THIRD_PARTY_LICENSES.md", "."), ("../README.md", "."), ("../README.pl.md", "."), ("../cooker/ui/fonts", "cooker/ui/fonts")],
              hiddenimports=hidden, excludes=["tkinter", "matplotlib", "torch", "tensorflow", "PyQt5", "PyQt6"])
 pyz = PYZ(a.pure)
 # icons: the wave from the logo, written by `python -m cooker.ui.logo`

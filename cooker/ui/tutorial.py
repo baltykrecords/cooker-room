@@ -77,7 +77,7 @@ class _Frame(QWidget):
         p = QPainter(self)
         if self.target is None:
             return
-        p.setPen(QPen(QColor("#ffc94d"), 4))
+        p.setPen(QPen(QColor("#ff4d00"), 4))
         p.drawRoundedRect(self.target.intersected(self.rect()).adjusted(2, 2, -3, -3), 6, 6)
 
 
@@ -90,7 +90,7 @@ class Tutorial(QDialog):
         layout = QVBoxLayout(self)
         layout.setContentsMargins(18, 16, 18, 14)
         self.title, self.text, self.count = QLabel(), QLabel(), QLabel()
-        self.title.setStyleSheet("font-size:18px; font-weight:bold; color:#ffc94d;")
+        self.title.setStyleSheet("font-family:Michroma; font-size:15px; color:#ff4d00;")
         self.text.setWordWrap(True)
         self.text.setMinimumHeight(110)
         self.text.setAlignment(Qt.AlignmentFlag.AlignTop | Qt.AlignmentFlag.AlignLeft)

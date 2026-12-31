@@ -19,6 +19,8 @@ FANS = ["OFF", "SLOW", "NORMAL", "HIGH", "OVERDRIVE"]
 FLAMES = ["SINGLE BURST", "ALTERNATING FLAMES", "LEFT TO RIGHT", "RIGHT TO LEFT", "DOUBLE BURST", "FULL STAGE IGNITION", "INWARD SWEEP", "STAGE ECHO"]
 LASER_MODES = ["off", "fan", "cross", "sweep", "tunnel", "wave", "circle", "bloom", "liquid"]
 LASER_COLOURS = {"auto": "Solo / duo, rainbow finale", "rainbow": "Always rainbow", "palette": "Several palette colours", "single": "One colour"}
+# paper of the confetti cannons; a "#RRGGBB" of your own is allowed, too
+CONFETTI_COLOURS = {"multi": "Many colours", "song": "The song's main colour"}
 FIRES = ["jets", "columns", "rings", "finale"]
 # colour slots: dominant, secondary, accent, highlight, deep, white
 PALETTES = {
@@ -48,7 +50,7 @@ MAPPING = {"kick": "DANCE_FLOOR", "bass": "DJ_BOOTH_LEDS", "snare": "SPOTLIGHTS"
            "lead": "MOVING_HEADS", "synth": "PIXEL_TUBES", "guitar": "TERRACE_LEDS", "strings": "WALL_LEDS"}
 AUTO = "Auto"  # palette: chosen for each song
 DEFAULTS = {"studio_fx": True, "mode": "professional", "palette": AUTO, "song_palette": "Cooker Room", "chorus_look": "auto", "density": "balanced", "intensity": 1.0, "movement": 1.0, "fade": 1.0,
-            "variation": 0.6, "variation_seed": 0, "max_major": 2, "blackout": True, "flashes": True, "auto_mirror": True, "laser_colours": "auto", "moments": {}, "quality_pass": True,
+            "variation": 0.6, "variation_seed": 0, "max_major": 2, "blackout": True, "flashes": True, "auto_mirror": True, "laser_colours": "auto", "confetti_colour": "multi", "moments": {}, "quality_pass": True,
             "follow": True, "rush": True, "calm_colours": "palette", "high_confidence": 0.6, "low_confidence": 0.4, "layers_off": [], "energy": "auto",
             "fx": {"smoke": True, "co2": True, "flames": True, "sparks": True, "confetti": True, "strobes": True, "screen_strobe": True, "fog": True,
                    "mirror": True, "blinders": True, "lasers": True},
@@ -652,6 +654,11 @@ def _compose(m, settings, only, stretch):
     _style_lasers(events, m, o, stretch)
     _harmonize(events, m, o)
     _full_floor(events, m, o)
+    paper = o.get("confetti_colour", "multi")
+    if paper != "multi":
+        for e in events:
+            if e["type"] == "confetti":
+                e["color"] = palette(o)[0] if paper == "song" else paper
     from . import stagefx
     stagefx.arrange(events, m, o, stretch, palette(o)[0])
     _limit_flashes(events)

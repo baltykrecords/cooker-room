@@ -82,6 +82,10 @@ function inspector(page, app) {
   if (["fade", "set_color", "set_intensity"].includes(e.type)) rows.push(["Transition (s, 0 is instant)", number((e.dur || 0) / 1000, 0, 30, 0.1, 3, (v) => inspect("transition", v))]);
   if ("intensity" in e || ["fade", "pattern", "pulse", "flash"].includes(e.type)) rows.push(["Intensity (%)", number((e.intensity ?? 1) * 100, 0, 100, 5, 0, (v) => inspect("intensity", v))]);
   if ("groups" in e && !["strobe", "effect", "set_intensity"].includes(e.type)) rows.push(["Colour", colorButton(e.color, (c) => inspect("color", c), "section colour")]);
+  if (e.type === "confetti") {
+    rows.push(["Paper colour", colorButton(e.color, (c) => inspect("color", c), "many colours")]);
+    if (e.color) rows.push(["", button("Many colours", () => inspect("color", null))]);
+  }
   if (e.type === "pattern") {
     rows.push(["Pattern and direction", combo(meta.patterns, e.pattern, (v) => inspect("pattern", v))]);
     if ("times" in e) rows.push([`Steps on ${e.times.length} musical hits`, button("Use a fixed delay instead of the music", () => inspect("fixed_delay"))]);
@@ -210,7 +214,7 @@ function layers(page, app) {
 function drawActivation(canvas, app) {
   const [p, width, height] = fitCanvas(canvas);
   if (!width || !height) return;
-  p.fillStyle = "#090909";
+  p.fillStyle = "#000000";
   p.fillRect(0, 0, width, height);
   const data = app.evaluation?.timeline;
   if (!data || !data.t.length) return;
@@ -233,7 +237,7 @@ function drawActivation(canvas, app) {
   const base = height - 6;
   p.fillStyle = "#f4e6d0";
   p.fillText(tr("Room fullness"), 4, base - 30);
-  p.strokeStyle = "#ffc94d";
+  p.strokeStyle = "#ff4d00";
   p.lineWidth = 1.2;
   p.beginPath();
   for (let c = 0; c < columns; c++) {
@@ -303,6 +307,11 @@ function effects(page, app) {
       app.op("set_effect", { key, value: on }, "Rebuilding the show…");
     }));
   }
+  const paper = o.confetti_colour || "multi", own = !(paper in meta.confetti_colours);
+  const setPaper = (value) => app.op("set_setting", { key: "confetti_colour", value });
+  page.append(form([["Confetti colour", el("div", { class: "row tight" },
+    select([...Object.entries(meta.confetti_colours), ["own", "One colour of your choice"]], own ? "own" : paper, (v) => setPaper(v === "own" ? "#FF4D00" : v)),
+    own ? colorButton(paper, setPaper) : null)]]));
   page.append(check("Let the show deploy the mirror ball by itself", o.auto_mirror, (v) => app.op("set_setting", { key: "auto_mirror", value: v })));
   const strobe = [["rate", "Flashes per second", 1, 3, 0.5], ["duration", "Seconds", 0.1, 3, 0.1], ["intensity", "Intensity", 0.05, 1, 0.05]]
     .map(([key, text, lo, hi, step]) => [text, slider(o.strobe[key], lo, hi, step, (value) => app.op("set_strobe", { key, value }))]);

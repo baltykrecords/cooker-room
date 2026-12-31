@@ -123,7 +123,7 @@ export class Timeline {
       p.fillText(value, align === "center" ? x + width / 2 : x, y + height / 2);
       p.restore();
     };
-    fill(0, 0, w, h, "#090909");
+    fill(0, 0, w, h, "#000000");
     const m = this.map;
     if (!m) {
       p.font = "13px system-ui, sans-serif";
@@ -177,7 +177,7 @@ export class Timeline {
         for (const c of m.harmony?.chords || []) {
           if (c.chord !== "-" && visible(c.start, c.end)) {
             const x = this.x(c.start), cw = Math.max(1, this.x(c.end) - x - 1);
-            fill(x, topL + 1, cw, ANALYSIS_H - 2, rgba("#ffc94d", (25 + 110 * c.confidence) / 255));
+            fill(x, topL + 1, cw, ANALYSIS_H - 2, rgba("#ff4d00", (25 + 110 * c.confidence) / 255));
             if (cw > 20) boxed(c.chord, x, topL + 1, cw, ANALYSIS_H - 2, ink, "center");
           }
         }
@@ -217,7 +217,7 @@ export class Timeline {
     // lighting lanes
     const lights = this.lightsTop();
     this.meta.light_lanes.forEach((name, i) => {
-      fill(LEFT, lights + i * LIGHT_H, w - LEFT, 1, "#3a1f18");
+      fill(LEFT, lights + i * LIGHT_H, w - LEFT, 1, "#3d1606");
       text(tr(name), 4, lights + i * LIGHT_H + 18, dim);
     });
     p.save();

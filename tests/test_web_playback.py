@@ -35,7 +35,7 @@ const out = data.times.map((t) => {
   const lights = {};
   for (const g of data.groups) lights[g] = (data.fixtures[g] || []).flatMap((item) => [false, true].map((calm) => level(s, g, item, t, calm, data.bpm)));
   return { lights, move: s.move, fan: s.fan, smoke: s.smoke, laser: s.laser, laser_colors: s.laser_colors, laser_cue: s.laser_cue, flame_mode: s.flame_mode, fog: s.fog, screen: s.screen,
-           fire: s.fire, ball: s.ball, flame: s.flame, co2: s.co2, confetti: s.confetti, sparks: s.sparks };
+           fire: s.fire, ball: s.ball, flame: s.flame, co2: s.co2, confetti: s.confetti, confetti_color: s.confetti_color, sparks: s.sparks };
 });
 process.stdout.write(JSON.stringify(out));
 """
@@ -66,6 +66,8 @@ def extra_events(duration, rng):
             if kind == "pattern":
                 e["groups"] = [rng.choice([g for groups in stagefx.GROUPS.values() for g in groups])]
             e.update(stage=rng.choice(stagefx.choices(e)), direction=rng.choice((-1, 1)))
+        if kind == "confetti" and rng.random() < 0.6:
+            e["color"] = "#22D3EE"
         if kind == "flame_burst":
             e["value"] = rng.choice(design.FLAMES)
         if kind == "screen_strobe":
@@ -124,7 +126,7 @@ class Preview(unittest.TestCase):
                         if mine_color.lower() != their_color.lower() or abs(mine - their) > 1e-9:
                             self.fail(f"{label}: {group} at {t:.3f}s calm={stage.calm}: desktop {mine_color} {mine}, browser {their_color} {their}")
                         lit += mine > 0.05
-            for key in ("fan", "smoke", "laser", "laser_colors", "laser_cue", "flame_mode", "fog", "screen", "fire", "ball"):
+            for key in ("fan", "smoke", "laser", "laser_colors", "laser_cue", "flame_mode", "confetti_color", "fog", "screen", "fire", "ball"):
                 self.assertEqual(state[key], other[key], f"{label}: {key} at {t:.3f}s")
             for key in ("flame", "co2", "confetti", "sparks"):
                 self.assertAlmostEqual(state[key], other[key], 7, f"{label}: {key} at {t:.3f}s")

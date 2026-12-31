@@ -6,7 +6,7 @@ import time
 from pathlib import Path
 
 import numpy as np
-from PySide6.QtCore import Qt, QThread, QTimer, Signal
+from PySide6.QtCore import QSettings, Qt, QThread, QTimer, Signal
 from PySide6.QtGui import QAction, QKeySequence
 from PySide6.QtWidgets import (QAbstractItemView, QApplication, QCheckBox, QComboBox, QDialog, QDialogButtonBox, QDoubleSpinBox, QFileDialog,
                                QFormLayout, QGroupBox, QHBoxLayout, QHeaderView, QLabel, QLineEdit, QListWidget, QMainWindow,
@@ -15,7 +15,7 @@ from PySide6.QtWidgets import (QAbstractItemView, QApplication, QCheckBox, QComb
 
 from .. import __version__, chorus, design, instruments, ml, models, palettes, pipeline, preset, quality, structure, timing
 from ..editing import FLASH_WARNING, FX_NAMES, FX_TYPES, QUALITY_LABELS, TEMPLATES, compose, parse_list, signature
-from .common import STYLE, ColorButton, TimeEdit, fmt, parse_time
+from .common import STYLE, load_fonts, ColorButton, TimeEdit, fmt, parse_time
 from .player import Player
 from .. import studio
 from .insight import Activation
@@ -141,7 +141,7 @@ class Window(QMainWindow):
         lay = QVBoxLayout(left)
         header = QHBoxLayout()
         self.live = QLabel("RHYTHM   /   Open a track")
-        self.live.setStyleSheet("color:#ffc795; font-weight:600; padding:3px")
+        self.live.setStyleSheet("color:#ff4d00; font-family:Michroma; font-size:11px; padding:3px")
         header.addWidget(self.live, 1)
         self.pin = QPushButton("Pin A")
         self.pin.setToolTip("Remember this lighting pass until another track is loaded. Editing and export always use the current show.")
@@ -217,6 +217,15 @@ class Window(QMainWindow):
             box.toggled.connect(lambda on, g=groups: self.stage.muted.difference_update(g) if on else self.stage.muted.update(g))
             box.toggled.connect(lambda _: self.stage.update())
             row.addWidget(box)
+        row.addWidget(QLabel("Volume"))
+        self.volume = QSlider(Qt.Orientation.Horizontal)
+        self.volume.setRange(0, 100)
+        self.volume.setFixedWidth(110)
+        self.volume.setAccessibleName("Volume")
+        self.volume.valueChanged.connect(self.set_volume)
+        self.volume.setValue(int(QSettings("Baltyk Group", "Cooker Room Song Analyzer").value("volume", 100)))
+        self.set_volume(self.volume.value())
+        row.addWidget(self.volume)
         lay.addLayout(row)
 
         self.tabs = QTabWidget()
@@ -470,6 +479,25 @@ class Window(QMainWindow):
             box = check(text, o["fx"][key], lambda v, k=key: None)
             box.toggled.connect(lambda v, k=key, b=box: self.toggle_effect(k, v, b))
             page.addWidget(box)
+        paper = QHBoxLayout()
+        paper.addWidget(QLabel("Confetti colour"))
+        self.paper_box = QComboBox()
+        for key, text in (*design.CONFETTI_COLOURS.items(), ("own", "One colour of your choice")):
+            self.paper_box.addItem(text, key)
+        now = o.get("confetti_colour", "multi")
+        self.paper_box.setCurrentIndex(max(0, self.paper_box.findData(now if now in design.CONFETTI_COLOURS else "own")))
+        paper.addWidget(self.paper_box, 1)
+        self.paper_color = ColorButton(None if now in design.CONFETTI_COLOURS else now, lambda c: self.set_setting("confetti_colour", c), "choose")
+        self.paper_color.setEnabled(now not in design.CONFETTI_COLOURS)
+        paper.addWidget(self.paper_color)
+
+        def choose_paper():
+            value = self.paper_box.currentData()
+            self.paper_color.setEnabled(value == "own")
+            self.paper_color.set_color((self.paper_color.color or "#FF4D00") if value == "own" else None)
+            self.set_setting("confetti_colour", self.paper_color.color if value == "own" else value)
+        self.paper_box.activated.connect(choose_paper)
+        page.addLayout(paper)
         page.addWidget(check("Let the show deploy the mirror ball by itself", o["auto_mirror"], lambda v: self.set_setting("auto_mirror", v)))
         box = QGroupBox("Strobe")
         form = QFormLayout(box)
@@ -1399,6 +1427,12 @@ class Window(QMainWindow):
             form.addRow("Intensity (%)", spin(e.get("intensity", 1) * 100, 0, 100, 5, lambda v: set_("intensity", v / 100), 0))
         if "groups" in e and e["type"] not in ("strobe", "effect", "set_intensity"):
             form.addRow("Colour", ColorButton(e.get("color"), lambda c: set_("color", c), "section colour"))
+        if e["type"] == "confetti":
+            form.addRow("Paper colour", ColorButton(e.get("color"), lambda c: set_("color", c), "many colours"))
+            if e.get("color"):
+                many = QPushButton("Many colours")
+                many.clicked.connect(lambda: self.edit(lambda x: x.pop("color", None)))
+                form.addRow("", many)
         if e["type"] == "pattern":
             form.addRow("Pattern and direction", combo(design.PATTERNS, e["pattern"], lambda v: set_("pattern", v)))
             if "times" in e:
@@ -1702,6 +1736,11 @@ class Window(QMainWindow):
             self.stage.update()
         self.sync_status.setText(status)
 
+    def set_volume(self, percent):
+        self.player.volume = percent / 100
+        self.volume.setToolTip(f"Volume: {percent}%. Only what you hear here; the preset does not change.")
+        QSettings("Baltyk Group", "Cooker Room Song Analyzer").setValue("volume", percent)
+
     def toggle(self):
         if self.studio_test.isChecked():
             return
@@ -1912,6 +1951,7 @@ def main():
     if sys.platform == "win32":  # otherwise the taskbar shows the Python icon
         import ctypes
         ctypes.windll.shell32.SetCurrentProcessExplicitAppUserModelID("BaltykGroup.CookerAnalyzer")
+    load_fonts()
     app.setStyleSheet(STYLE)
     app.setDesktopFileName("cooker-analyzer")
     app.setWindowIcon(app_icon())

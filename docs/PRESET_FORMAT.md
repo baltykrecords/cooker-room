@@ -21,7 +21,8 @@ Every event has `time` and `type`.
 | screen_strobe | duration 0.05-3, rate? 1-3 (default 3), color?; starts at least 8 s apart |
 | smoke (0-4), mirrorball (0-1) | value |
 | sparks | duration ≤6 |
-| co2, confetti, reset | none |
+| confetti | color? (one colour of paper; many colours without it) |
+| co2, reset | none |
 | group_enable / group_disable | groups |
 
 Versions 1 to 3 still import. Unknown commands are rejected.

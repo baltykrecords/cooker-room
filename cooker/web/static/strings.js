@@ -86,6 +86,10 @@ export const WORDS = {
   "stage does not match fixture": ["figura nie pasuje do tych świateł", "a figura não combina com estas luzes"], "invalid stage motion": ["nieprawidłowy ruch figury", "movimento de figura inválido"], "invalid laser banks": ["nieprawidłowy podział laserów", "divisão de lasers inválida"],
   "Simultaneous laser cues": ["Nakładające się polecenia laserów", "Comandos de laser simultâneos"], "Check beat spacing": ["Sprawdź odstęp między uderzeniami", "Verifique o intervalo entre as batidas"],
 
+  "Volume": ["Głośność", "Volume"], "Only what you hear here; the preset does not change": ["Dotyczy tylko odsłuchu tutaj, preset się nie zmienia", "Só o que você ouve aqui; o preset não muda"],
+  "Confetti colour": ["Kolor konfetti", "Cor do confete"], "Paper colour": ["Kolor papierków", "Cor do papel"], "Many colours": ["Wiele kolorów", "Várias cores"], "many colours": ["wiele kolorów", "várias cores"],
+  "The song's main colour": ["Główny kolor utworu", "A cor principal da música"], "One colour of your choice": ["Jeden wybrany kolor", "Uma cor à sua escolha"],
+
   // inspector
   "Start": ["Początek", "Início"], "End": ["Koniec", "Fim"], "Fade-in (ms)": ["Narastanie (ms)", "Fade-in (ms)"], "Activity (%)": ["Aktywność (%)", "Atividade (%)"],
   "Confidence": ["Pewność", "Confiança"], "set by you": ["ustawione przez ciebie", "definido por você"], "Trend": ["Trend", "Tendência"], "Entrance": ["Wejście", "Entrada"],

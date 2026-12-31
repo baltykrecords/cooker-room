@@ -107,7 +107,7 @@ class Timeline(QWidget):
     # ----- painting -----
     def paintEvent(self, _):
         p = QPainter(self)
-        p.fillRect(self.rect(), QColor("#090909"))
+        p.fillRect(self.rect(), QColor("#000000"))
         m = self.app.map
         if not m:
             p.setPen(QColor("#b59c8d"))
@@ -202,7 +202,7 @@ class Timeline(QWidget):
         # lighting lanes
         y = self.lights_top()
         for i, name in enumerate(LIGHT_LANES):
-            p.fillRect(QRectF(LEFT, y + i * LIGHT_H, w - LEFT, 1), QColor("#3a1f18"))
+            p.fillRect(QRectF(LEFT, y + i * LIGHT_H, w - LEFT, 1), QColor("#3d1606"))
             p.setPen(dim)
             p.drawText(4, y + i * LIGHT_H + 18, name)
         p.setClipRect(LEFT, y, w - LEFT, h - y)

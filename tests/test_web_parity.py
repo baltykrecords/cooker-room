@@ -272,6 +272,12 @@ class Parity(unittest.TestCase):
         box.setChecked(not box.isChecked())
         self.op("set_setting", key="auto_mirror", value=box.isChecked())
         self.same("mirror ball")
+        for index, value in ((1, "song"), (2, "#FF4D00"), (0, "multi")):
+            w.paper_box.setCurrentIndex(index)
+            w.paper_box.activated.emit(index)
+            self.op("set_setting", key="confetti_colour", value=value)
+            self.assertEqual({e.get("color") for e in w.events if e["type"] == "confetti" and not e.get("manual")} <= ({None} if value == "multi" else {value} if value[0] == "#" else {design.palette(w.settings)[0]}), True)
+            self.same(f"confetti {value}")
         d.slider(w.effects_area, "Intensity", 0.5, 0.05)
         self.op("set_strobe", key="intensity", value=0.5)
         self.same("strobe intensity")
@@ -417,6 +423,17 @@ class Parity(unittest.TestCase):
         self.select(pattern)
         d.spin("Transition (s, 0 is instant)", 2.0)
         inspect("transition", 2.0)
+
+        # one-colour paper, and back to many colours
+        self.select(pattern)
+        d.choose("Type", "confetti")
+        inspect("type", "confetti")
+        self.select(pattern)
+        d.colour(d.inspector("Paper colour"), "#22D3EE")
+        inspect("color", "#22D3EE")
+        self.select(pattern)
+        d.button(w.inspector_area.widget(), "Many colours").click()
+        inspect("color", None)
 
         # single lights of a pattern, and "fixed delay" on a pattern that follows musical hits
         self.select(pattern)

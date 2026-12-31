@@ -271,7 +271,7 @@ class Stage(QWidget):
             if 0 <= state["confetti"] < 5:
                 fixed = random.Random(3)
                 for _k in range(120):
-                    c = QColor(fixed.choice(["#ff3b30", "#ff9500", "#ffd60a", "#34c759", "#00c7be", "#0a84ff", "#af52de", "#ff2d92", "#ffffff"]))
+                    c = QColor(state["confetti_color"] or fixed.choice(["#ff3b30", "#ff9500", "#ffd60a", "#34c759", "#00c7be", "#0a84ff", "#af52de", "#ff2d92", "#ffffff"]))
                     c.setAlphaF(1 - state["confetti"] / 5)
                     p.setBrush(c)
                     at = pt(fixed.uniform(-60, 60), fixed.uniform(-70, 50) + state["confetti"] * 5)

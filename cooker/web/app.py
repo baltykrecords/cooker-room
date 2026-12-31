@@ -483,7 +483,7 @@ def meta(config):
         "limits": {"minutes": config.max_minutes, "bytes": config.max_bytes, "audio_minutes": config.audio_seconds / 60},
         "groups": design.GROUPS, "labels": design.LABELS, "fixtures_count": design.FIXTURES, "patterns": design.PATTERNS, "moves": design.MOVES,
         "effects": design.EFFECTS, "fans": design.FANS, "flames": design.FLAMES, "laser_modes": design.LASER_MODES, "fires": design.FIRES,
-        "laser_colours": design.LASER_COLOURS, "energy": design.ENERGY, "density": list(design.DENSITY), "parts": design.PARTS,
+        "laser_colours": design.LASER_COLOURS, "confetti_colours": design.CONFETTI_COLOURS, "energy": design.ENERGY, "density": list(design.DENSITY), "parts": design.PARTS,
         "song_palette_value": design.SONG, "auto_palette_value": design.AUTO, "builtin_palettes": list(design.PALETTES),
         "looks": {key: look["name"] for key, look in chorus.LOOKS.items()}, "section_types": structure.TYPES,
         "figures": {"lasers": stagefx.LASERS, "heads": stagefx.HEADS, "groups": stagefx.GROUPS},

@@ -86,7 +86,7 @@ export class Playback {
       groups[g] = { on: !dark, bright: dark ? 0.0 : 0.3, color: this.defaultColor, effect: "none", speed: 1.0 };
     }
     this.base = {
-      groups, move: { pattern: "none", speed: 1, range: 1 }, fan: "NORMAL", smoke: 1, laser: "off", laser_colors: null, laser_cue: {}, flame_mode: null, ball: 0, fog: 0.0,
+      groups, move: { pattern: "none", speed: 1, range: 1 }, fan: "NORMAL", smoke: 1, laser: "off", laser_colors: null, laser_cue: {}, flame_mode: null, confetti_color: null, ball: 0, fog: 0.0,
       fire: ["", -1.0], at: { flame_burst: -99.0, co2: -99.0, confetti: -99.0 }, sparks_until: -1.0,
     };
     this.next = 0;
@@ -111,6 +111,7 @@ export class Playback {
     else if (kind === "mirrorball") state.ball = e.value;
     else if (kind === "flame_burst" || kind === "co2" || kind === "confetti") {
       if (kind === "flame_burst") state.flame_mode = e.value;
+      if (kind === "confetti") state.confetti_color = get(e, "color", null);
       state.at[kind] = e.time;
     }
     else if (kind === "sparks") state.sparks_until = e.time + e.duration;
@@ -185,7 +186,7 @@ export class Playback {
     return {
       laser_cue: state.laser_cue, flame_mode: state.flame_mode, groups, patterns, move: state.move, fan: state.fan, smoke: state.smoke, laser: state.laser, laser_colors: state.laser_colors, fog: state.fog,
       screen, fire: t < fireUntil ? fireKind : "", ball: state.ball, flame: t - state.at.flame_burst, co2: t - state.at.co2,
-      confetti: t - state.at.confetti, sparks: state.sparks_until - t,
+      confetti: t - state.at.confetti, confetti_color: state.confetti_color, sparks: state.sparks_until - t,
     };
   }
 

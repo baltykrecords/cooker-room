@@ -107,7 +107,7 @@ export class Stage {
     const [p, width, height] = fitCanvas(this.canvas);
     if (!width || !height) return;
     const app = this.app;
-    p.fillStyle = "#070505";
+    p.fillStyle = "#000000";
     p.fillRect(0, 0, width, height);
     const scale = Math.min(width / 148, height / 150);
     const ox = width / 2, oy = height / 2 + 3 * scale;
@@ -274,7 +274,8 @@ export class Stage {
       const fixed = random(3);
       const colors = ["#ff3b30", "#ff9500", "#ffd60a", "#34c759", "#00c7be", "#0a84ff", "#af52de", "#ff2d92", "#ffffff"];
       for (let k = 0; k < 120; k++) {
-        p.fillStyle = rgba(colors[Math.floor(fixed() * colors.length)], 1 - state.confetti / 5);
+        const one = colors[Math.floor(fixed() * colors.length)];
+        p.fillStyle = rgba(state.confetti_color || one, 1 - state.confetti / 5);
         const at = pt(fixed() * 120 - 60, fixed() * 120 - 70 + state.confetti * 5);
         p.fillRect(at[0], at[1], scale, 1.6 * scale);
       }

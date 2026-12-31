@@ -17,11 +17,11 @@ class Overlay(QWidget):
         self.target = target
         self.setAttribute(Qt.WidgetAttribute.WA_StyledBackground)
         self.setObjectName("overlay")
-        self.setStyleSheet("#overlay { background: rgba(5,3,3,225); }"
-                           "#card { background:#1a100d; border:1px solid #6a3020; border-radius:12px; }"
+        self.setStyleSheet("#overlay { background: qlineargradient(x1:0, y1:0, x2:0, y2:1, stop:0 rgba(0,0,0,235), stop:0.6 rgba(0,0,0,235), stop:1 rgba(84,25,0,235)); }"
+                           "#card { background:#000000; border:1px solid #ff4d00; border-radius:20px; }"
                            "#card QLabel { background:transparent; font-size:13px; }"
-                           "#card QLabel#title { font-size:20px; font-weight:bold; color:#ffc94d; }"
-                           "#card QPushButton { padding:9px 18px; font-size:13px; }"
+                           "#card QLabel#title { font-family:Michroma; font-size:17px; color:#ff4d00; }"
+                           "#card QPushButton { padding:10px 18px; border-radius:18px; font-size:12px; }"
                            "#card QProgressBar { min-height:22px; font-size:12px; border-radius:4px; }")
         outer = QVBoxLayout(self)
         outer.addStretch()
@@ -126,7 +126,7 @@ class Overlay(QWidget):
             if i < p.step:
                 lines.append(f"<span style='color:#8fd08f'>✓</span>&nbsp; {label}")
             elif i == p.step:
-                lines.append(f"<b style='color:#ff9c32'>▶&nbsp; {label}…</b>")
+                lines.append(f"<b style='color:#ff4d00'>▶&nbsp; {label}…</b>")
             else:
                 lines.append(f"<span style='color:#776055'>○&nbsp; {label}</span>")
         self.steps.setText("<br>".join(lines))
