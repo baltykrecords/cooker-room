@@ -2,6 +2,7 @@
 import copy
 import json
 import sys
+import time
 from pathlib import Path
 
 import numpy as np
@@ -12,10 +13,11 @@ from PySide6.QtWidgets import (QAbstractItemView, QApplication, QCheckBox, QComb
                                QMessageBox, QPushButton, QScrollArea, QScrollBar, QSlider, QSplitter, QTableWidget,
                                QTableWidgetItem, QTabWidget, QTextEdit, QToolBar, QVBoxLayout, QWidget)
 
-from .. import __version__, chorus, design, instruments, ml, models, palettes, pipeline, preset, quality, structure
+from .. import __version__, chorus, design, instruments, ml, models, palettes, pipeline, preset, quality, structure, timing
 from ..editing import FLASH_WARNING, FX_NAMES, FX_TYPES, QUALITY_LABELS, TEMPLATES, compose, parse_list, signature
 from .common import STYLE, ColorButton, TimeEdit, fmt, parse_time
 from .player import Player
+from .. import studio
 from .insight import Activation
 from .logo import app_icon
 from .overlay import Overlay, duration_words
@@ -59,6 +61,7 @@ class Window(QMainWindow):
         self.corrections = {}
         self.next_id, self.loop, self.worker, self.audio_path, self._preview = 1, None, None, None, None
         self.player = Player()
+        self.studio_clock = studio.Clock()
         self.dirty = False
         self._job_started = 0.0
         self._build()
@@ -133,13 +136,56 @@ class Window(QMainWindow):
 
         # preview + transport
         self.stage = Stage(self)
+        self.reference = None
         left = QWidget()
         lay = QVBoxLayout(left)
+        header = QHBoxLayout()
+        self.live = QLabel("RHYTHM   /   Open a track")
+        self.live.setStyleSheet("color:#ffc795; font-weight:600; padding:3px")
+        header.addWidget(self.live, 1)
+        self.pin = QPushButton("Pin A")
+        self.pin.setToolTip("Remember this lighting pass until another track is loaded. Editing and export always use the current show.")
+        self.pin.clicked.connect(self.pin_reference)
+        self.compare = QPushButton("View A")
+        self.compare.setCheckable(True)
+        self.compare.setEnabled(False)
+        self.compare.toggled.connect(lambda on: self.stage.update())
+        self.compare.setToolTip("Switch preview between the pinned cues and the current edit, at the same time position.")
+        self.focus = QPushButton("Expand")
+        self.focus.setCheckable(True)
+        self.focus.setShortcut(QKeySequence("F11"))
+        self.focus.setToolTip("Expand the stage or return to editing (F11)")
+        self.focus.toggled.connect(self.focus_stage)
+        for button_ in (self.pin, self.compare, self.focus):
+            header.addWidget(button_)
+        lay.addLayout(header)
+        sync = QHBoxLayout()
+        self.studio_test = QCheckBox("Studio Test")
+        self.studio_test.setToolTip("Follow Music Sync from a local Windows Studio Play session.")
+        self.studio_test.toggled.connect(self.set_studio)
+        sync.addWidget(self.studio_test)
+        self.copy_sync = QPushButton("Copy Lua")
+        self.copy_sync.clicked.connect(self.copy_studio)
+        self.copy_sync.setToolTip("Paste once in the Server Command Bar during Play.")
+        sync.addWidget(self.copy_sync)
+        self.offset = QDoubleSpinBox()
+        self.offset.setDecimals(0)
+        self.offset.setRange(-1000, 1000)
+        self.offset.setSingleStep(10)
+        self.offset.setSuffix(" ms")
+        self.offset.setToolTip("Positive advances the music. Negative delays it.")
+        self.offset.setEnabled(False)
+        sync.addWidget(self.offset)
+        self.sync_status = QLabel("Offline")
+        sync.addWidget(self.sync_status, 1)
+        lay.addLayout(sync)
         lay.addWidget(self.stage, 1)
         row = QHBoxLayout()
+        self.transport = []
         for text, slot in (("Play / Pause", self.toggle), ("Stop", self.stop), ("Restart", self.restart)):
             b = QPushButton(text)
             b.clicked.connect(slot)
+            self.transport.append(b)
             row.addWidget(b)
         self.clock = QLabel(fmt(0))
         self.clock.setMinimumWidth(95)
@@ -158,16 +204,18 @@ class Window(QMainWindow):
         jump.setPlaceholderText("Jump to 00:01:23.450")
         jump.returnPressed.connect(lambda: parse_time(jump.text()) is not None and self.seek(parse_time(jump.text())))
         row.addWidget(jump)
+        self.transport.extend([speed, self.loop_box, jump])
         lay.addLayout(row)
         row = QHBoxLayout()
         calm = QCheckBox("Calm preview")
-        calm.toggled.connect(lambda v: setattr(self.stage, "calm", v))
+        calm.toggled.connect(self.stage.set_calm)
         row.addWidget(calm)
         for name, groups in (("Floor", ["DANCE_FLOOR", "FLOOR_LEDS"]), ("Ceiling", ["MAIN_CEILING_LEDS", "HEATING_ELEMENTS", "FAN_LIGHTING"]),
                              ("Movers", ["MOVING_HEADS", "SPOTLIGHTS"]), ("Tubes", ["PIXEL_TUBES"]), ("Lasers", ["LASERS"]), ("Effects", ["EFFECTS"])):
             box = QCheckBox(name)
             box.setChecked(True)
             box.toggled.connect(lambda on, g=groups: self.stage.muted.difference_update(g) if on else self.stage.muted.update(g))
+            box.toggled.connect(lambda _: self.stage.update())
             row.addWidget(box)
         lay.addLayout(row)
 
@@ -395,6 +443,8 @@ class Window(QMainWindow):
         form.addRow(check("Flash accents", o["flashes"], lambda v: self.set_setting("flashes", v)))
         form.addRow(check("Follow the notes, voice and stops", o["follow"], lambda v: self.set_setting("follow", v)))
         form.addRow(check("Blink faster when the music speeds up (builds, risers, fills)", o["rush"], lambda v: self.set_setting("rush", v)))
+        form.addRow(check("Studio 3.9 FX · lasers, heads and accents", o.get("studio_fx", True),
+                          lambda v: self.set_setting("studio_fx", v)))
         form.addRow(check("Colourful quiet parts (blues and violets)", o["calm_colours"] == "contrast",
                           lambda v: self.set_setting("calm_colours", "contrast" if v else "palette")))
         form.addRow(check("Check the show and repair weak spots after generating", o["quality_pass"], lambda v: self.set_setting("quality_pass", v)))
@@ -403,8 +453,11 @@ class Window(QMainWindow):
         for part, text in (("kick", "Kick"), ("bass", "Bass"), ("snare", "Snare and clap"), ("hats", "Hi-hats"), ("vocals", "Vocals"), ("melody", "Melody"), ("energy", "Energy"), ("piano", "Piano"), ("synth", "Synth"), ("pads", "Sustained layer"), ("lead", "Melodic layer"), ("guitar", "Guitar"), ("strings", "Strings")):
             combo = QComboBox()
             for g in design.GROUPS:
+                if part == "vocals" and g in ("DANCE_FLOOR", "FLOOR_LEDS"):
+                    continue
                 combo.addItem(design.LABELS[g], g)
-            combo.setCurrentIndex(combo.findData(o["mapping"][part]))
+            selected = combo.findData(o["mapping"][part])
+            combo.setCurrentIndex(selected if selected >= 0 else combo.findData("SPOTLIGHTS"))
             combo.currentIndexChanged.connect(lambda _i, c=combo, k=part: (self.settings.__setitem__("mapping", {**self.settings["mapping"], k: c.currentData()}), self.auto_rebuild()))
             mapping.addRow(text, combo)
         page.addWidget(box)
@@ -859,6 +912,9 @@ class Window(QMainWindow):
 
     def _update_enabled(self):
         ready = self.map is not None and not self.busy()
+        self.pin.setEnabled(ready)
+        self.studio_test.setEnabled(ready)
+        self.compare.setEnabled(ready and self.reference is not None)
         for widget in self.open_buttons:
             widget.setEnabled(not self.busy())
         for widget in self.needs_track:
@@ -898,6 +954,7 @@ class Window(QMainWindow):
             self.analyse(path)
 
     def analyse(self, path, project=None):
+        self.studio_test.setChecked(False)
         settings = dict(self.analysis_settings)
         corrections = (project or {}).get("corrections", {})
 
@@ -918,6 +975,10 @@ class Window(QMainWindow):
         def done(signals, result):
             music_map, events = result
             self.player.stop()
+            self.reference = None
+            self.compare.setChecked(False)
+            self.compare.setEnabled(False)
+            self.settings.pop("import_beats", None)
             self.signals, self.map, self.audio_path = signals, music_map, str(path)
             self.corrections = dict(corrections)
             self.player.load(signals.audio.stereo, signals.audio.sr)
@@ -1083,7 +1144,7 @@ class Window(QMainWindow):
         """Generate again. Your own and changed events always stay."""
         if not self.map:
             return
-        kept = [e for e in self.events if e.get("manual") or (only is not None and e.get("section") not in only)]
+        kept = [e for e in self.events if e.get("manual") or e.get("locked") or (only is not None and e.get("section") not in only)]
         taken = {signature(e) for e in kept}
         generated = compose(self.map, self.settings, only)
         fresh = [e for e in generated if signature(e) not in self.removed and signature(e) not in taken]
@@ -1107,7 +1168,7 @@ class Window(QMainWindow):
         design.tune(self.map, self.settings)
         main, answer = chorus.choose(self.map, self.settings, design.track_power(self.map))
         short = lambda key: chorus.LOOKS[key]["name"].split(":")[0]
-        self.chorus_info.setText(f"This song: {short(main)}, answered by {short(answer)}. Colours: {design.palette_name(self.settings)}.")
+        self.chorus_info.setText(f"Main motif: {short(main)}. Response: {short(answer)}. Colours: {design.palette_name(self.settings)}.")
 
     def auto_rebuild(self):
         if self.map and self.settings["mode"] != "manual":
@@ -1116,17 +1177,33 @@ class Window(QMainWindow):
 
     def changed(self):
         self.events.sort(key=lambda e: e["t"])
+        self.compare.setChecked(False)
         self._preview = None
         if self.map:
             self.suggestions.refresh()
         self.timeline.update()
         self.show_inspector()
 
+    def focus_stage(self, expanded):
+        self.tabs.setVisible(not expanded)
+        self.timeline_box.setVisible(not expanded)
+        self.focus.setText("Restore" if expanded else "Expand")
+        self.stage.update()
+
+    def pin_reference(self):
+        if self.map:
+            self.compare.setChecked(False)
+            self.reference = (copy.deepcopy(self.preview_events()), self.default_color(), self.map["tempo"]["bpm"], self.preview_beats)
+            self.compare.setEnabled(True)
+            self.statusBar().showMessage("Pinned A. Make changes, then use View A to compare at the same time.", 6000)
+
     def preview_events(self):
         if not self.map:
             return None
         if self._preview is None:
-            self._preview = preset.export(self.map, self.events, self.settings)["events"]
+            data = preset.export(self.map, self.events, self.settings)
+            self._preview = data["events"]
+            self.preview_beats = data["track"].get("beatSeconds",[])
         return self._preview
 
     def default_color(self):
@@ -1165,6 +1242,9 @@ class Window(QMainWindow):
         for e in self.chosen():
             self.mark_manual(e)
             fn(e)
+            if e.get("stage") not in preset.stagefx.choices(e):
+                for key in ("stage","cycle","direction","spread","banks"):
+                    e.pop(key,None)
         self.changed()
 
     def _new(self, data):
@@ -1281,6 +1361,33 @@ class Window(QMainWindow):
             self.edit(apply)
 
         form.addRow("Type", combo(list(TEMPLATES) + (["hits"] if e["type"] == "hits" else []), e["type"], change_type))
+        options = preset.stagefx.choices(e)
+        if options:
+            def select_stage(value):
+                def change(x):
+                    x.pop("banks",None)
+                    if value == "base":
+                        x.pop("stage",None)
+                    else:
+                        x["stage"] = value
+                self.edit(change)
+            form.addRow("Studio figure", combo(["base", *options], e.get("stage","base"), select_stage))
+            if e.get("stage"):
+                form.addRow("Direction", combo(["1","-1"], e.get("direction",1), lambda v:set_("direction",int(v))))
+                if e["type"] != "pattern":
+                    form.addRow("Cycle (beats)", spin(e.get("cycle",8),2,64,1,lambda v:set_("cycle",v)))
+                if e["type"] == "lasers":
+                    form.addRow("Spread", spin(e.get("spread",1),.5,1.4,.05,lambda v:set_("spread",v)))
+                    for bank in ("front","side","rear","corners"):
+                        def change_bank(v, key=bank):
+                            banks = dict(e.get("banks",{}))
+                            if v=="auto":
+                                banks.pop(key,None)
+                            else:
+                                banks[key]=v
+                            set_("banks",banks)
+                        modes = ["cage"] if bank=="corners" else options
+                        form.addRow(bank.title(), combo(["auto","base",*modes],e.get("banks",{}).get(bank,"auto"),change_bank))
         form.addRow("Start", TimeEdit(e["t"], lambda v: set_("t", v)))
         if "dur" in e:
             form.addRow("End", TimeEdit(e["t"] + e["dur"], lambda v: set_("dur", max(50, v - e["t"]))))
@@ -1410,6 +1517,12 @@ class Window(QMainWindow):
             *[f"  {fmt(a['start'])[3:8]}-{fmt(a['end'])[3:8]}  {', '.join(LANE_NAMES[n] for n in a['playing']) or 'nothing recognised'}" for a in m.get("arrangement", [])],
         ]))
         self.uncertain.clear()
+        self.grid_flags = list(timing.review(m))
+        for t_ms in self.grid_flags[:50]:
+            self.uncertain.addItem(f"{fmt(t_ms)}   Check beat spacing")
+            self.uncertain.item(self.uncertain.count()-1).setData(Qt.ItemDataRole.UserRole,t_ms)
+        self.map_text.append(f"Grid: {len(t['filtered_ms']) if 'filtered_ms' in t else 0} double detections filtered. "
+                             f"{len(self.grid_flags)} intervals to review (amber markers).")
         low = self.settings["high_confidence"]
         doubtful = [(s["start"], f"section '{s['name']}'", s["confidence"]) for s in m["sections"] if not s["user"] and s["confidence"] < low]
         doubtful += [(v["start"], "vocal", v["confidence"]) for v in m["vocals"] if v["confidence"] < low]
@@ -1544,7 +1657,54 @@ class Window(QMainWindow):
         self.changed()
 
     # ---------- transport ----------
+    def copy_studio(self):
+        QApplication.clipboard().setText(studio.COMMAND)
+        self.statusBar().showMessage("Copied. Paste once in the Studio Server Command Bar during Play.", 12000)
+
+    def set_studio(self, on):
+        self.player.studio_origin = None
+        self.player.stop()
+        self.studio_clock.close()
+        self.offset.setEnabled(on)
+        self.sync_status.setText("Waiting for Studio" if on else "Offline")
+        for control in self.transport:
+            control.setEnabled(not on)
+        if on:
+            self.saved_speed = self.player.speed
+            self.player.speed = 1.0
+            self.player.loop = None
+            self.player.prepare_studio()
+        else:
+            self.player.close()
+            self.player.silent = False
+            self.player.speed = self.saved_speed
+            self.player.loop = self.loop
+        self.timeline.update()
+        self.stage.update()
+
+    def follow_studio(self):
+        message = self.studio_clock.read()
+        status, playing, ms = studio.target(message, self.map["track"], self.offset.value(), time.time())
+        p = self.player
+        if playing:
+            origin = time.monotonic() - ms/1000
+            if p.studio_origin is None or abs(origin-p.studio_origin) > .002:
+                p.studio_origin = origin
+                p.pos = ms*p.sr/1000
+            p.play()
+            if p.silent:
+                status = "No audio device"
+        elif p.playing or p.studio_origin is not None or p.position_ms() != int(ms):
+            p.pause()
+            p.studio_origin = None
+            p.seek(ms)
+            self.timeline.update()
+            self.stage.update()
+        self.sync_status.setText(status)
+
     def toggle(self):
+        if self.studio_test.isChecked():
+            return
         self.player.pause() if self.player.playing else self.player.play()
 
     def stop(self):
@@ -1556,6 +1716,8 @@ class Window(QMainWindow):
         self.player.play()
 
     def seek(self, ms):
+        if self.studio_test.isChecked():
+            return
         self.player.seek(ms)
         self.timeline.update(), self.stage.update()
 
@@ -1572,8 +1734,16 @@ class Window(QMainWindow):
         self.timeline.update()
 
     def _tick(self):
+        if self.studio_test.isChecked() and self.map:
+            self.follow_studio()
         t = self.player.position_ms()
         self.clock.setText(fmt(t))
+        if self.map:
+            bpm = 60000 / timing.period(self.map, t)
+            section = next((s["type"] for s in self.map["sections"] if s["start"] <= t < s["end"]), "end")
+            pinned = self.compare.isChecked()
+            self.compare.setText("View edit" if pinned else "View A")
+            self.live.setText(f"{'A' if pinned else 'LIVE'}   {bpm:.1f} BPM   ·   {section.upper()}")
         if self.player.playing:
             tl = self.timeline
             if t > tl.start + tl.span * 0.92 or t < tl.start:
@@ -1632,10 +1802,16 @@ class Window(QMainWindow):
 
     def load_preset(self, text):
         try:
-            _, events = preset.import_preset(text)
+            imported, events = preset.import_preset(text)
+            beats = imported.get("track", {}).get("beatSeconds", [])
+            if beats and (not isinstance(beats,list) or not 2 <= len(beats) <= 4000 or
+                          any(not 0 <= t <= self.map["track"]["duration_ms"]/1000 for t in beats)
+                          or any(b-a < .15 for a,b in zip(beats,beats[1:]))):
+                raise ValueError("Check beatSeconds and the length of the loaded audio.")
         except Exception as error:
             return QMessageBox.warning(self, "Import", str(error))
         self.snapshot()
+        self.settings["import_beats"] = beats
         self.events = []
         for e in events:
             self._new(e)
@@ -1714,6 +1890,7 @@ class Window(QMainWindow):
         self.cancel()
         if self.worker:
             self.worker.wait(20000)
+        self.studio_clock.close()
         self.player.close()
         super().closeEvent(event)
 

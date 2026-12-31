@@ -19,13 +19,26 @@ class Stage(QWidget):
         self.muted = set()
         self._playback = None
 
+    def set_calm(self, value):
+        self.calm = value
+        self._playback = None
+        self.update()
+
     def level(self, state, group, item, t):
         s = state["groups"][group]
         effect = s["effect"]
         if self.calm and effect in ("chase", "alternate", "strobe", "flash"):
             effect = "breathe"
         i, v, f = item["col"], s["speed"], 1.0
-        if effect == "breathe":
+        if effect not in ("flash", "strobe"):
+            t *= min(getattr(self,"bpm",120)/120, 1.3)
+        if effect == "pulse":
+            f = .6 + .4 * math.sin(t*v*3)
+        elif effect == "sequence":
+            f = 1 if i/item["cols"] <= (t*v*.25)%1.3 else .08
+        elif effect == "flash":
+            f = 1.2 if (t*min(v*2,3))%1 < .3 else .15
+        elif effect == "breathe":
             f = 0.6 + 0.4 * math.sin(t * v * 1.2)
         elif effect == "wave":
             f = 0.6 + 0.4 * math.sin(t * v * 2.5 - i * 0.45)
@@ -49,13 +62,29 @@ class Stage(QWidget):
                 b += max(0, peak - b) * w
         if group == "DANCE_FLOOR" and not self.calm:  # the game raises the contrast of the tiles
             b = (b - 0.12) / 0.5
+        if group == "FAN_LIGHTING":
+            b = max(.55, b)
+        if group == "STROBES" and self.calm:
+            b = 0
         return color, min(1.0, max(0.0, b))
+
+    def phase(self, cue):
+        start = preset_mod.stagefx.beat(self.grid,self.bpm,cue.get("time",0))
+        beats = self.beat-start
+        return beats, beats*math.tau*cue.get("direction",1)/cue.get("cycle",8)
 
     def lasers(self, p, at, item, state, color, alpha, t, scale):
         """Seven beams from one projector, in the shape the game is playing."""
         base = math.atan2(-item["z"], -abs(item["x"]))  # worked out on one side, flipped for the other
         phase = int(abs(item["x"]) / 12) + int(abs(item["z"]) / 12)
         mode, colors = state["laser"], state["laser_colors"]
+        cue = state["laser_cue"]
+        x,z = abs(item["x"]),item["z"]
+        bank = "side" if abs(z)<5 else "corners" if x>25 else "rear" if z>0 else "front"
+        figure = cue.get("banks",{}).get(bank,cue.get("stage"))
+        beats,angle = self.phase(cue)
+        if bank=="corners" and figure!="cage":
+            figure = None
         for k in range(-3, 4):
             a, reach = base + k * 0.14 + 0.2 * math.sin(t * 1.3 + phase), 45.0
             if mode == "cross":
@@ -75,10 +104,25 @@ class Stage(QWidget):
             elif mode == "liquid":
                 a = base + k * 0.12 + 0.18 * math.sin(t * 0.7 + k * 1.7 + phase) + 0.1 * math.sin(t * 1.1 - k)
                 reach = 42 + 10 * math.sin(t * 0.9 + k * 2.1)
+            v = k/3*cue.get("spread",1)
+            if figure=="wall":
+                dx,dz = (-x,16*v-z) if bank=="side" else (24*v-x,-z)
+                a,reach = math.atan2(dz,dx),math.hypot(dx,dz)*(1+.09*math.sin(angle))
+            elif figure=="vortex":
+                turn = angle*(-1 if z>5 else 1)+k*math.tau/7
+                a = base+math.cos(turn)*((.16 if bank=="side" else .34)+.09*math.cos(2*angle))*cue.get("spread",1)
+                reach = 42+10*math.sin(turn)
+            elif figure=="cage":
+                if bank=="corners" and k%3:
+                    continue
+                a = base+v*(.44+.24*math.sin(angle))
+                reach = 66 if bank=="corners" else 48
+            elif figure=="punch":
+                a = base+v*(.28+(.18 if self.calm else .54)*math.exp(-5*(beats%2)))
             if colors == "rainbow":
-                c = QColor.fromHsvF(((k + 3) / 7 + t * 0.12 + phase * 0.11) % 1, 0.9, 1.0)
+                c = QColor.fromHsvF(((k + 3) / 7 + (0 if self.calm else t * 0.18) + phase * 0.05) % 1, 0.9, 1.0)
             elif colors:
-                c = QColor(colors[(k + 3 + phase) % len(colors)])
+                c = QColor(colors[(k + 3 + phase + (0 if self.calm else int(t*1.5))) % len(colors)])
             else:
                 c = QColor(color)
             c.setAlphaF(min(1.0, alpha))
@@ -100,14 +144,25 @@ class Stage(QWidget):
         p.drawRoundedRect(QRectF(pt(-14.5, -61.5), pt(14.5, -52)), 4 * scale, 4 * scale)
         p.setPen(QColor("#6a5248"))
         p.drawText(pt(-3, -55.5), "DJ")
-        preview = self.app.preview_events()
+        ref = self.app.reference if self.app.compare.isChecked() else None
+        preview = ref[0] if ref else self.app.preview_events()
         if preview is None:
             p.drawText(self.rect(), Qt.AlignmentFlag.AlignBottom | Qt.AlignmentFlag.AlignHCenter, "Lighting preview")
             return
         t = self.app.player.position_ms() / 1000
-        if self._playback is None or self._playback.events is not preview:
-            self._playback = preset_mod.Playback(preview, self.app.default_color())
+        self.bpm = ref[2] if ref else self.app.map["tempo"]["bpm"]
+        if self._playback is None or getattr(self, "_source", None) is not preview:
+            self._source = preview
+            cues = [e for e in preview if e["type"] not in ("flash","strobe","screen_strobe")] if self.calm else preview
+            self._playback = preset_mod.Playback(cues, ref[1] if ref else self.app.default_color())
+        self.grid = ref[3] if ref else getattr(self.app,"preview_beats",[])
+        self.beat = preset_mod.stagefx.beat(self.grid,self.bpm,t)
         state = self._playback.at(t)
+        ambient = state["groups"]["AMBIENT"]
+        if ambient["color"] and ambient["on"]:
+            tint = QColor(ambient["color"])
+            tint.setAlphaF(.18 * min(1.,ambient["bright"]))
+            p.fillRect(QRectF(pt(-64,-74),pt(64,64)),tint)
         p.setPen(Qt.PenStyle.NoPen)
         move = state["move"]
         for group, items in FIXTURES.items():
@@ -144,6 +199,15 @@ class Stage(QWidget):
                                       "random": (math.sin(q * 1.7 + pair * 3) * 1.8, math.cos(q * 1.3 + pair) * 1.8),
                                       "crowd": (math.sin(q * 0.6) * 1.9, math.sin(q * 0.23) * 1.3)}.get(name, (0, 0))
                             tx, tz = tx + dx * r * side, tz + dz * r
+                            if move.get("stage"):
+                                _, angle = self.phase(move)
+                                if move["stage"]=="arch":
+                                    tx,tz = -side*(8+5*math.sin(angle)),item["z"]*.6
+                                elif move["stage"]=="focus":
+                                    width = .39*(1-math.cos(angle))
+                                    tx,tz = item["x"]*width,-8+item["z"]*width
+                                else:
+                                    tx,tz = 21*math.sin(angle),item["z"]*.66
                         c.setAlphaF(0.2 * b)
                         p.setBrush(c)
                         end = pt(tx, tz)
@@ -168,7 +232,17 @@ class Stage(QWidget):
                 for k in range(40):
                     a, r = k * 2.4 + t * 0.5, 11 + (k * 13) % 46
                     p.drawEllipse(pt(math.cos(a) * r, math.sin(a) * r), 0.5 * scale, 0.5 * scale)
-            if 0 <= state["flame"] < 1.6:
+            if state["flame_mode"] in ("INWARD SWEEP","STAGE ECHO"):
+                points = [(-40,-40),(-40,-18),(-40,18),(-40,34),(-30,-64),(-25.4,-64),(-11,-11),(-11,11),
+                          (11,-11),(11,11),(25.4,-64),(30,-64),(40,-40),(40,-18),(40,18),(40,34)]
+                seq = ([(0,.38,[4,16]),(.24,.38,[3,15]),(.48,.38,[2,14]),(.72,.38,[1,13]),(1.08,.62,[7,8,9,10])]
+                       if state["flame_mode"]=="INWARD SWEEP" else
+                       [(0,.38,[6,11]),(.22,.38,[5,12]),(.68,.45,[1,13]),(.92,.45,[2,14]),(1.16,.45,[3,15]),(1.4,.55,[4,16])])
+                for delay,duration,ids in seq:
+                    if delay <= state["flame"] < delay+duration:
+                        for idx in ids:
+                            glow(*points[idx-1],7,"#ffb030",1)
+            elif 0 <= state["flame"] < 1.6:
                 for x, z in ((-11, -11), (11, -11), (-11, 11), (11, 11), (-30, -64), (30, -64), (-40, -18), (40, -18), (-40, 18), (40, 18), (-40, 34), (40, 34)):
                     glow(x, z, 7 * (1 - state["flame"] / 1.8), "#ffb030", 1)
             fire = state["fire"]
@@ -211,5 +285,9 @@ class Stage(QWidget):
         screen = state["screen"]
         if screen and "EFFECTS" not in self.muted and not self.calm:  # the whole picture flashes, as the game screen does
             flash = QColor(screen["color"])
-            flash.setAlphaF(0.55 if screen["on"] else 0.0)
+            if flash.red() > 1.6*max(flash.blue(),flash.green()):
+                flash = QColor("#fff4e8")
+            if not screen["on"]:
+                flash = QColor("#000000")
+            flash.setAlphaF(0.8 if screen["on"] else 0.7)
             p.fillRect(self.rect(), flash)

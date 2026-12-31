@@ -1,11 +1,45 @@
-# Cooker Room Song Analyzer 3.7
+# Cooker Room Song Analyzer 3.9
 
-[English](README.md) | **Polski**
+[English](README.md) | **Polski** · [Sześć pokazów](Pokazy_3.9/) · [Instrukcja Studio Test](START-PL.md)
 
-Program na komputer: słucha piosenki, sam układa do niej pokaz świateł dla Cooker Room, pozwala go poprawić
-i daje tekst, który wkleja się w grze. Piosenka nie opuszcza Twojego komputera i nie jest wgrywana do Roblox.
+Analizator odczytuje rytm, instrumenty i części utworu z lokalnego pliku audio. Układa pokaz, który możesz obejrzeć w rzucie z góry, poprawić na osi czasu i wyeksportować do Music Sync. JSON zawiera sterowanie światłami. Muzyka pozostaje na komputerze.
 
-Nazwy przycisków są po angielsku, dokładnie tak jak w programie.
+## Pierwszy pokaz w 3.9
+
+1. Uruchom `start_windows.bat` lub `bash start_mac_linux.sh` albo skorzystaj z [wersji webowej](#wersja-przez-przeglądarkę).
+2. Wybierz **Open track** i wczytaj MP3. **Import preset** zachowuje gotową choreografię. Aby dostać nowe figury do starego utworu, zacznij od audio.
+3. W **Design** zostaw **Studio 3.9 FX** i gęstość **Balanced**. Tryb **Minimal** pomija automatyczne figury 3.9. Generator wybiera akcenty na podstawie sekcji, energii, basu i uderzeń stopy. Pomiędzy nimi nadal działają klasyczne wzory.
+4. Przewiń do refrenu. Kliknij zdarzenie **lasers** na osi czasu i w **Inspector → Studio figure** wybierz figurę. Jeśli zdarzenie ma wartość **off**, najpierw wybierz aktywny tryb lasera.
+5. Użyj **Pin A**, zmień parametr i włącz **View A**, żeby porównać ten sam fragment. **View edit** wraca do edycji. Eksport dotyczy bieżącej wersji. Podgląd 2D nie pokazuje wysokości wiązek.
+
+### Jak dobrać efekt
+
+| Efekt | Co zobaczysz i kiedy go użyć |
+|---|---|
+| **Wall** | Ściana promieni zmienia wysokość. Dobry wybór na narastanie przed refrenem. |
+| **Vortex** | Wiązki obracają się wokół osi. Na długi refren spróbuj 8 uderzeń na obrót, boków ustawionych na **base** i tyłu na **wall**. |
+| **Cage** | Wiązki z narożników zamykają przestrzeń nad parkietem. Sprawdza się przy wejściu mocnego basu. |
+| **Punch** | Wachlarz szybko się otwiera co dwa uderzenia. **Cycle** zmienia długość ruchu, a impuls pozostaje co dwa uderzenia. |
+| **Focus**, **Arch**, **Pendulum** | Głowice zbiegają się i rozchodzą, tworzą łuk lub kołyszą się jak wahadło. Wybierz zdarzenie **movement**. |
+| **Ring**, **Runway** | Pierścień na parkiecie lub przesuwający się pas na parkiecie albo listwach podłogowych. Automatyczny akcent startuje od stopy i wymaga miejsca między wzorami. |
+| **Heat**, **Reactor**, **Comet** | Fala na grzałkach lub głównym suficie LED, obrót światła na wentylatorze i smuga na tubach. W **pattern** wybierz jedną pasującą grupę. |
+| **Inward Sweep**, **Stage Echo** | Boczne płomienie schodzą do środka lub przechodzą od sceny na boki. Wybierz **flame_burst → Setting**. Generator zastępuje wybrane sekwencje bez dokładania wystrzałów. |
+
+### Regulacja ruchu i koloru
+
+- **Cycle** określa liczbę uderzeń na cykl od 2 do 64. Przy 120 BPM cykl 8 trwa 4 sekundy. **Direction** odwraca kierunek. **Spread** ustawia rozpiętość laserów od 0,5 do 1,4.
+- **Front**, **Side**, **Rear** i **Corners** sterują osobnymi grupami. **auto** dziedziczy figurę, **base** przywraca podstawowy wzór. Narożniki obsługują dodatkowo tylko **cage**.
+- **Laser colours → Solo / duo, rainbow finale** ogranicza liczbę kolorów w zwykłych partiach. **One colour** pozwala lepiej ocenić ruch. Zmiana figury nie wymaga zmiany palety.
+- W **pattern** czas przejścia określa **hold**, a odstęp kolejnych startów **step** lub zapisane trafienia **times**. Na początek ustaw oba czasy na 2 sekundy.
+- Wyłączenie **Studio 3.9 FX** dotyczy generowania. Importowane zdarzenia i ręczne poprawki zachowują swoje ustawienia.
+
+### Synchronizacja i test lokalny
+
+**Export preset** zapisuje format v4. Pole `track.beatSeconds` pozwala ruchom śledzić lokalne zmiany tempa. Gdy brakuje mapy lub nie mieści się w limicie 200 000 znaków, odtwarzacz korzysta z BPM. Wymagane są skrypty **Music**, **Shared**, **Machines** i **Lights** z obsługą nowych figur. Starszy **Shared** może odrzucić nowe płomienie.
+
+Na Windows włącz **Studio Test**, uruchom lokalny **Play** w Studio i kliknij **Copy Lua** w analizatorze. Wklej kod raz do **Command Bar** po stronie **Server**. Wróć do **Client**, zaimportuj pasujący JSON w Music Sync i po pojawieniu się **Ready** uruchom pokaz. Komputer odtwarza MP3 według zegara Studio. Jeśli słyszysz dźwięk za późno, wypróbuj +30 ms, a jeśli za wcześnie, −30 ms. **Wrong preset** oznacza, że trzeba sprawdzić nazwę i długość nagrania.
+
+Na szybką próbę wybierz **2 Die 4** z folderu pokazów. Około 0:22 zobaczysz **Wall**, a od 0:25,7 **Vortex**. Pokazy mogą zawierać intensywne błyski. **Calm preview** ogranicza je tylko w podglądzie.
 
 ## Spis treści
 1. [Instalacja](#instalacja)
@@ -375,8 +409,7 @@ usuwa. Uprzedź gości. W grze każdy może włączyć **Reduce Flash** (wtedy s
 
 Ręcznie, bez presetu, w grze są też przyciski **Rainbow lasers** i **Screen strobe (2 s)**.
 
-Gra musi mieć skrypty zgodne z formatem **v4** (ta sama data co program 3.6). Po zmianach w Studio trzeba zrobić
-**Publish**.
+
 
 ## Gdy coś nie pasuje
 | Problem | Co zrobić |
@@ -409,7 +442,7 @@ w StarterPlayer > StarterPlayerScripts i wklej `roblox/CookerRoomWarning.client.
 ## Wersja przez przeglądarkę
 Ten sam program w przeglądarce, na serwerze zespołu: instrukcja w [deploy/README.md](deploy/README.md).
 Różnice względem programu na komputer: utwór jest wysyłany na serwer i znika z niego najpóźniej po godzinie, zapis
-projektu to pobranie pliku, analizowany jest jeden utwór naraz, a domyślny limit to 10 minut. Wymaga hasła zespołu.
+projektu to pobranie pliku, **Studio Test** działa tylko w programie na komputer (przeglądarka nie odczyta dziennika Studio), analizowany jest jeden utwór naraz, a domyślny limit to 10 minut. Wymaga hasła zespołu.
 Okno jest po polsku, angielsku i portugalsku (PL | EN | PT). Czekający widzą swoje miejsce w kolejce.
 Strona klubu leży w [site/](site/README.md).
 

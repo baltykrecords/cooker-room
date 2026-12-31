@@ -18,13 +18,13 @@ LOOKS = {
     "slam": dict(name="Slam: the whole room on the kick", family="blocks",
                  base=(.1, .22, .14, .35, .2, .95, .4, .2, .14, 1.0), paths=("crowd", "random"), speed=2.0, lasers="cross", effect="flames"),
     "updown": dict(name="High and low: ceiling answers the floor", family="blocks",
-                   base=(.2, .15, .08, .4, .15, .8, .35, .08, .08, .8), paths=("alternate", "sweep"), speed=1.2, lasers="cross", effect="flames"),
+                   base=(.2, .19, .11, .45, .26, .89, .41, .12, .12, .88), paths=("alternate", "sweep"), speed=1.2, lasers="cross", effect="flames"),
     "checker": dict(name="Checkerboard: two colours trade places", family="blocks",
                     base=(.4, .25, .2, .5, .3, .7, .3, .12, .2, 0), paths=("random", "crowd"), speed=1.1, lasers="off", effect="co2"),
     "beams": dict(name="Beams in the dark: movers and lasers lead", family="mood",
                   base=(.02, .1, .03, .7, .15, 1.0, .7, .12, .02, 1.0), paths=("eight", "circle"), speed=1.5, lasers="fan", effect="co2"),
     "staircase": dict(name="Staircase: every bar fills the room", family="mood",
-                      base=(.1, .15, .08, .4, .2, .7, .3, .1, .1, .6), paths=("alternate", "circle"), speed=1.0, lasers="sweep", effect="flames"),
+                      base=(.19, .26, .17, .55, .34, .93, .46, .22, .18, .92), paths=("alternate", "circle"), speed=1.0, lasers="sweep", effect="flames"),
 }
 # vivid palettes to choose from when the palette is left on automatic
 SONG_PALETTES = ["Cooker Room", "Neon Night", "Electric Blue", "Sunset", "Acid", "Cold Contrast"]
@@ -36,7 +36,8 @@ ARCHITECTURE = ["HEATING_ELEMENTS", "MAIN_CEILING_LEDS", "WALL_LEDS", "FAN_LIGHT
 
 def _hash(music_map, what):
     track = music_map["track"]
-    text = f"{track.get('name')}|{track['duration_ms']}|{music_map['tempo']['bpm']}|{what}"
+    fingerprint = track.get("digest") or str(music_map.get("beats_ms", [])[:128])
+    text = f"{fingerprint}|{track['duration_ms']}|{what}"
     return hashlib.sha1(text.encode("utf-8")).digest()[0] / 255
 
 
@@ -60,7 +61,15 @@ def ranking(music_map, power):
            "checker": c["hats"] * 0.5 + (1 - c["kick"]) * 0.6, "tidal": c["voice"] * 0.6 + (1 - power) * 0.4,
            "updown": c["snare"] * 0.6 + 0.25, "beams": (1 - power) * 0.6 + (1 - c["hats"]) * 0.3,
            "staircase": c["voice"] * 0.5 + 0.35}
-    return sorted(LOOKS, key=lambda k: -(fit[k] + 1.3 * _hash(music_map, k)))
+    # Syncopated bass benefits from an onset-led pattern. Fast hats can carry
+    # a travelling wave while a strong backbeat can alternate ceiling and floor.
+    sync = music_map["tempo"].get("syncopation", 0)
+    fit["slam"] += .22 * sync + .13 * c["voice"] - .28 * c["hats"]
+    fit["shockwave"] += .25 * c["kick"] * (1 - c["voice"])
+    fit["runway"] += .42 * c["hats"] * tempo
+    fit["updown"] += .33 * c["snare"] * (1 - sync)
+    fit["staircase"] += .31 * c["voice"] * (1 - c["hats"])
+    return sorted(LOOKS, key=lambda k: -(fit[k] + 0.085 * _hash(music_map, k)))
 
 
 def choose(music_map, settings, power):
@@ -75,7 +84,21 @@ def choose(music_map, settings, power):
 
 
 def song_palette(music_map, settings):
-    return SONG_PALETTES[(int(_hash(music_map, "colours") * 255) + settings.get("variation_seed", 0)) % len(SONG_PALETTES)]
+    c = character(music_map)
+    high = music_map["tempo"]["bpm"] >= 140
+    if music_map["tempo"].get("syncopation", 0) > .42:
+        first = "Acid"
+    elif c["snare"] >= .95 and c["kick"] < .7:
+        first = "Cooker Room"
+    elif c["hats"] > .52:
+        first = "Acid" if high else "Neon Night"
+    elif c["voice"] > .75:
+        first = "Sunset" if high else "Electric Blue"
+    elif c["kick"] > .65:
+        first = "Cooker Room" if high else "Cold Contrast"
+    else:
+        first = "Neon Night" if high else "Sunset"
+    return SONG_PALETTES[(SONG_PALETTES.index(first) + settings.get("variation_seed", 0)) % len(SONG_PALETTES)]
 
 
 def bands(group, field, n):
@@ -99,6 +122,7 @@ class Phrase:
     def __init__(self, show, sid, a, b, beats, downbeats, kicks, snares, colors, strength, layers=2):
         self.show, self.sid, self.a, self.b = show, sid, a, b
         self.beats, self.kicks, self.snares, self.beat = beats, kicks, snares, show.beat
+        self.use_kick = bool(kicks) and layers > 1
         self.layers = layers
         if layers <= 1:  # minimal density: the same look at half the speed
             self.beats, self.kicks, self.beat = beats[0::2], [], show.beat * 2
@@ -107,11 +131,11 @@ class Phrase:
         self.strength = strength
         # the place of every beat in its bar
         self.place = []
-        for t in beats:
+        for t in self.beats:
             start = max((d for d in downbeats if d <= t + 60), default=a)
             self.place.append(int(round((t - start) / self.beat)) % 4)
         # beats far enough apart for the whole room to swing on
-        self.swing = beats if self.beat >= 340 else beats[0::2]
+        self.swing = self.beats if self.beat >= 340 else self.beats[0::2]
 
     def at(self, *places):
         return [t for t, p in zip(self.beats, self.place) if p in places]
@@ -163,7 +187,7 @@ def _runway(p):
 
 def _slam(p):
     spaced, last = [], -10 ** 9
-    for t in (p.kicks if len(p.kicks) >= len(p.beats) * 0.6 else p.beats):
+    for t in (p.kicks if p.use_kick else p.beats):
         if t - last >= 340:
             spaced.append(t)
             last = t
@@ -223,10 +247,59 @@ DRAW = {"shockwave": _shockwave, "tidal": _tidal, "runway": _runway, "slam": _sl
         "checker": _checker, "beams": _beams, "staircase": _staircase}
 
 
+def response(main, answer, p, bars, previous, number, final):
+    """Keep the hook recognisable. Let a change of instrumentation lead the response."""
+    if not number or p.layers < 2:
+        return main
+    if p.show.o.get("chorus_look", "auto") != "auto":
+        return answer if number % 4 == 2 else main
+    avg = lambda name: sum(b.get(name, 0) for b in bars) / max(1, len(bars))
+    kick = len(p.kicks) / max(1, len(p.beats))
+    if number % 4 == 0:
+        return main
+    if number % 4 == 2:
+        return answer if previous != answer else main
+    if avg("high") > .64:
+        options = ("runway", "checker", "shockwave")
+    elif avg("vocal") > .55 and kick < .68:
+        options = ("tidal", "beams", "updown")
+    elif kick > .75:
+        options = ("shockwave", "slam", "staircase")
+    else:
+        options = ("updown", "staircase", "tidal")
+    if not final and number == 1 and p.show.o.get("variation", .6) < .3:
+        return main
+    return next(k for k in options if k not in (previous, main))
+
+
 def phrase(show, sid, key, number, p, trusted):
     """Light phrase `number` of a section with the look `key`."""
     o, fx, look = show.o, show.o["fx"], LOOKS[key]
     DRAW[key](p)
+    # A small central response on unlit kicks keeps the floor in contact with the bass.
+    # Do not fill the dark spaces of an intentional whole-room strobe.
+    if p.layers >= 2 and trusted and key != "slam":
+        anchors = []
+        for t in p.kicks:
+            if key in ("runway","shockwave") and any(abs(t-b)<62 for b in p.beats):
+                continue
+            if not anchors or t - anchors[-1] >= max(180, .39 * p.beat):
+                anchors.append(t)
+        if anchors:
+            p.some("DANCE_FLOOR", bands("DANCE_FLOOR", "ring", 3)[0], anchors, p.B, .40)
+    if trusted and p.layers >= 2 and number and len(p.beats) >= 8:
+        # Send the last two beats from the stage to the back, or back to the stage.
+        end = p.beats[-2]
+        times = [end, p.beats[-1]]
+        order = ("DJ_BOOTH_LEDS", "WALL_LEDS", "TERRACE_LEDS")
+        if number % 2 == 0:
+            order = order[::-1]
+        for j, g in enumerate(order):
+            pulses = [x + (y-x)*j/3 for x, y in zip(times, [times[1], p.b]) if y-x >= 180]
+            start = len(show.events)
+            p.whole([g], pulses, p.B if j == 1 else p.A, .46, .92)
+            for e in show.events[start:]:
+                e["_echo"] = p.a
     if p.layers >= 3:  # denser shows answer on the off-beats too
         offs = [t + p.beat / 2 for t in p.beats]
         p.whole(["SPOTLIGHTS"], offs[1::2], p.B, 0.3, 0.8)

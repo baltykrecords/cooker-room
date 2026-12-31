@@ -1,6 +1,6 @@
 // Top view of the rig (cooker/ui/stage.py drawn on a canvas).
 import { tr } from "./i18n.js";
-import { Playback, level, pymod } from "./playback.js";
+import { Playback, beatAt, level, pymod } from "./playback.js";
 import { fitCanvas, rgba } from "./util.js";
 
 // The same little generator is enough for sparks and confetti: only their scatter is random.
@@ -22,6 +22,14 @@ function hsv(h, s, v) {
   return "#" + [f(5), f(3), f(1)].map((x) => x.toString(16).padStart(2, "0")).join("");
 }
 
+// the flame machines, and the order in which the two travelling sequences light them: [delay, seconds, machines]
+const FLAME_POINTS = [[-40, -40], [-40, -18], [-40, 18], [-40, 34], [-30, -64], [-25.4, -64], [-11, -11], [-11, 11],
+  [11, -11], [11, 11], [25.4, -64], [30, -64], [40, -40], [40, -18], [40, 18], [40, 34]];
+const FLAME_ORDER = {
+  "INWARD SWEEP": [[0, 0.38, [4, 16]], [0.24, 0.38, [3, 15]], [0.48, 0.38, [2, 14]], [0.72, 0.38, [1, 13]], [1.08, 0.62, [7, 8, 9, 10]]],
+  "STAGE ECHO": [[0, 0.38, [6, 11]], [0.22, 0.38, [5, 12]], [0.68, 0.45, [1, 13]], [0.92, 0.45, [2, 14]], [1.16, 0.45, [3, 15]], [1.4, 0.55, [4, 16]]],
+};
+
 export class Stage {
   constructor(canvas, app) {
     this.canvas = canvas;
@@ -31,10 +39,27 @@ export class Stage {
     this.playback = null;
   }
 
+  setCalm(on) {
+    this.calm = on;
+    this.playback = null;
+    this.draw();
+  }
+
+  // beats since the event began, and how far its figure has turned
+  phase(cue) {
+    const beats = this.beat - beatAt(this.grid, this.bpm, cue.time ?? 0);
+    return [beats, (beats * 2 * Math.PI * (cue.direction ?? 1)) / (cue.cycle ?? 8)];
+  }
+
   lasers(p, at, item, state, color, alpha, t, scale) {
     const base = Math.atan2(-item.z, -Math.abs(item.x)); // worked out on one side, flipped for the other
     const phase = Math.trunc(Math.abs(item.x) / 12) + Math.trunc(Math.abs(item.z) / 12);
-    const mode = state.laser, colors = state.laser_colors;
+    const mode = state.laser, colors = state.laser_colors, cue = state.laser_cue;
+    const x = Math.abs(item.x), z = item.z;
+    const bank = Math.abs(z) < 5 ? "side" : x > 25 ? "corners" : z > 0 ? "rear" : "front";
+    let figure = cue.banks?.[bank] ?? cue.stage;
+    const [beats, angle] = this.phase(cue), spread = cue.spread ?? 1;
+    if (bank === "corners" && figure !== "cage") figure = null;
     for (let k = -3; k <= 3; k++) {
       let a = base + k * 0.14 + 0.2 * Math.sin(t * 1.3 + phase), reach = 45.0;
       if (mode === "cross") a = base + (pymod(k, 2) ? 1 : -1) * (0.15 + 0.3 * Math.abs(Math.sin(t + k)));
@@ -52,9 +77,23 @@ export class Stage {
         a = base + k * 0.12 + 0.18 * Math.sin(t * 0.7 + k * 1.7 + phase) + 0.1 * Math.sin(t * 1.1 - k);
         reach = 42 + 10 * Math.sin(t * 0.9 + k * 2.1);
       }
+      const v = (k / 3) * spread;
+      if (figure === "wall") {
+        const [dx, dz] = bank === "side" ? [-x, 16 * v - z] : [24 * v - x, -z];
+        a = Math.atan2(dz, dx);
+        reach = Math.hypot(dx, dz) * (1 + 0.09 * Math.sin(angle));
+      } else if (figure === "vortex") {
+        const turn = angle * (z > 5 ? -1 : 1) + (k * 2 * Math.PI) / 7;
+        a = base + Math.cos(turn) * ((bank === "side" ? 0.16 : 0.34) + 0.09 * Math.cos(2 * angle)) * spread;
+        reach = 42 + 10 * Math.sin(turn);
+      } else if (figure === "cage") {
+        if (bank === "corners" && k % 3) continue;
+        a = base + v * (0.44 + 0.24 * Math.sin(angle));
+        reach = bank === "corners" ? 66 : 48;
+      } else if (figure === "punch") a = base + v * (0.28 + (this.calm ? 0.18 : 0.54) * Math.exp(-5 * pymod(beats, 2)));
       let c = color;
-      if (colors === "rainbow") c = hsv(pymod((k + 3) / 7 + t * 0.12 + phase * 0.11, 1), 0.9, 1.0);
-      else if (colors && colors.length) c = colors[pymod(k + 3 + phase, colors.length)];
+      if (colors === "rainbow") c = hsv(pymod((k + 3) / 7 + (this.calm ? 0 : t * 0.18) + phase * 0.05, 1), 0.9, 1.0);
+      else if (colors && colors.length) c = colors[pymod(k + 3 + phase + (this.calm ? 0 : Math.trunc(t * 1.5)), colors.length)];
       p.strokeStyle = rgba(c, alpha);
       p.lineWidth = 1;
       p.beginPath();
@@ -90,7 +129,8 @@ export class Stage {
     p.fillStyle = "#6a5248";
     p.font = "13px system-ui, sans-serif";
     p.fillText("DJ", ...pt(-3, -55.5));
-    const preview = app.preview();
+    const pinned = app.pinned(); // "View A" draws the remembered show instead of the current one
+    const preview = pinned ? pinned.events : app.preview();
     if (!preview) {
       p.textAlign = "center";
       p.fillText(tr("Lighting preview"), width / 2, height - 4);
@@ -98,13 +138,25 @@ export class Stage {
       return;
     }
     const t = app.player.positionMs() / 1000;
-    if (!this.playback || this.playback.events !== preview) this.playback = new Playback(preview, app.defaultColor(), app.meta.groups);
+    if (!this.playback || this.source !== preview) {
+      this.source = preview;
+      const cues = this.calm ? preview.filter((e) => !["flash", "strobe", "screen_strobe"].includes(e.type)) : preview;
+      this.playback = new Playback(cues, pinned ? pinned.color : app.defaultColor(), app.meta.groups);
+    }
+    this.bpm = pinned ? pinned.bpm : app.map.tempo.bpm;
+    this.grid = pinned ? pinned.beats : app.view.preview_beats;
+    this.beat = beatAt(this.grid, this.bpm, t);
     const state = this.playback.at(t);
+    const ambient = state.groups.AMBIENT;
+    if (ambient.color && ambient.on) {
+      p.fillStyle = rgba(ambient.color, 0.18 * Math.min(1, ambient.bright));
+      p.fillRect(x0, y0, x1 - x0, y1 - y0);
+    }
     const move = state.move;
     for (const [group, items] of Object.entries(app.meta.fixtures)) {
       if (this.muted.has(group) || group === "AMBIENT") continue;
       for (const item of items) {
-        const [color, b] = level(state, group, item, t, this.calm);
+        const [color, b] = level(state, group, item, t, this.calm, this.bpm);
         const base = b > 0.015 ? color : "#3a2a24";
         p.fillStyle = rgba(base, 0.1 + 0.9 * b);
         const at = pt(item.x, item.z);
@@ -138,6 +190,14 @@ export class Stage {
               const [dx, dz] = paths[move.pattern] ? paths[move.pattern]() : [0, 0];
               tx += dx * r * side;
               tz += dz * r;
+              if (move.stage) {
+                const [, angle] = this.phase(move);
+                if (move.stage === "arch") [tx, tz] = [-side * (8 + 5 * Math.sin(angle)), item.z * 0.6];
+                else if (move.stage === "focus") {
+                  const narrow = 0.39 * (1 - Math.cos(angle));
+                  [tx, tz] = [item.x * narrow, -8 + item.z * narrow];
+                } else [tx, tz] = [21 * Math.sin(angle), item.z * 0.66];
+              }
             }
             p.fillStyle = rgba(base, 0.2 * b);
             const end = pt(tx, tz);
@@ -156,7 +216,9 @@ export class Stage {
     if (!this.muted.has("EFFECTS")) this.effects(p, state, t, pt, oval, scale);
     const screen = state.screen;
     if (screen && !this.muted.has("EFFECTS") && !this.calm) { // the whole picture flashes, as the game screen does
-      p.fillStyle = rgba(screen.color, screen.on ? 0.55 : 0.0);
+      const [r, g, b] = [1, 3, 5].map((i) => parseInt(screen.color.slice(i, i + 2), 16));
+      const light = r > 1.6 * Math.max(b, g) ? "#fff4e8" : screen.color; // never a red flash
+      p.fillStyle = screen.on ? rgba(light, 0.8) : rgba("#000000", 0.7);
       p.fillRect(0, 0, width, height);
     }
   }
@@ -178,7 +240,11 @@ export class Stage {
         oval(pt(Math.cos(a) * r, Math.sin(a) * r), 0.5 * scale);
       }
     }
-    if (state.flame >= 0 && state.flame < 1.6) {
+    if (FLAME_ORDER[state.flame_mode]) {
+      for (const [delay, duration, ids] of FLAME_ORDER[state.flame_mode]) {
+        if (delay <= state.flame && state.flame < delay + duration) for (const id of ids) glow(...FLAME_POINTS[id - 1], 7, "#ffb030", 1);
+      }
+    } else if (state.flame >= 0 && state.flame < 1.6) {
       for (const [x, z] of [[-11, -11], [11, -11], [-11, 11], [11, 11], [-30, -64], [30, -64], [-40, -18], [40, -18], [-40, 18], [40, 18], [-40, 34], [40, 34]]) {
         glow(x, z, 7 * (1 - state.flame / 1.8), "#ffb030", 1);
       }

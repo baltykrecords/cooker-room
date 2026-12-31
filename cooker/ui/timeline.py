@@ -156,6 +156,9 @@ class Timeline(QWidget):
                 if self.span < 80000 or n % 4 == 0:
                     p.setPen(dim)
                     p.drawText(int(self.x(b)) + 2, top + 10, str(n + 1))
+        for t in getattr(self.app, "grid_flags", []):
+            if visible(t,t):
+                p.fillRect(int(self.x(t))-1, top+WAVE-9, 3, 9, QColor("#ffba4a"))
         # analysis layers: bar height is activity, opacity is confidence, outlines are detected segments
         y = top + WAVE
         data = m.get("instruments", {})

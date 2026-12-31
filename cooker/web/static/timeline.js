@@ -160,6 +160,7 @@ export class Timeline {
       }
     }
     if (this.span < 60000) for (const b of m.beats_ms) if (visible(b, b)) vline(this.x(b), top, h, rgba("#f4e6d0", 40 / 255));
+    for (const b of this.app.view.grid_flags) if (visible(b, b)) fill(Math.trunc(this.x(b)) - 1, top + WAVE - 9, 3, 9, "#ffba4a"); // odd gaps between beats
     m.downbeats_ms.forEach((b, n) => {
       if (!visible(b, b)) return;
       vline(this.x(b), top, h, rgba("#f4e6d0", 80 / 255));

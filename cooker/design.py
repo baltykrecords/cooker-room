@@ -3,7 +3,7 @@ Times are integer milliseconds. Output is deterministic for a given map and sett
 import copy
 import json
 
-from . import chorus, follow, moments
+from . import chorus, follow, moments, timing
 
 GROUPS = ["FLOOR_LEDS", "DANCE_FLOOR", "DJ_BOOTH_LEDS", "HEATING_ELEMENTS", "MAIN_CEILING_LEDS", "FAN_LIGHTING", "PIXEL_TUBES", "MOVING_HEADS",
           "SPOTLIGHTS", "LASERS", "BLINDERS", "STROBES", "WALL_LEDS", "TERRACE_LEDS", "DECORATIVE_LEDS", "ENTRANCE_LEDS", "COOLING_ZONE_LEDS", "AMBIENT"]
@@ -16,9 +16,9 @@ PATTERNS = ["sequential", "alternate", "wave", "chase", "center_out", "outside_i
 MOVES = ["none", "sweep", "circle", "eight", "alternate", "random", "crowd"]
 EFFECTS = ["none", "pulse", "breathe", "wave", "chase", "alternate", "sequence", "flash", "strobe"]
 FANS = ["OFF", "SLOW", "NORMAL", "HIGH", "OVERDRIVE"]
-FLAMES = ["SINGLE BURST", "ALTERNATING FLAMES", "LEFT TO RIGHT", "RIGHT TO LEFT", "DOUBLE BURST", "FULL STAGE IGNITION"]
+FLAMES = ["SINGLE BURST", "ALTERNATING FLAMES", "LEFT TO RIGHT", "RIGHT TO LEFT", "DOUBLE BURST", "FULL STAGE IGNITION", "INWARD SWEEP", "STAGE ECHO"]
 LASER_MODES = ["off", "fan", "cross", "sweep", "tunnel", "wave", "circle", "bloom", "liquid"]
-LASER_COLOURS = {"auto": "Rainbow in the final chorus only", "rainbow": "Always rainbow", "palette": "Several palette colours", "single": "One colour"}
+LASER_COLOURS = {"auto": "Solo / duo, rainbow finale", "rainbow": "Always rainbow", "palette": "Several palette colours", "single": "One colour"}
 FIRES = ["jets", "columns", "rings", "finale"]
 # colour slots: dominant, secondary, accent, highlight, deep, white
 PALETTES = {
@@ -47,12 +47,12 @@ MAPPING = {"kick": "DANCE_FLOOR", "bass": "DJ_BOOTH_LEDS", "snare": "SPOTLIGHTS"
            "energy": "MAIN_CEILING_LEDS", "melody": "FAN_LIGHTING", "piano": "SPOTLIGHTS", "pads": "MAIN_CEILING_LEDS",
            "lead": "MOVING_HEADS", "synth": "PIXEL_TUBES", "guitar": "TERRACE_LEDS", "strings": "WALL_LEDS"}
 AUTO = "Auto"  # palette: chosen for each song
-DEFAULTS = {"mode": "professional", "palette": AUTO, "song_palette": "Cooker Room", "chorus_look": "auto", "density": "balanced", "intensity": 1.0, "movement": 1.0, "fade": 1.0,
+DEFAULTS = {"studio_fx": True, "mode": "professional", "palette": AUTO, "song_palette": "Cooker Room", "chorus_look": "auto", "density": "balanced", "intensity": 1.0, "movement": 1.0, "fade": 1.0,
             "variation": 0.6, "variation_seed": 0, "max_major": 2, "blackout": True, "flashes": True, "auto_mirror": True, "laser_colours": "auto", "moments": {}, "quality_pass": True,
-            "follow": True, "rush": True, "calm_colours": "contrast", "high_confidence": 0.6, "low_confidence": 0.4, "layers_off": [], "energy": "auto",
+            "follow": True, "rush": True, "calm_colours": "palette", "high_confidence": 0.6, "low_confidence": 0.4, "layers_off": [], "energy": "auto",
             "fx": {"smoke": True, "co2": True, "flames": True, "sparks": True, "confetti": True, "strobes": True, "screen_strobe": True, "fog": True,
                    "mirror": True, "blinders": True, "lasers": True},
-            "strobe": {"rate": 2.0, "duration": 1.0, "intensity": 0.6, "group": "STROBES"}, "mapping": MAPPING, "group_colors": {}, "custom_palettes": {}, "journey": True, "part_palettes": {}}
+            "strobe": {"rate": 2.0, "duration": 1.0, "intensity": 0.6, "group": "STROBES"}, "mapping": MAPPING, "group_colors": {}, "custom_palettes": {}, "journey": False, "part_palettes": {}}
 
 
 def palette_name(settings):
@@ -165,6 +165,8 @@ class _Show:
         self.beat = 60000 / m["tempo"]["bpm"]
         self.pal = palette(settings)
         self.mapping = {**MAPPING, **settings.get("mapping", {})}
+        if self.mapping["vocals"] in ("DANCE_FLOOR", "FLOOR_LEDS", "ALL"):
+            self.mapping["vocals"] = "SPOTLIGHTS"
         self.overrides = settings.get("group_colors", {})
 
     def level(self, x):
@@ -248,10 +250,31 @@ def fits(events):
 def _halve_triggers(events):
     out = []
     for e in events:
-        if e["type"] == "pattern" and len(e.get("times", [])) > 8 and "fixtures" not in e:
+        if e["type"] == "pattern" and len(e.get("times", [])) > 8 and "fixtures" not in e and not set(e["groups"]) & {"DANCE_FLOOR", "PIXEL_TUBES"}:
             e = {**e, "times": e["times"][::2], "hold": min(8000, int(e["hold"] * 1.7))}
         out.append(e)
     return out
+
+
+def _pack(events):
+    """Combine non-overlapping hits of one layer without changing accent times or colours."""
+    streams, last, packed = {}, {}, []
+    for e in events:
+        if e["type"] != "hits" or e.get("manual") or e.get("locked") or e.get("suggested"):
+            packed.append(e)
+            continue
+        key = (e.get("_echo",False), e["section"], tuple(e["groups"]), e.get("color"), e["dur"], e["intensity"])
+        earlier = streams.get(key)
+        if (earlier and all(last.get(g) is earlier for g in e["groups"])
+                and len(e["times"])+len(earlier["times"]) <= 300
+                and earlier["t"]+earlier["times"][-1]+earlier["dur"] <= e["t"]):
+            earlier["times"].extend(e["t"]-earlier["t"]+x for x in e["times"])
+        else:
+            earlier = streams[key] = {**e, "times": list(e["times"])}
+            packed.append(earlier)
+        for g in e["groups"]:
+            last[g] = earlier
+    return packed
 
 
 def generate(m, settings, only=None):
@@ -261,10 +284,28 @@ def generate(m, settings, only=None):
     tune(m, settings)
     from .quality import limit_jumps  # quality imports this module, so import late
     for stretch in (1, 2):
-        events = _compose(m, settings, only, stretch)
+        events = _pack(_compose(m, settings, only, stretch))
+        if not fits(events) and stretch == 1:
+            # First sacrifice extra echoes, before changing the length of every phrase.
+            by_phrase = {}
+            for e in events:
+                if "_echo" in e:
+                    by_phrase.setdefault(e["_echo"], []).append(e)
+            n, size, hits = _measure(events)
+            skip = set()
+            for group in list(by_phrase.values())[::2] + list(by_phrase.values())[1::2]:
+                if n <= BUDGET_EVENTS and size <= BUDGET_CHARS and hits <= BUDGET_TRIGGERS:
+                    break
+                count, chars, triggers = _measure(group)
+                n, size, hits = n-count, size-chars, hits-triggers
+                skip.update(map(id, group))
+            events = [e for e in events if id(e) not in skip]
+        for e in events:
+            e.pop("_echo",None)
         if fits(events):
             return limit_jumps(events, m, settings)
-    events = _halve_triggers(events)
+    if _measure(events)[2] > BUDGET_TRIGGERS:
+        events = _halve_triggers(events)
     for drop in TRIMS:
         if fits(events):
             break
@@ -273,7 +314,10 @@ def generate(m, settings, only=None):
     for kinds in (("pattern",), ("flash", "smoke", "movement"), ("fade",), ("hits", "pattern", "fade", "lasers", "fan_speed", "pulse")):
         while not fits(events):
             candidates = [i for i, e in enumerate(events) if e["type"] in kinds and e.get("groups") != ["ALL"]]
-            unwanted = set(candidates[1::3])
+            # Keep the first hit of a section and favour thinned backgrounds over downbeats.
+            background = [i for i in candidates if not set(events[i].get("groups", [])) &
+                          {"DANCE_FLOOR", "HEATING_ELEMENTS", "MAIN_CEILING_LEDS", "PIXEL_TUBES"}]
+            unwanted = set((background if len(background)>2 else candidates)[1::3])
             if not unwanted:
                 break
             events = [e for i, e in enumerate(events) if i not in unwanted]
@@ -320,6 +364,7 @@ def _compose(m, settings, only, stretch):
         if only is not None and s["id"] not in only:
             continue
         a, b, sid = s["start"], s["end"], s["id"]
+        beat = show.beat = timing.period(m, a)
         pal = show.pal = section_palette(s, o)  # this part's own colours
         length = b - a
         if length < 200:
@@ -335,6 +380,7 @@ def _compose(m, settings, only, stretch):
         hot = style == "peak" and sure and (kind in ("drop", "chorus") or (kind in ("main", "verse") and s["energy"] >= 0.78))
         big = (kind in ("drop", "chorus") and sure) or hot
         calm = kind in ("intro", "breakdown", "interlude", "outro")
+        percussive = kind == "breakdown" and sure and s.get("energy", 0) >= .78 and len(drum_times(a,b,"snare","clap","closed_hat","open_hat")) >= 5
         wash, coil, ceil, fan, booth, move, spot, tube, strip, laser = LOOK[kind]
         if hot:  # a dark base, so every hit has somewhere to jump from
             wash, coil, ceil, fan, booth, move, spot, tube, strip, laser = (.1, .26, .16, .3, .24, .9, .4, .25, .16, .95)
@@ -390,20 +436,31 @@ def _compose(m, settings, only, stretch):
         sung = follow._within(e.get("vocal", []), a, b) if nuance else []
         played = follow._within(e.get("melody", []), a, b) if nuance else []
 
+        # Keep the same rhythm source and tube assignment across a whole section.
+        section_kicks = drum_times(a, b, "kick")
+        use_kick = len(section_kicks) >= 2 or "kick" in off
+        tube_notes = nuance == "blend" and len(played) >= length / beat / 4
         if nuance == "lead":
             follow.lead(show, o, s, (dom, sec, acc), drums)
         elif kind in ("build", "pre-chorus") and sure:
             _build(show, sid, s, a, b, (dom, sec, acc), den, grid, seed, style == "peak")
         elif choreo:
             strength = 0.8 if style == "relaxed" else 1.0
+            previous = None
             for p, (pa, pb) in enumerate(phrases):
-                # the answering look takes every third phrase of four, and every other one in the last chorus
-                answering = p % 2 == 1 if final else p % 4 == 2
+                beat = show.beat = timing.period(m, pa)
+                phrase_bars = [bar for bar in bars if pa - 30 <= bar["start"] < pb - 30]
                 part = chorus.Phrase(show, sid, pa, pb, _grid(beats, pa, pb, 1, beat), downbeats, drum_times(pa, pb, "kick"),
                                      drum_times(pa, pb, "snare", "clap"), (dom, sec, acc), strength, den["layers"])
-                chorus.phrase(show, sid, answer_look if answering else main_look, p, part, trusted)
+                part.use_kick = use_kick and part.layers > 1
+                key = chorus.response(main_look, answer_look, part, phrase_bars, previous, p, final)
+                if p and not s.get("colors") and key != previous and p % 2:
+                    part.A, part.B = part.B, part.A
+                chorus.phrase(show, sid, key, p, part, trusted)
+                previous = key
         else:
             for p, (pa, pb) in enumerate(phrases):
+                beat = show.beat = timing.period(m, pa)
                 turn = seed + p * (1 if o["variation"] > 0.15 else 0)
                 part = [x for x in bars if pa - 30 <= x["start"] < pb - 100] or bars[:1]
                 energy = sum(0.5 * x["loud"] + 0.3 * x["bass"] + 0.2 * x["kick"] for x in part) / max(1, len(part))
@@ -414,7 +471,8 @@ def _compose(m, settings, only, stretch):
                 second = [dom, sec, acc][turn % 3]
 
                 if hot:
-                    _peak_phrase(show, sid, pa, pb, p, turn, (dom, sec, acc), den, kicks, snares, pulse_grid, beats, trusted)
+                    _peak_phrase(show, sid, pa, pb, p, turn, (dom, sec, acc), den,
+                                 kicks if use_kick else pulse_grid, snares, pulse_grid, beats, trusted)
                     continue
 
                 # colour and atmosphere travel from phrase to phrase inside the palette
@@ -433,18 +491,17 @@ def _compose(m, settings, only, stretch):
 
                 # ----- layer 2: rhythm -----
                 if rhythmic:
-                    floor_triggers = _every(kicks, den["rhythm"]) if len(kicks) >= 3 * (pb - pa) / (beat * 8) else _every(pulse_grid, den["rhythm"] * (2 if calm else 1))
-                    names = ["center_out", "alternate", "rotate", "outside_in", "chase", "sequential"] if big else ["sequential", "alternate", "rotate", "center_out", "random"]
-                    show.pattern(sid, pa, pb, mapping["kick"], _turn(names, turn + number), floor_triggers, beat * (0.9 if big else 1.3), 0.95 if big else 0.7, second if p % 2 else dom)
-                    mine = follow._within(sung + played, pa, pb) if nuance == "blend" else []
-                    heard_notes = len(mine) >= (pb - pa) / beat / 4
+                    floor_triggers = _every(kicks, den["rhythm"]) if use_kick else _every(pulse_grid, den["rhythm"] * (2 if calm else 1))
+                    names = ["center_out", "alternate", "rotate", "outside_in", "chase", "sequential"] if big else ["center_out", "alternate", "outside_in", "rotate", "sequential"]
+                    show.pattern(sid, pa, pb, mapping["kick"], _turn(names, turn + number), floor_triggers, beat * (0.76 if big else 0.68), 0.95 if big else 0.82, second if p % 2 else dom)
+                    heard_notes = tube_notes
                     ticks = _grid(beats, pa, pb, den["tubes"], beat) if den["tubes"] >= 1 else _every(pulse_grid, 2)
                     if calm:
                         ticks = _every(pulse_grid, 2)
                     if not heard_notes:
                         show.pattern(sid, pa, pb, mapping["hats"], _turn(["chase", "alternate", "center_out", "wave", "outside_in"], turn), ticks,
                                      beat * (0.7 if den["tubes"] < 2 else 0.45), 0.85 if big else 0.6, [sec, acc][turn % 2])
-                    booth_hits = _every(kicks or pulse_grid, den["booth"])
+                    booth_hits = _every(kicks if use_kick else pulse_grid, den["booth"])
                     show.hits(sid, booth_hits, [mapping["bass"], "FLOOR_LEDS"], 1 if big else 0.85, min(500, max(90, beat * 0.55)))
                     if den["layers"] >= 2 and (big or kind == "main"):
                         show.pattern(sid, pa, pb, mapping["energy"], _turn(["center_out", "outside_in", "sequential", "rotate"], turn),
@@ -510,15 +567,20 @@ def _compose(m, settings, only, stretch):
                     elif trusted and fx["flames"] and p % 4 == 0:
                         show.majors.append((pa, 8, 2500, "flame_burst", {"value": _turn(["DOUBLE BURST", "ALTERNATING FLAMES", "SINGLE BURST"], turn)}, sid))
 
+        beat = show.beat = timing.period(m, a)
+        if percussive:
+            accents = drum_times(a, b, "snare", "clap", "closed_hat", "open_hat")
+            show.pattern(sid, a, b, mapping["hats"], "chase", accents[::2], beat*.6, .96, sec)
         if nuance == "blend":
-            follow.keyboard(show, sid, "PIXEL_TUBES", played or sung, keys, 1.0)
-            follow.voice(show, sid, sung, keys, floor=False)
+            if tube_notes:
+                follow.keyboard(show, sid, "PIXEL_TUBES", played, keys, 1.0)
+            follow.voice(show, sid, sung, keys)
             follow.bloom(show, sid, ["WALL_LEDS", "TERRACE_LEDS"], sung, keys, 0.9)
             follow.held_notes(show, sid, sung, keys)
             follow.stops(show, sid, a, b, [(["HEATING_ELEMENTS"], coil), (WASH, wash), (["MOVING_HEADS"], move), (["FAN_LIGHTING"], fan),
                                            (["DJ_BOOTH_LEDS"], booth), (["FLOOR_LEDS"], strip), (["MAIN_CEILING_LEDS"], ceil), (["PIXEL_TUBES"], tube)])
         elif nuance == "accent":
-            follow.voice(show, sid, sung, keys, floor=False)
+            follow.voice(show, sid, sung, keys)
             if kind not in ("build", "pre-chorus"):
                 follow.stops(show, sid, a, b, [(["HEATING_ELEMENTS"], coil), (WASH, wash), (["MOVING_HEADS"], move), (["FAN_LIGHTING"], fan),
                                                (["DJ_BOOTH_LEDS"], booth), (["FLOOR_LEDS"], strip), (["MAIN_CEILING_LEDS"], ceil), (["PIXEL_TUBES"], tube)])
@@ -586,8 +648,12 @@ def _compose(m, settings, only, stretch):
         running.append(t + ms)
         show.add(t, kind, sid, **copy.deepcopy(extra))
     events = sorted(moments.apply(show.events, m, o, only), key=lambda e: e["t"])
-    _style_lasers(events, m, o)
+    events = _stage_cues(events, m)
+    _style_lasers(events, m, o, stretch)
+    _harmonize(events, m, o)
     _full_floor(events, m, o)
+    from . import stagefx
+    stagefx.arrange(events, m, o, stretch, palette(o)[0])
     _limit_flashes(events)
     if o["mode"] == "manual":
         for e in events:
@@ -598,46 +664,124 @@ def _compose(m, settings, only, stretch):
 CHORUS_LASERS = ["fan", "bloom", "cross", "circle", "tunnel", "wave"]
 
 
-def _style_lasers(events, m, o):
-    """Fluid shapes in the quiet parts, many shapes in the big ones, and several colours at once."""
+def _stage_cues(events, m):
+    """Resolve simultaneous state changes before colouring and export, never in manual imports."""
+    by_time = {}
+    kept = []
+    for e in events:
+        if e["type"] in ("lasers", "movement", "smoke", "fan_speed", "fog", "mirrorball"):
+            by_time[e["t"], e["type"]] = e
+        else:
+            kept.append(e)
+    kept.extend(by_time.values())
+    screens = [e for e in kept if e["type"] == "screen_strobe"]
+    flames = {e["t"] for e in kept if e["type"] in ("fire", "flame_burst")}
+    ends = {s["id"]:s["end"] for s in m["sections"]}
+    for e in kept:
+        t = e["t"]
+        kind = e["type"]
+        if kind not in ("co2", "confetti", "sparks"):
+            continue
+        screen = next((s for s in screens if s["t"] <= t < s["t"]+s["dur"]), None)
+        step = timing.period(m, t)
+        if screen:
+            target = screen["t"] + screen["dur"] + round(step * {"co2":.5,"confetti":0,"sparks":1}[kind])
+        elif t in flames and kind == "co2":
+            target = t + round(step*.5)
+        else:
+            continue
+        if target+150 < ends.get(e["section"],t) and not any(
+                other is not e and other["type"] == kind and abs(other["t"]-target)<3000 for other in kept):
+            e["t"] = target
+    return sorted(kept, key=lambda e:e["t"])
+
+
+def _style_lasers(events, m, o, stretch=1):
+    """Use the 3.6 peak rotation, timed to local bars rather than duplicate cues."""
     by_id = {s["id"]: s for s in m["sections"]}
-    turn = o.get("variation_seed", 0)
     mode = o.get("laser_colours", "auto")
     found = moments.blocks(m, o)
     final = found[-1] if found else None
-    for e in events:
-        if e["type"] != "lasers":
-            continue
-        section = by_id.get(e["section"])
-        kind = section["type"] if section else "main"
-        pal = section_palette(section, o) if section else palette(o)
+    rotation = o.get("variation_seed", 0)
+    cues = [e for e in events if e["type"] == "lasers"]
+    previous = None
+    for i, e in enumerate(cues):
+        s = by_id[e["section"]]
+        kind = s["type"]
         big = kind in ("chorus", "drop")
-        if not o["fx"]["lasers"]:
+        if not o["fx"]["lasers"] or (e["value"] == "off" and not big):
             e["value"] = "off"
-        if e["value"] == "off" and not (big and o["fx"]["lasers"]):
+            previous = None
             continue
-        turn += 1
-        if big:
-            e["value"] = CHORUS_LASERS[turn % len(CHORUS_LASERS)]
-        elif kind in ("breakdown", "bridge", "interlude", "intro", "outro"):
-            e["value"] = ["liquid", "circle"][turn % 2]
-        elif kind not in ("build", "pre-drop", "pre-chorus"):
-            e["value"] = ["wave", "sweep", "liquid"][turn % 3]
-        peak = final is not None and final["start"] - 60 <= e["t"] < final["end"]
-        if mode == "rainbow" or (mode == "auto" and big and peak):
-            e["colors"] = "rainbow"
-        elif mode in ("auto", "palette"):
-            e["colors"] = list(dict.fromkeys([pal[0], pal[1], pal[2], pal[3]]))
-            if len(e["colors"]) < 2:
-                del e["colors"]
+        end = min(s["end"], cues[i+1]["t"] if i+1<len(cues) else s["end"])
+        beat = timing.period(m, e["t"])
+        build = kind in ("build", "pre-drop", "pre-chorus")
+        calm = kind in ("breakdown", "bridge", "interlude", "intro", "outro")
+        interval = (4 if build else 8 if big else 16) * stretch
+        seq = [e]
+        if o["density"] != "minimal":
+            for bar in m["bars"]:
+                t = bar["start"]
+                if t >= end-2*beat:
+                    break
+                if t-seq[-1]["t"] >= (interval-.55)*beat:
+                    seq.append(dict(e,t=t))
+        events.extend(seq[1:])
+        pal = section_palette(s,o)
+        colors = s.get("colors") or pal
+        shapes = (CHORUS_LASERS if big else ("sweep","fan","cross","tunnel") if build
+                  else ("liquid","circle","wave") if calm else ("sweep","wave","cross","circle"))
+        for cue in seq:
+            rotation += 1
+            shape = shapes[rotation % len(shapes)]
+            if shape == previous:
+                shape = shapes[(rotation+1) % len(shapes)]
+            cue["value"] = previous = shape
+            cue.pop("colors",None)
+            peak = big and final and final["start"]-60 <= cue["t"] < final["end"]
+            finale = peak and (abs(cue["t"]-final["start"])<65 or
+                               cue["t"] >= final["end"]-8*beat)
+            if mode == "rainbow" or (mode == "auto" and finale):
+                cue["colors"] = "rainbow"
+            elif mode == "palette" or (mode == "auto" and (big or build) and rotation%3):
+                pair = list(dict.fromkeys(colors[:4] if mode=="palette" else [colors[0],colors[2]]))
+                if len(pair)>1:
+                    cue["colors"] = pair
+    events.sort(key=lambda e:e["t"])
+
+
+def _harmonize(events, m, o):
+    """Confine large surfaces to a common pair. Save highlights for small sources and impacts."""
+    sections = {s["id"]:s for s in m["sections"]}
+    broad = {"WALL_LEDS","TERRACE_LEDS","FLOOR_LEDS","MAIN_CEILING_LEDS",
+             "DANCE_FLOOR","HEATING_ELEMENTS","DECORATIVE_LEDS","AMBIENT"}
+    for e in events:
+        s = sections.get(e["section"])
+        if not s or not e.get("color") or s.get("colors") or e["type"]=="flash":
+            continue
+        groups = set(e.get("groups",()))
+        if groups.intersection(o.get("group_colors",{})):
+            continue
+        pal = section_palette(s,o)
+        c = e["color"]
+        if c not in pal:
+            continue
+        big = s["type"] in ("drop","chorus")
+        if groups & broad:
+            if big and c==pal[5] and e["type"] in ("pattern","hits","pulse"):
+                continue
+            e["color"] = pal[0] if c in (pal[0],pal[3],pal[4]) else pal[2 if big else 1]
+        elif c in (pal[3],pal[4]):
+            e["color"] = pal[2 if c==pal[3] else 0]
 
 
 def _full_floor(events, m, o):
-    """Outside the quiet parts the floor tiles hit at full power; half power looked broken."""
-    loud = {s["id"] for s in m["sections"] if s["type"] not in ("intro", "breakdown", "interlude", "outro", "bridge")}
+    """Reserve full tile output for the peaks, leaving the space between kicks visible."""
+    loud = {s["id"] for s in m["sections"] if s["type"] in ("drop","chorus")}
     for e in events:
-        if e["type"] in ("pattern", "hits") and e["section"] in loud and e["groups"] == ["DANCE_FLOOR"]:
-            e["intensity"] = round(min(1.0, o["intensity"]), 3)
+        if e["type"] in ("pattern","hits") and e["groups"] == ["DANCE_FLOOR"]:
+            if e["section"] in loud:
+                e["intensity"] = round(min(1.0, o["intensity"]), 3)
 
 
 def downbeats_in(downbeats, a, b):
@@ -712,7 +856,7 @@ def _peak_phrase(show, sid, pa, pb, p, turn, colors, den, kicks, snares, pulse_g
     dom, sec, acc = colors
     o, fx, beat, pal, mapping = show.o, show.o["fx"], show.beat, show.pal, show.mapping
     bar = beat * 4
-    hits = kicks if len(kicks) >= (pb - pa) / beat * 0.6 else pulse_grid
+    hits = kicks
     spaced, last = [], -10 ** 9
     for t in hits:  # a swing of the whole room at most three times a second
         if t - last >= 340:

@@ -15,16 +15,24 @@ class Player:
         self.stream = None
         self.silent = False
         self._clock = 0.0
+        self.studio_origin = None
 
     def load(self, stereo, sr):
         self.stop()
         self.data, self.sr = stereo, sr
 
-    def _callback(self, out, frames, *_):
+    def _callback(self, out, frames, timing=None, *_):
         if not self.playing or self.data is None:
             out[:] = 0
             return
-        index = self.pos + np.arange(frames) * self.speed
+        origin = self.studio_origin
+        pos = self.pos
+        if origin is not None:
+            delay = timing.outputBufferDacTime - timing.currentTime if timing else 0
+            expected = (time.monotonic() - origin + max(0, min(.5, delay))) * self.sr
+            if abs(expected-pos) > .015*self.sr:
+                pos = expected
+        index = pos + np.arange(frames) * self.speed
         if self.loop:
             a, b = (v * self.sr / 1000 for v in self.loop)
             if b > a:
@@ -32,10 +40,29 @@ class Player:
         end = len(self.data) - 1
         i = np.clip(index.astype(np.int64), 0, end)
         out[:] = self.data[i]
-        out[index >= end] = 0
+        out[(index >= end) | (index < 0)] = 0
         self.pos = float(index[-1] + self.speed)
         if self.pos >= end:
             self.playing, self.pos = False, 0.0
+
+    def prepare_studio(self):
+        """Prime the default Windows shared output before the first Play message."""
+        self.close()
+        self.silent = False
+        try:
+            import sounddevice as sd
+            api = next(a for a in sd.query_hostapis() if a["name"] == "Windows WASAPI")
+            device = api["default_output_device"]
+            if device < 0:
+                return
+            self.stream = sd.OutputStream(
+                device=device, samplerate=self.sr, channels=2, dtype="float32",
+                callback=self._callback, latency="low",
+                extra_settings=sd.WasapiSettings(auto_convert=True))
+            self.stream.start()
+        except Exception:
+            # Normal playback will open the standard output if WASAPI is unavailable.
+            self.close()
 
     def play(self):
         if self.data is None or self.playing:
@@ -68,6 +95,8 @@ class Player:
             self._clock = time.monotonic()
 
     def position_ms(self):
+        if self.studio_origin is not None and self.playing:
+            return max(0, round((time.monotonic()-self.studio_origin)*1000))
         if self.silent and self.playing and self.data is not None:
             now = time.monotonic()
             self.pos += (now - self._clock) * self.sr * self.speed

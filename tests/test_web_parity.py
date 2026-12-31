@@ -247,6 +247,11 @@ class Parity(unittest.TestCase):
             box.setChecked(not box.isChecked())
             self.op("set_setting", key=key, value=box.isChecked())
             self.same(text)
+        for _ in range(2):  # off and on again
+            box = d.check(w.design_area.widget(), "Studio 3.9 FX · lasers, heads and accents")
+            box.setChecked(not box.isChecked())
+            self.op("set_setting", key="studio_fx", value=box.isChecked())
+            self.same("Studio 3.9 FX")
         box = d.check(w.design_area.widget(), "Colourful quiet parts (blues and violets)")
         box.setChecked(not box.isChecked())
         self.op("set_setting", key="calm_colours", value="contrast" if box.isChecked() else "palette")
@@ -368,6 +373,37 @@ class Parity(unittest.TestCase):
             self.select(pattern)
             d.choose(label, value)
             inspect(field, "rainbow" if value == "Rainbow" else value)
+        # the Studio 3.9 figures, and that they disappear with the event they belong to
+        for kind, figure in (("lasers", "vortex"), ("movement", "arch"), ("pattern", "ring"), ("lasers", "wall")):
+            self.select(pattern)
+            d.choose("Type", kind)
+            inspect("type", kind)
+            if kind == "pattern":
+                e = next(e for e in w.events if e["id"] == pattern)
+                if e["groups"] != ["DANCE_FLOOR"]:
+                    continue
+            self.select(pattern)
+            d.choose("Studio figure", figure)
+            inspect("stage", figure)
+            self.select(pattern)
+            d.choose("Direction", "-1")
+            inspect("direction", -1)
+            if kind != "pattern":
+                self.select(pattern)
+                d.spin("Cycle (beats)", 12)
+                inspect("cycle", 12)
+            if kind == "lasers":
+                self.select(pattern)
+                d.spin("Spread", 1.2)
+                inspect("spread", 1.2)
+                for bank, value in (("Side", "base"), ("Corners", "cage"), ("Side", "auto")):
+                    self.select(pattern)
+                    d.choose(bank, value)
+                    inspect("bank", [bank.lower(), value])
+        self.select(pattern)
+        d.choose("Setting", "off")
+        inspect("setting", "off")
+        self.assertNotIn("stage", next(e for e in w.events if e["id"] == pattern))
         for kind, label, value in (("smoke", "Smoke (0-4)", 3), ("fog", "Floor fog (0-1)", 0.6), ("mirrorball", "Mirror ball (0 retracts)", 0.4), ("strobe", "Flashes per second", 2.5)):
             self.select(pattern)
             d.choose("Type", kind)

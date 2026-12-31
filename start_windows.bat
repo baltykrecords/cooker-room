@@ -2,28 +2,29 @@
 REM Runs from source. The first run installs everything.
 setlocal
 cd /d "%~dp0"
-if exist .venv\installed.ok goto :run
+if exist .venv\Scripts\python.exe if exist .venv\installed.ok goto :run
+if exist .venv\Scripts\python.exe goto :deps
+if exist .venv goto :fail
 
 call :findpython
 if not defined PY goto :nopython
 echo Setting up with %PY% ...
-if exist .venv rmdir /s /q .venv
+
 %PY% -m venv .venv || goto :fail
-call .venv\Scripts\activate.bat
-python -m pip install --upgrade pip
-python -m pip install -r requirements.txt || goto :fail
-python setup_models.py || goto :fail
+:deps
+.venv\Scripts\python.exe -m pip install --upgrade pip
+.venv\Scripts\python.exe -m pip install -r requirements.txt || goto :fail
+.venv\Scripts\python.exe setup_models.py || goto :fail
 echo ok> .venv\installed.ok
 
 :run
-call .venv\Scripts\activate.bat
-python run.py
-if errorlevel 1 pause
+.venv\Scripts\python.exe run.py %*
+if errorlevel 1 goto :fail
 exit /b 0
 
 :fail
 echo.
-echo Setup failed. The message above says why. Send it to Claude if it is unclear.
+echo Startup failed. Check the message above. Existing files were kept.
 pause
 exit /b 1
 

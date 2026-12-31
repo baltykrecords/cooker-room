@@ -55,6 +55,7 @@ class Translations(unittest.TestCase):
         m = meta(Config({"COOKER_PASSWORD": "0123456789"}))
         known = set(m["groups"] + m["patterns"] + m["moves"] + m["effects"] + m["fans"] + m["flames"] + m["laser_modes"] + m["fires"] + m["section_types"]
                     + m["templates"] + m["snaps"] + m["steps"] + m["light_lanes"] + m["effect_types"]) | {x for slot in m["palette_slots"] for x in slot}
+        known |= {f for figures in m["figures"].values() for f in figures} | {"base", "auto", "front".title(), "Corners"}
         for key in ("labels", "laser_colours", "energy", "parts", "looks", "fx_names", "lane_names"):
             known |= set(m[key].values())
         texts = sorted(known | set(moments.TITLES.values()) | refusals() | written_in_the_page())

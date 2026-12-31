@@ -4,16 +4,17 @@ It measures the preset by running the same playback model the game uses. The num
 empty, static or repetitive; they cannot say whether a show is good. Only watching it can.
 """
 import copy
+from collections import Counter
 
-from . import follow, preset as preset_mod
+from . import follow, rig, timing, preset as preset_mod
 from .design import GROUPS, palette, section_colors, section_palette, tune
 
 ROOM = [g for g in GROUPS if g not in ("STROBES", "BLINDERS", "COOLING_ZONE_LEDS", "AMBIENT")]
-SAMPLE = 0.25
+SAMPLE = 0.125
 
 
 def sample(data):
-    """Four times a second: brightness of every group, and what the composition consists of."""
+    """Eight times a second: brightness of every group, and what the composition consists of."""
     playback = preset_mod.Playback(data["events"], data["settings"]["defaultColor"])
     out = []
     t = 0.0
@@ -25,9 +26,14 @@ def sample(data):
             b = x["bright"] if x["on"] else 0.0
             for p in state["patterns"]:
                 if g in p[4]:
-                    share = 0.35 if p[0]["pattern"] != "pulse" else 1.0  # a pattern lights part of a group at a time
-                    b = b + max(0, p[0].get("intensity", 1) - b) * p[2] * share
-            bright[g] = min(1.0, b)
+                    if g in rig.POINTS:
+                        units = rig.group(g)
+                        share = sum(preset_mod.weight(p, u) for u in units) / max(1, len(units))
+                    else:
+                        share = 1.0 if p[0]["pattern"] == "pulse" else .35
+                    env = min(1, p[2]*2.5) if g=="DANCE_FLOOR" else p[2]
+                    b += max(0, p[0].get("intensity", 1) - b) * env * share
+            bright[g] = min(1.0, max(.55, b) if g=="FAN_LIGHTING" else b)
         patterns = frozenset((g, p[0]["pattern"]) for p in state["patterns"] for g in p[4])
         colors = tuple(state["groups"][g]["color"] for g in ("HEATING_ELEMENTS", "MAIN_CEILING_LEDS", "MOVING_HEADS", "PIXEL_TUBES"))
         composition = (state["move"]["pattern"], round(state["move"].get("speed", 1), 1), colors, state["laser"], patterns)
@@ -124,15 +130,20 @@ def evaluate(data, music_map, settings=None):
     for s in music_map["sections"]:
         if s["type"] in ("drop", "chorus") and s["start"] > 8000:
             i = int(s["start"] / 1000 / SAMPLE)
-            before, after = density[max(0, i - 24):i], density[i:i + 24]
+            span = max(2, round(timing.period(music_map, s["start"])*4 / (1000*SAMPLE)))
+            before, after = density[max(0, i-span):i], density[i:i+span]
             if before and after:
-                impacts.append((s["start"] / 1000, (sum(after) / len(after)) / max(0.02, sum(before) / len(before))))
-    bar = 60 / data["track"]["bpm"] * 4
+                # A short, precisely timed impact matters even when the following beats leave space.
+                attack = max(after[:max(2, span//4)])
+                impact = .65 * sum(after)/len(after) + .35 * attack
+                impacts.append((s["start"] / 1000, impact / max(.02, sum(before)/len(before))))
+    bar = 60 / data["track"]["bpm"] * music_map["tempo"].get("beats_per_bar", 4)
     signatures = []
     t = 0.0
     while t + bar * 4 <= data["track"]["duration"]:
         signatures.append(frozenset(running_patterns(data, t + bar)) | {("move", keys[min(len(keys) - 1, int((t + bar) / SAMPLE))][0])})
         t += bar * 4
+        bar = timing.period(music_map, t*1000) * music_map["tempo"].get("beats_per_bar",4) / 1000
     repeated = sum(a == b for a, b in zip(signatures, signatures[1:]))
     colors = {e["color"].upper() for e in data["events"] if "color" in e}
     allowed = colors
@@ -145,6 +156,7 @@ def evaluate(data, music_map, settings=None):
     used = {g for g in ROOM + ["BLINDERS"] if any(s["bright"][g] > 0.4 for s in samples)}
     minutes = data["track"]["duration"] / 60
     result = {
+        "laser_conflicts": sum(n-1 for n in Counter(e["time"] for e in data["events"] if e["type"]=="lasers").values()),
         "groups_active_average": round(sum(map(len, active)) / len(active), 1),
         "brightness_average": round(sum(density) / len(density), 3),
         "brightness_variation": round((sum((d - sum(density) / len(density)) ** 2 for d in density) / len(density)) ** 0.5, 3),
@@ -186,6 +198,7 @@ def improve(events, music_map, settings):
     for kind, t, amount, text in issues:
         ms = t * 1000
         section = section_at(ms)
+        beat = timing.period(music_map, ms)
         pal = section_palette(section, settings)
         if section["type"] in ("outro", "pre-drop") or ms > music_map["track"]["duration_ms"] - 3000:
             continue
@@ -203,8 +216,15 @@ def improve(events, music_map, settings):
             add(ms, "pattern", groups=["PIXEL_TUBES", "DANCE_FLOOR"], pattern="wave", dur=int(min(30000, amount * 1000)), step=int(min(8000, beat * 2)),
                 hold=int(min(8000, beat * 2)), intensity=0.45, color=pal[2])
             done.append(text + " - raised the atmosphere and added a slow wave")
-        elif kind == "flat_drop" and settings["blackout"]:
-            add(max(0, ms - beat * 2), "fade", groups=["ALL"], intensity=0.08, dur=int(beat))
-            done.append(text + " - darkened the two beats before it")
+        elif kind == "flat_drop" and section["type"] in ("chorus","drop") and amount < 1.08:
+            if any(e["type"]=="screen_strobe" and e["t"]<=ms<e["t"]+e["dur"] for e in events):
+                continue
+            # A travelling accent leaves the main rig and the preceding music intact.
+            length = min(section["end"]-ms, beat*2)
+            if length >= 300 and not any(e["type"]=="pattern" and e["t"]==ms and e.get("pattern")=="outside_in" for e in events):
+                add(ms,"pattern",groups=["PIXEL_TUBES","WALL_LEDS"],pattern="outside_in",
+                    color=pal[2], intensity=min(1.,settings["intensity"]), dur=int(length),
+                    step=max(70,int(length/6)), hold=max(120,int(length/4)))
+                done.append(text + " - added a travelling accent")
     events.sort(key=lambda e: e["t"])
     return events, done

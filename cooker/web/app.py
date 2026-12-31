@@ -32,9 +32,9 @@ from fastapi.middleware.gzip import GZipMiddleware
 from fastapi.responses import FileResponse, JSONResponse, Response
 from fastapi.staticfiles import StaticFiles
 
-from .. import __version__, chorus, design, ml, models, pipeline, structure
+from .. import __version__, chorus, design, ml, models, pipeline, stagefx, structure
 from .. import editing
-from .session import Editor, Refused
+from .session import Editor, Refused, beat_grid_fits
 
 log = logging.getLogger("cooker.web")
 STATIC = Path(__file__).parent / "static"
@@ -486,6 +486,7 @@ def meta(config):
         "laser_colours": design.LASER_COLOURS, "energy": design.ENERGY, "density": list(design.DENSITY), "parts": design.PARTS,
         "song_palette_value": design.SONG, "auto_palette_value": design.AUTO, "builtin_palettes": list(design.PALETTES),
         "looks": {key: look["name"] for key, look in chorus.LOOKS.items()}, "section_types": structure.TYPES,
+        "figures": {"lasers": stagefx.LASERS, "heads": stagefx.HEADS, "groups": stagefx.GROUPS},
         "templates": list(editing.TEMPLATES), "fx_names": editing.FX_NAMES, "flash_warning": editing.FLASH_WARNING,
         "lane_order": editing.LANE_ORDER, "lane_names": editing.LANE_NAMES, "lane_colors": editing.LANE_COLORS, "light_lanes": editing.LIGHT_LANES,
         "section_colors": editing.SECTION_COLORS, "effect_types": sorted(editing.EFFECT_TYPES), "snaps": editing.SNAPS,
@@ -733,6 +734,8 @@ def create_app(config=None):
             assert isinstance(saved_project["events"], list) and len(saved_project["events"]) <= 5000
             assert all(isinstance(e["id"], int) and isinstance(e["t"], int) and isinstance(e["type"], str) for e in saved_project["events"])
             assert isinstance(saved_project["map"]["sections"], list) and isinstance(saved_project["settings"], dict)
+            beats = saved_project["settings"].get("import_beats")
+            assert not beats or beat_grid_fits(beats, 900)
         except Exception:
             raise HTTPException(400, "This is not a Cooker project file.") from None
         session.project = saved_project

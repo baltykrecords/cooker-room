@@ -5,6 +5,7 @@ import { alert, button, check, confirm, dialog, select } from "./widgets.js";
 import { PANELS, TABS, paletteEditor } from "./panels.js";
 import { Overlay, Tutorial, lineWords } from "./overlay.js";
 import { Player } from "./player.js";
+import { beatPeriod } from "./playback.js";
 import { Stage } from "./stage.js";
 import { Timeline } from "./timeline.js";
 
@@ -35,6 +36,8 @@ class App {
     this.addKind = "pattern";
     this.evaluation = null;
     this.suggestion = null;
+    this.reference = null; // the show remembered with "Pin A"
+    this.comparing = false;
     this.audioFile = null; // the browser's own copy of the track, for playback and for sending it again
     this.job = null;
     this.chain = Promise.resolve();
@@ -111,6 +114,7 @@ class App {
   // the language was changed: the page is already translated, this redraws what is painted or put together here
   translated() {
     this.baltyk.href = baltykUrl();
+    this.showNow();
     this.title();
     this.renderPanel();
     this.overlay.tick();
@@ -167,6 +171,13 @@ class App {
       (this.baltyk = el("a", { class: "baltyk", href: baltykUrl(), target: "_blank", rel: "noopener noreferrer", title: "Bałtyk Records (opens in a new tab, your work stays here)" },
         el("img", { src: "static/baltyk.webp", alt: "Bałtyk Records" })))));
 
+    // what is playing now, and the comparison with a remembered version of the show
+    this.live = el("span", { class: "now" });
+    this.pinButton = needs(button("Pin A", () => this.pin(), { title: "Remember this version of the show until another track is opened. Editing and export always use the current show." }));
+    this.compareButton = button("View A", () => this.compare(!this.comparing), { title: "Switch the preview between the remembered show and the current one, at the same moment" });
+    this.expandButton = button("Expand", () => this.expand(), { title: "Make the stage as large as the window, or go back to editing (F11)" });
+    $("live").append(this.live, this.pinButton, this.compareButton, this.expandButton);
+
     // transport
     const jump = el("input", { type: "text", placeholder: "Jump to 00:01:23.450", class: "jumpbox" });
     jump.addEventListener("keydown", (ev) => { if (ev.key === "Enter" && parseTime(jump.value) !== null) this.seek(parseTime(jump.value)); });
@@ -175,7 +186,7 @@ class App {
     $("transport").append(button("Play / Pause", () => this.toggle()), button("Stop", () => this.stop()), button("Restart", () => this.restart()), this.clock,
       select([0.5, 0.75, 1, 1.25, 1.5].map((v) => [v, `${Number.isInteger(v) ? v.toFixed(1) : v}×`]), 1, (v) => this.player.setSpeed(v)), this.loopCheck, jump);
     const filters = $("filters");
-    filters.append(check("Calm preview", false, (on) => { this.stage.calm = on; this.stage.draw(); }));
+    filters.append(check("Calm preview", false, (on) => this.stage.setCalm(on)));
     for (const [name, groups] of [["Floor", ["DANCE_FLOOR", "FLOOR_LEDS"]], ["Ceiling", ["MAIN_CEILING_LEDS", "HEATING_ELEMENTS", "FAN_LIGHTING"]],
       ["Movers", ["MOVING_HEADS", "SPOTLIGHTS"]], ["Tubes", ["PIXEL_TUBES"]], ["Lasers", ["LASERS"]], ["Effects", ["EFFECTS"]]]) {
       filters.append(check(name, true, (on) => { groups.forEach((g) => (on ? this.stage.muted.delete(g) : this.stage.muted.add(g))); this.stage.draw(); }));
@@ -223,7 +234,9 @@ class App {
 
   // ---------- drawing ----------
   apply(state) {
+    const before = this.view?.preview;
     this.view = state;
+    if (this.comparing && JSON.stringify(before) !== JSON.stringify(state.preview)) this.comparing = false; // show what was just changed
     this.rev = state.rev;
     if ("map" in state) {
       this.map = state.map;
@@ -263,12 +276,52 @@ class App {
     $("tabpanel").classList.toggle("busy", busy);
     $("panel").inert = busy;
     $("lower").inert = busy;
+    this.compareButton.disabled = !this.reference || busy;
+    this.showNow();
     this.title();
     this.renderPanel();
     this.timeline.sync();
     this.timeline.draw();
     this.stage.draw();
     if (!this.statusText) this.status(this.meta.model_status);
+  }
+
+  // ---------- comparing two versions ----------
+  pinned() { return this.comparing ? this.reference : null; }
+
+  pin() {
+    if (!this.map) return;
+    this.reference = { events: this.view.preview, color: this.defaultColor(), bpm: this.map.tempo.bpm, beats: this.view.preview_beats };
+    this.compareButton.disabled = false;
+    this.compare(false);
+    this.status("Pinned A. Make changes, then use View A to compare at the same time.", 6000);
+  }
+
+  compare(on) {
+    this.comparing = on && !!this.reference;
+    this.showNow();
+    this.stage.draw();
+  }
+
+  expand() {
+    const on = $("main").classList.toggle("expanded");
+    setText(this.expandButton, on ? "Restore" : "Expand");
+    this.expandButton.setAttribute("aria-pressed", on);
+  }
+
+  // the tempo and the part of the song at the cursor
+  showNow() {
+    setText(this.compareButton, this.comparing ? "View edit" : "View A");
+    this.compareButton.setAttribute("aria-pressed", this.comparing);
+    let words = "RHYTHM   /   Open a track";
+    if (this.map) {
+      const t = this.player.positionMs();
+      const s = this.map.sections.find((x) => x.start <= t && t < x.end);
+      const bpm = (60000 / beatPeriod(this.map, t)).toFixed(1);
+      words = null;
+      this.live.textContent = `${this.comparing ? "A" : tr("LIVE")}   ${bpm} BPM   ·   ${tr(s ? s.type : "end").toUpperCase()}`;
+    }
+    if (words) setText(this.live, words);
   }
 
   title() {
@@ -327,6 +380,7 @@ class App {
     this.shownT = t;
     if (!moved && !player.playing) return;
     this.clock.textContent = fmt(t);
+    this.showNow();
     if (player.playing) {
       const tl = this.timeline;
       if ((t > tl.start + tl.span * 0.92 || t < tl.start) && !tl.drag) tl.setView(t - tl.span * 0.1, tl.span);
@@ -473,6 +527,8 @@ class App {
     this.picked = null;
     this.rows = new Set();
     this.evaluation = null;
+    this.reference = null;
+    this.comparing = false;
     if (this.pending) {
       this.audioFile = this.pending.file;
       this.player.load(this.audioFile);
@@ -612,6 +668,7 @@ class App {
 
   redraw() {
     this.clock.textContent = fmt(this.player.positionMs());
+    this.showNow();
     this.timeline.draw();
     this.stage.draw();
   }
@@ -731,6 +788,7 @@ class App {
       if (command && key === "s") return run(() => this.saveProject());
       if (command && key === "e") return run(() => this.exportPreset());
       if (ev.key === "F1") return run(() => this.help());
+      if (ev.key === "F11") return run(() => this.expand());
       if (ev.key === "Escape") {
         if (this.tutorial.box) return run(() => this.tutorial.close());
         if (this.busy()) return run(() => this.cancel());

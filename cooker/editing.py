@@ -120,7 +120,7 @@ class Progress:
 # ---------- show quality ----------
 QUALITY_LABELS = {"groups_active_average": "Fixture groups lit, on average", "brightness_average": "Room fullness (0-1)", "brightness_variation": "Contrast over time",
                   "composition_changes_per_minute": "Composition changes per minute", "longest_static_s": "Longest unchanged stretch (s)", "empty_seconds": "Seconds with the room nearly empty",
-                  "drop_contrast": "Drop or chorus lift (times brighter)", "repeated_phrases": "Phrases identical to the one before", "groups_used": "Fixture groups used",
+                  "laser_conflicts": "Simultaneous laser cues", "drop_contrast": "Opening accent vs previous four beats (ratio)", "repeated_phrases": "Phrases identical to the one before", "groups_used": "Fixture groups used",
                   "colours_outside_palette": "Colours outside the palette", "flashes_per_minute": "Flashes per minute", "major_effects": "Major effects"}
 
 # what each of the six palette colours is used for

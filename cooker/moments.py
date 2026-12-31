@@ -3,6 +3,8 @@
 They are planned from the whole song, not phrase by phrase, so that every machine in the club gets its turn and the
 strongest ones stay rare. The app lists them as suggestions, and each one can be switched off on its own."""
 
+from .timing import period
+
 CHORUS = ("chorus", "drop")
 QUIET = ("intro", "breakdown", "bridge")
 FIRE_CYCLE = [("flame_burst", "ALTERNATING FLAMES"), ("fire", "columns"), ("flame_burst", "LEFT TO RIGHT"), ("fire", "jets"),
@@ -11,6 +13,7 @@ FIRE_CYCLE = [("flame_burst", "ALTERNATING FLAMES"), ("fire", "columns"), ("flam
 # which switch on the Effects page each kind of moment belongs to
 SWITCH = {"fire": "flames", "confetti": "confetti", "sparks": "sparks", "co2": "co2", "screen_strobe": "screen_strobe",
           "fog": "fog", "mirrorball": "mirror"}
+
 TITLES = {"fire": "Fire through the whole chorus", "confetti": "Confetti", "sparks": "Spark fountains", "co2": "CO2 jets",
           "screen_strobe": "Full-screen strobe", "fog": "Thick floor fog", "mirrorball": "Mirror ball"}
 
@@ -81,19 +84,20 @@ def _big_moments(m, found, burning, inside, moment, bar, beat):
         moment("sparks", final["start"], final["start"] + 3000, "spark fountains with the final chorus", [{"t": final["start"], "type": "sparks", "dur": 3000}])
 
     # full-screen strobe: a few times a song at most, on the beat, never above three flashes a second
-    rate = m["tempo"]["bpm"] / 60
-    while rate < 2:
-        rate *= 2
-    while rate > 3:
-        rate /= 2
-    rate = round(min(3.0, rate), 2)
-    length = int(min(2600, max(1400, beat * 4)))
     wanted = [(final["start"], "the final chorus hits")]
     wanted += [(x["start"], "the drop after a build-up") for x in found[:-1] if x["after_build"]]
     wanted += [(x["start"], "a chorus hits") for x in found[:-1]]
     taken = []
     for t, why in wanted:
         if len(taken) < 3 and all(abs(t - other) >= 30000 for other in taken):
+            beat = period(m, t)
+            rate = 1000 / beat
+            while rate < 1:
+                rate *= 2
+            while rate > 3:
+                rate /= 2
+            rate = round(rate, 2)
+            length = int(min(2600, max(1400, beat * 4)))
             taken.append(t)
             moment("screen_strobe", t, t + length, why, [{"t": t, "type": "screen_strobe", "dur": length, "rate": rate}])
 
@@ -121,6 +125,7 @@ def plan(m, settings):
                     "events": [{**e, "t": int(round(e["t"])), "section": _section_at(m, e["t"])["id"]} for e in events]})
 
     def inside(block, first=0):
+        bar = period(m, block["start"]) * m["tempo"].get("beats_per_bar", 4)
         return [t for t in bars if block["start"] + first * bar - 60 <= t < block["end"] - bar * 0.5]
 
     if found:

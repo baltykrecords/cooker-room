@@ -5,7 +5,7 @@ from pathlib import Path
 
 import numpy as np
 
-from . import analysis, audio as audio_mod, dsp, expression, instruments, ml, structure
+from . import timing, analysis, audio as audio_mod, dsp, expression, instruments, ml, structure
 from .models import installed
 
 DEFAULTS = {"analysis_mode": "balanced", "device": "auto", "use_stems": True, "low_memory": False, "drum_sensitivity": 1.0, "bass_sensitivity": 1.0,
@@ -145,7 +145,7 @@ def steady_grid(beats, kicks, duration):
 def beat_grid(s, corrections, kicks=()):
     """Apply the operator's tempo, first-beat and bar corrections."""
     duration = s.audio.duration_ms
-    beats = list(s.beats)
+    beats, _ = timing.clean_beats(s.beats, s.beat_confidence)
     if len(beats) < 8:
         beats = list(range(0, duration, 500))
     detected = 60000 / float(np.median(np.diff(beats)))
@@ -178,6 +178,8 @@ def beat_grid(s, corrections, kicks=()):
         phase = max(range(per_bar), key=votes.count)
     else:
         phase = 0
+    if len(grid) < 2:
+        raise ValueError("Check the first beat and tempo. At least two beats are required.")
     bpm = round(60000 / float(np.median(np.diff(grid))), 2)
     return grid, grid[phase::per_bar], bpm, steady, per_bar, round(detected, 1)
 
@@ -235,7 +237,7 @@ def interpret(s, settings, corrections=None, progress=lambda stage, f: None, can
         "format": "COOKER_MUSICAL_MAP", "version": 1,
         "track": {"name": s.audio.name, "duration_ms": duration, "digest": s.audio.digest,
                   "loudness_db": round(float(20 * np.log10(np.sqrt(np.mean(np.square(s.mix))) + 1e-9)), 1)},
-        "tempo": {"bpm": bpm, "detected_bpm": detected, "confidence": round(conf * (1.0 if steady else 0.75), 2), "variable": not steady,
+        "tempo": {"filtered_ms": timing.clean_beats(s.beats, s.beat_confidence)[1], "bpm": bpm, "detected_bpm": detected, "confidence": round(conf * (1.0 if steady else 0.75), 2), "variable": not steady,
                   "half": round(bpm / 2, 2), "double": round(bpm * 2, 2), "local": local, "beats_per_bar": per_bar,
                   "feel": "triplet or swung" if triplet > max(12, straight * 0.7) else "straight", "syncopation": round(off / max(1, total), 2)},
         "beats_ms": beats, "downbeats_ms": downs,

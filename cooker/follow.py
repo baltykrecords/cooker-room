@@ -5,7 +5,7 @@ preset events, so the game needs nothing new: a "keyboard" is a set of rhythm pa
 each limited to its own lights with `fixtures`."""
 import bisect
 
-from . import rig
+from . import rig, timing
 
 CALM = ("intro", "breakdown", "interlude", "outro", "bridge")
 # low notes to high notes
@@ -31,7 +31,7 @@ def role(section, music_map):
     if kind in CALM:
         return "lead"
     a, b = section["start"], section["end"]
-    beats = max(1.0, (b - a) * music_map["tempo"]["bpm"] / 60000)
+    beats = max(1.0, (b - a) / timing.period(music_map, a))
     kicks = sum(a <= h["t"] < b and h["type"] == "kick" for h in music_map["drums"])
     return "lead" if kicks / beats < 0.3 else "blend"
 
@@ -118,13 +118,11 @@ def _chord_color(show, settings, chord):
     return [show.pal[i] for i in (4, 1, 0, 2, 4, 1)][step]
 
 
-def voice(show, sid, notes, keys, floor=True):
-    """Every syllable: a spotlight chosen by its pitch, and its step on the floor."""
+def voice(show, sid, notes, keys):
+    """Only the spotlights follow syllables."""
     if not notes:
         return
     keyboard(show, sid, "SPOTLIGHTS", notes, keys[::2] if len(keys) >= 6 else keys, 1.0)
-    if floor:
-        keyboard(show, sid, "DANCE_FLOOR", notes, keys, 1.0)
 
 
 def held_notes(show, sid, notes, keys):
@@ -206,7 +204,7 @@ def lead(show, settings, section, colors, hits):
     chords = [c for c in m.get("harmony", {}).get("chords", []) if c["chord"] != "-" and c["confidence"] >= 0.2]
     starts = [c["start"] for c in chords]
     beats = [t for t in m["beats_ms"] if a <= t < b - 100] or [a]
-    every = 4 if m["tempo"]["bpm"] >= 130 else 2
+    every = 4 if beat <= 60000 / 130 else 2
     last_color = None
     for t in beats[::every]:
         i = bisect.bisect_right(starts, t + beat / 2) - 1
@@ -225,8 +223,15 @@ def lead(show, settings, section, colors, hits):
     bloom(show, sid, ["WALL_LEDS", "TERRACE_LEDS", "MAIN_CEILING_LEDS"], vocal or melody, keys, 0.95)
     bloom(show, sid, ["HEATING_ELEMENTS", "DECORATIVE_LEDS"], melody, keys, 0.85)
     held_notes(show, sid, vocal or melody, keys)
-    if not vocal:  # no singer: the floor belongs to the instruments too
-        keyboard(show, sid, "DANCE_FLOOR", melody, keys, 0.8)
+    # Small alternating rings follow real drum attacks, never syllables.
+    from .chorus import bands
+    kicks = [h["t"] for h in hits if h["type"]=="kick" and a<=h["t"]<b]
+    pulses = kicks if kicks else [n["t"] for n in bass] if "bass" not in settings["layers_off"] else []
+    rings = bands("DANCE_FLOOR", "ring", 4)
+    for k in range(2):
+        if pulses[k::2]:
+            _triggers(show, sid, "DANCE_FLOOR", pulses[k::2], beat*.49, .76,
+                      dom if not k else sec, rings[k])
     if bass:
         show.hits(sid, [n["t"] for n in bass], ["HEATING_ELEMENTS", "FLOOR_LEDS"], 0.85, min(900, max(180, sorted(n["d"] for n in bass)[len(bass) // 2])))
 
@@ -241,7 +246,7 @@ def lead(show, settings, section, colors, hits):
 
     # the heads travel with the phrase: slow while it is soft, wider and quicker as it grows
     bars = [x["start"] for x in m["bars"] if a - 30 <= x["start"] < b - 400] or [a]
-    for k, t in enumerate(bars[::4] if m["tempo"]["bpm"] >= 130 else bars[::2]):
+    for k, t in enumerate(bars[::4] if beat <= 60000 / 130 else bars[::2]):
         level = _at(e["loud"], step, t + 1000)
         show.add(t, "movement", sid, pattern=["sweep", "eight", "circle"][k % 3], speed=show.speed(0.25 + 0.8 * level), range=round(0.7 + 1.1 * level, 2))
 
@@ -263,6 +268,7 @@ def lifts(music_map):
     sections = music_map["sections"]
     out = []
     for i, s in enumerate(sections):
+        beat = timing.period(music_map, s["end"])
         ahead = next((x for x in sections[i + 1:] if x["type"] != "pre-drop"), None)
         if s["type"] in (*BIG, "pre-drop", "outro") or not ahead or ahead["type"] not in BIG:
             continue

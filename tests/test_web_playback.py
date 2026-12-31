@@ -15,7 +15,7 @@ from types import SimpleNamespace
 
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
-from cooker import design, editing, pipeline, preset  # noqa: E402
+from cooker import design, editing, pipeline, preset, stagefx  # noqa: E402
 from tests import synth  # noqa: E402
 
 try:
@@ -33,8 +33,8 @@ const player = new Playback(data.events, data.color, data.groups);
 const out = data.times.map((t) => {
   const s = player.at(t);
   const lights = {};
-  for (const g of data.groups) lights[g] = (data.fixtures[g] || []).flatMap((item) => [false, true].map((calm) => level(s, g, item, t, calm)));
-  return { lights, move: s.move, fan: s.fan, smoke: s.smoke, laser: s.laser, laser_colors: s.laser_colors, fog: s.fog, screen: s.screen,
+  for (const g of data.groups) lights[g] = (data.fixtures[g] || []).flatMap((item) => [false, true].map((calm) => level(s, g, item, t, calm, data.bpm)));
+  return { lights, move: s.move, fan: s.fan, smoke: s.smoke, laser: s.laser, laser_colors: s.laser_colors, laser_cue: s.laser_cue, flame_mode: s.flame_mode, fog: s.fog, screen: s.screen,
            fire: s.fire, ball: s.ball, flame: s.flame, co2: s.co2, confetti: s.confetti, sparks: s.sparks };
 });
 process.stdout.write(JSON.stringify(out));
@@ -60,6 +60,14 @@ def extra_events(duration, rng):
             e["pattern"] = rng.choice(design.PATTERNS)
             if rng.random() < 0.3:
                 e["fixtures"] = [1, 2, 4]
+        if kind == "effect":
+            e["effect"] = rng.choice(design.EFFECTS)
+        if kind in ("pattern", "lasers", "movement") and rng.random() < 0.8:
+            if kind == "pattern":
+                e["groups"] = [rng.choice([g for groups in stagefx.GROUPS.values() for g in groups])]
+            e.update(stage=rng.choice(stagefx.choices(e)), direction=rng.choice((-1, 1)))
+        if kind == "flame_burst":
+            e["value"] = rng.choice(design.FLAMES)
         if kind == "screen_strobe":
             e["dur"] = 900
         out.append(e)
@@ -95,14 +103,14 @@ class Preview(unittest.TestCase):
                 color = design.palette(settings)[0]
                 times = [i * 0.047 for i in range(int(duration / 47))]
                 times += [rng.uniform(0, duration / 1000) for _ in range(150)]  # jumping back and forth, too
-                data = {"events": wire, "color": color, "groups": design.GROUPS, "fixtures": editing.FIXTURES, "times": times}
+                data = {"events": wire, "color": color, "groups": design.GROUPS, "fixtures": editing.FIXTURES, "times": times, "bpm": 132}
                 done = subprocess.run(["node", str(script), str(MODULE)], input=json.dumps(data), capture_output=True, text=True, timeout=300)
                 self.assertEqual(done.returncode, 0, done.stderr[-2000:])
                 self.compare(label, wire, color, times, json.loads(done.stdout))
 
     def compare(self, label, wire, color, times, theirs):
         player = preset.Playback(wire, color)
-        stages = [SimpleNamespace(calm=calm) for calm in (False, True)]
+        stages = [SimpleNamespace(calm=calm, bpm=132) for calm in (False, True)]
         kinds = {e["type"] for e in wire}
         lit = 0
         for t, other in zip(times, theirs):
@@ -116,7 +124,7 @@ class Preview(unittest.TestCase):
                         if mine_color.lower() != their_color.lower() or abs(mine - their) > 1e-9:
                             self.fail(f"{label}: {group} at {t:.3f}s calm={stage.calm}: desktop {mine_color} {mine}, browser {their_color} {their}")
                         lit += mine > 0.05
-            for key in ("fan", "smoke", "laser", "laser_colors", "fog", "screen", "fire", "ball"):
+            for key in ("fan", "smoke", "laser", "laser_colors", "laser_cue", "flame_mode", "fog", "screen", "fire", "ball"):
                 self.assertEqual(state[key], other[key], f"{label}: {key} at {t:.3f}s")
             for key in ("flame", "co2", "confetti", "sparks"):
                 self.assertAlmostEqual(state[key], other[key], 7, f"{label}: {key} at {t:.3f}s")

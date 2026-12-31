@@ -258,11 +258,14 @@ class ChorusTests(unittest.TestCase):
         big = [x for x in music_map["sections"] if x["type"] in ("drop", "chorus")]
         return o, [e for e in events if any(x["start"] <= e["t"] < x["end"] for x in big)]
 
-    def test_different_songs_get_different_choruses(self):
+    def test_filename_does_not_change_show(self):
+        self.assertEqual(self.chorus_events(self.map)[1], self.chorus_events(renamed(self.map, "different"))[1])
+
+    def test_variations_have_distinct_choruses_and_palettes(self):
         picked = set()
         for i in range(24):
-            m = renamed(self.map, f"song {i}")
-            o = design.merged_settings({})
+            m = self.map
+            o = design.merged_settings({"variation_seed": i})
             design.tune(m, o)
             picked.add((chorus.choose(m, o, design.track_power(m))[0], o["song_palette"]))
         self.assertGreaterEqual(len({look for look, _ in picked}), 4)

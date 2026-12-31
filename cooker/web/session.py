@@ -8,7 +8,7 @@ import threading
 
 import numpy as np
 
-from .. import chorus, design, instruments, moments, palettes, pipeline, preset, quality, structure
+from .. import chorus, design, instruments, moments, palettes, pipeline, preset, quality, stagefx, structure, timing
 from ..editing import (FX_TYPES, LANE_NAMES, QUALITY_LABELS, TEMPLATES, compose, duration_words, fmt, parse_list, signature)
 
 PALETTE_LOCK = threading.Lock()  # the palettes are shared by everyone who uses this server
@@ -36,6 +36,12 @@ def colour(value):
     return value.upper()
 
 
+def beat_grid_fits(beats, seconds):
+    return (isinstance(beats, list) and 2 <= len(beats) <= 4000
+            and all(isinstance(t, (int, float)) and not isinstance(t, bool) and 0 <= t <= seconds for t in beats)
+            and all(b - a >= 0.15 for a, b in zip(beats, beats[1:])))
+
+
 # the settings a control can change directly, with what it may hold
 SETTING_CHECKS = {
     "mode": lambda v: one_of(v, ("automatic", "professional", "manual")),
@@ -44,7 +50,7 @@ SETTING_CHECKS = {
     "intensity": lambda v: number(v, 0.4, 1.3), "movement": lambda v: number(v, 0.4, 1.8), "fade": lambda v: number(v, 0.25, 3),
     "variation": lambda v: number(v, 0, 1), "max_major": lambda v: int(number(v, 1, 3)),
     "high_confidence": lambda v: number(v, 0.2, 0.9), "low_confidence": lambda v: number(v, 0.2, 0.9),
-    "blackout": bool, "flashes": bool, "follow": bool, "rush": bool, "quality_pass": bool, "auto_mirror": bool, "journey": bool,
+    "blackout": bool, "flashes": bool, "follow": bool, "rush": bool, "quality_pass": bool, "studio_fx": bool, "auto_mirror": bool, "journey": bool,
     "calm_colours": lambda v: one_of(v, ("contrast", "palette")),
     "layers_off": lambda v: sorted({one_of(n, instruments.LAYERS) for n in v}),
 }
@@ -62,6 +68,7 @@ class Editor:
         self.corrections = {}
         self.next_id, self.dirty = 1, False
         self.rows, self.map_text, self.uncertain = [], "", []
+        self.grid_flags, self.preview_beats = [], []
         self.chorus_info = "Open a track to see what its choruses get."
         self.rev = 0
         self.deselect = False  # the desktop drops the selection when it generates again or undoes
@@ -80,7 +87,7 @@ class Editor:
         design.tune(self.map, self.settings)
         main, answer = chorus.choose(self.map, self.settings, design.track_power(self.map))
         short = lambda key: chorus.LOOKS[key]["name"].split(":")[0]
-        self.chorus_info = f"This song: {short(main)}, answered by {short(answer)}. Colours: {design.palette_name(self.settings)}."
+        self.chorus_info = f"Main motif: {short(main)}. Response: {short(answer)}. Colours: {design.palette_name(self.settings)}."
 
     def map_changed(self):
         m = self.map
@@ -107,18 +114,22 @@ class Editor:
             "Arrangement:",
             *[f"  {fmt(a['start'])[3:8]}-{fmt(a['end'])[3:8]}  {', '.join(LANE_NAMES[n] for n in a['playing']) or 'nothing recognised'}" for a in m.get("arrangement", [])],
         ])
+        self.grid_flags = list(timing.review(m))
+        self.map_text += (f"\nGrid: {len(t['filtered_ms']) if 'filtered_ms' in t else 0} double detections filtered. "
+                          f"{len(self.grid_flags)} intervals to review (amber markers).")
         low = self.settings["high_confidence"]
         doubtful = [(s["start"], f"section '{s['name']}'", s["confidence"]) for s in m["sections"] if not s["user"] and s["confidence"] < low]
         doubtful += [(v["start"], "vocal", v["confidence"]) for v in m["vocals"] if v["confidence"] < low]
         doubtful += [(h["t"], h["type"].replace("_", " "), h["confidence"]) for h in m["drums"] if h["confidence"] < self.settings["low_confidence"]]
-        self.uncertain = [[t_ms, f"{fmt(t_ms)}   {what}   {int(conf * 100)}%"] for t_ms, what, conf in sorted(doubtful)[:300]]
+        self.uncertain = [[t_ms, f"{fmt(t_ms)}   Check beat spacing"] for t_ms in self.grid_flags[:50]]
+        self.uncertain += [[t_ms, f"{fmt(t_ms)}   {what}   {int(conf * 100)}%"] for t_ms, what, conf in sorted(doubtful)[:300]]
 
     # ---------- show ----------
     def rebuild(self, only=None):
         """Generate again. Your own and changed events always stay."""
         if not self.map:
             return
-        kept = [e for e in self.events if e.get("manual") or (only is not None and e.get("section") not in only)]
+        kept = [e for e in self.events if e.get("manual") or e.get("locked") or (only is not None and e.get("section") not in only)]
         taken = {signature(e) for e in kept}
         generated = compose(self.map, self.settings, only)
         fresh = [e for e in generated if signature(e) not in self.removed and signature(e) not in taken]
@@ -179,6 +190,8 @@ class Editor:
 
     def set_mapping(self, part, group):
         one_of(part, design.MAPPING), one_of(group, design.GROUPS)
+        if part == "vocals" and group in ("DANCE_FLOOR", "FLOOR_LEDS"):
+            raise Refused("The voice does not drive the floor.")
         self.settings["mapping"] = {**self.settings["mapping"], part: group}
         self.auto_rebuild()
 
@@ -305,6 +318,7 @@ class Editor:
     # ---------- analysis results ----------
     def load_analysis(self, signals, music_map, events, project=None):
         """What the desktop does when the analysis of a track is done."""
+        self.settings.pop("import_beats", None)
         self.signals, self.map = signals, music_map
         hop = 2205
         mono = signals.audio.stereo.mean(axis=1)
@@ -393,6 +407,9 @@ class Editor:
         for e in self.chosen(ids):
             self.mark_manual(e)
             fn(e)
+            if e.get("stage") not in stagefx.choices(e):  # the figure no longer fits what the event became
+                for key in ("stage", "cycle", "direction", "spread", "banks"):
+                    e.pop(key, None)
         self.changed()
 
     def _new(self, data):
@@ -498,6 +515,8 @@ class Editor:
                 if color and "groups" in x:
                     x["color"] = color
             return edit(apply)
+        if field in ("stage", "direction", "cycle", "spread", "bank"):
+            return self._inspect_figure(e, field, value, edit, set_)
         if field == "start":
             return set_("t", int(number(value, 0, 10 ** 7)))
         if field == "end":
@@ -551,6 +570,40 @@ class Editor:
             group, on = one_of(value[0], design.GROUPS), bool(value[1])
             return edit(lambda x: x.__setitem__("groups", [q for q in x["groups"] if q not in (group, "ALL")] + ([group] if on else [])))
         raise Refused("That cannot be changed here.")
+
+    def _inspect_figure(self, e, field, value, edit, set_):
+        """Studio 3.9 figures: which one, and how it travels."""
+        options = stagefx.choices(e)
+        if field == "stage":
+            one_of(value, ("base", *options))
+
+            def change(x):
+                x.pop("banks", None)
+                if value == "base":
+                    x.pop("stage", None)
+                else:
+                    x["stage"] = value
+            return edit(change)
+        if not e.get("stage"):
+            raise Refused("Choose a Studio figure first.")
+        if field == "direction":
+            return set_("direction", one_of(value, (1, -1)))
+        if field == "cycle" and e["type"] != "pattern":
+            return set_("cycle", number(value, 2, 64))
+        if e["type"] != "lasers":
+            raise Refused("That cannot be changed here.")
+        if field == "spread":
+            return set_("spread", number(value, 0.5, 1.4))
+        if field != "bank" or not isinstance(value, list) or len(value) != 2:
+            raise Refused("That cannot be changed here.")
+        bank, figure = one_of(value[0], ("front", "side", "rear", "corners")), value[1]
+        one_of(figure, ("auto", "base", *(("cage",) if bank == "corners" else options)))
+        banks = dict(e.get("banks", {}))
+        if figure == "auto":
+            banks.pop(bank, None)
+        else:
+            banks[bank] = figure
+        return set_("banks", banks)
 
     # ---------- sections ----------
     def sections_changed(self):
@@ -801,7 +854,11 @@ class Editor:
 
     # ---------- files ----------
     def preview_events(self):
-        return preset.export(self.map, self.events, self.settings)["events"] if self.map else None
+        if not self.map:
+            return None
+        data = preset.export(self.map, self.events, self.settings)
+        self.preview_beats = data["track"].get("beatSeconds", [])
+        return data["events"]
 
     def project_data(self, audio_name):
         return {"format": "COOKER_PROJECT", "version": 1, "audio": audio_name, "map": self.map, "events": self.events,
@@ -809,13 +866,17 @@ class Editor:
 
     def load_preset(self, text):
         try:
-            _, events = preset.import_preset(text)
+            imported, events = preset.import_preset(text)
         except Exception as error:
             raise Refused(str(error)) from None
+        beats = imported.get("track", {}).get("beatSeconds", [])
+        if beats and not beat_grid_fits(beats, self._duration() / 1000 if self.map else 900):
+            raise Refused("Check beatSeconds and the length of the loaded audio.")
         if len(events) > 2000:
             raise Refused("A preset has at most 2000 events.")
         self.snapshot()
         before, self.events = self.events, []
+        self.settings["import_beats"] = beats
         try:
             for e in events:
                 self._new(e)
@@ -823,8 +884,7 @@ class Editor:
             self.changed()
             self.preview_events()
         except Exception:
-            self.events = before
-            self.history.pop()
+            self.events, self.settings = before, self.history.pop()[3]
             raise Refused("This preset cannot be read.") from None
         return f"Imported {len(events)} events. Manual assisted mode keeps them as they are."
 
@@ -876,7 +936,8 @@ class Editor:
             rows.append({"id": m["id"], "t": m["t"], "title": m["title"], "why": why, "available": available, "on": moments.enabled(m, self.settings)})
         out = {"rev": self.rev, "events": self.events, "preview": self.preview_events(), "settings": self.settings,
                "analysis_settings": self.analysis_settings, "corrections": self.corrections, "suggestions": rows, "palette": self.palette_view(),
-               "chorus_info": self.chorus_info, "map_text": self.map_text, "uncertain": self.uncertain, "dirty": self.dirty,
+               "chorus_info": self.chorus_info, "map_text": self.map_text, "uncertain": self.uncertain, "grid_flags": self.grid_flags,
+               "preview_beats": self.preview_beats, "dirty": self.dirty,
                "can_undo": bool(self.history), "has_map": self.map is not None}
         if known_rev != self.rev:
             out["map"], out["wave"] = self.map, self.wave

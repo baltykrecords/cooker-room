@@ -30,6 +30,14 @@ function segmentInspector(page, app) {
   return true;
 }
 
+// the Studio 3.9 figures that this event can take (cooker/stagefx.py: choices)
+function figuresFor(e, meta) {
+  if (e.type === "lasers") return e.value === "off" ? [] : meta.figures.lasers;
+  if (e.type === "movement") return meta.figures.heads;
+  if (e.type === "pattern" && e.groups?.length === 1) return Object.keys(meta.figures.groups).filter((k) => meta.figures.groups[k].includes(e.groups[0]));
+  return [];
+}
+
 function inspector(page, app) {
   const meta = app.meta, chosen = app.chosen();
   if (!chosen.length && app.map && app.picked && segmentInspector(page, app)) return;
@@ -52,6 +60,20 @@ function inspector(page, app) {
   }
   const e = chosen[0], rows = [];
   rows.push(["Type", combo([...meta.templates, ...(e.type === "hits" ? ["hits"] : [])], e.type, (v) => inspect("type", v))]);
+  const figures = figuresFor(e, meta);
+  if (figures.length) {
+    rows.push(["Studio figure", combo(["base", ...figures], e.stage || "base", (v) => inspect("stage", v))]);
+    if (e.stage) {
+      rows.push(["Direction", select([[1, "Forward"], [-1, "Backward"]], e.direction ?? 1, (v) => inspect("direction", v))]);
+      if (e.type !== "pattern") rows.push(["Cycle (beats)", number(e.cycle ?? 8, 2, 64, 1, 2, (v) => inspect("cycle", v))]);
+      if (e.type === "lasers") {
+        rows.push(["Spread", number(e.spread ?? 1, 0.5, 1.4, 0.05, 2, (v) => inspect("spread", v))]);
+        for (const [bank, text] of [["front", "Front"], ["side", "Side"], ["rear", "Rear"], ["corners", "Corners"]]) {
+          rows.push([text, combo(["auto", "base", ...(bank === "corners" ? ["cage"] : figures)], e.banks?.[bank] || "auto", (v) => inspect("bank", [bank, v]))]);
+        }
+      }
+    }
+  }
   rows.push(["Start", timeEdit(e.t, (v) => inspect("start", v))]);
   if ("dur" in e) {
     rows.push(["End", timeEdit(e.t + e.dur, (v) => inspect("end", v))]);
@@ -258,11 +280,13 @@ function design(page, app) {
   for (const [key, text] of [["high_confidence", "Confidence needed for major effects"], ["low_confidence", "Ignore predictions below"]]) rows.push([text, slider(o[key], 0.2, 0.9, 0.05, set(key))]);
   for (const [key, text] of [["blackout", "Blackout before a drop"], ["flashes", "Flash accents"], ["follow", "Follow the notes, voice and stops"],
     ["rush", "Blink faster when the music speeds up (builds, risers, fills)"]]) rows.push(check(text, o[key], set(key)));
+  rows.push(check("Studio 3.9 FX · lasers, heads and accents", o.studio_fx !== false, set("studio_fx"), { title: "Adds the new figures to chosen moments. Minimal density leaves them out." }));
   rows.push(check("Colourful quiet parts (blues and violets)", o.calm_colours === "contrast", (v) => set("calm_colours")(v ? "contrast" : "palette")));
   rows.push(check("Check the show and repair weak spots after generating", o.quality_pass, set("quality_pass")));
   const mapping = [["kick", "Kick"], ["bass", "Bass"], ["snare", "Snare and clap"], ["hats", "Hi-hats"], ["vocals", "Vocals"], ["melody", "Melody"], ["energy", "Energy"],
     ["piano", "Piano"], ["synth", "Synth"], ["pads", "Sustained layer"], ["lead", "Melodic layer"], ["guitar", "Guitar"], ["strings", "Strings"]]
-    .map(([part, text]) => [text, select(meta.groups.map((g) => [g, meta.labels[g]]), o.mapping[part], (g) => app.op("set_mapping", { part, group: g }))]);
+    .map(([part, text]) => [text, select(meta.groups.filter((g) => part !== "vocals" || !["DANCE_FLOOR", "FLOOR_LEDS"].includes(g)).map((g) => [g, meta.labels[g]]),
+      part === "vocals" && ["DANCE_FLOOR", "FLOOR_LEDS"].includes(o.mapping[part]) ? "SPOTLIGHTS" : o.mapping[part], (g) => app.op("set_mapping", { part, group: g }))]);
   page.append(form(rows), group("Which fixtures answer to the music", form(mapping)));
 }
 

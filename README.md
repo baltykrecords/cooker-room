@@ -1,9 +1,45 @@
-# Cooker Room Song Analyzer 3.7
+# Cooker Room Song Analyzer 3.9
 
-**English** | [Polski](README.pl.md)
+**English** | [Polski](README.pl.md) · [Six example shows](Pokazy_3.9/) · [Polish Studio Test guide](START-PL.md)
 
-A desktop program: it listens to a song, builds a light show for Cooker Room on its own, lets you adjust it and
-gives you a text to paste into the game. The song stays on your computer and is not uploaded to Roblox.
+Open a local recording to analyse beats, instruments and sections. The program builds a lighting timeline you can preview, edit and export to Music Sync. The JSON contains show cues. Your audio stays on your computer.
+
+## First show in 3.9
+
+1. Run `start_windows.bat` or `bash start_mac_linux.sh`, or use the [web version](#web-version).
+2. Choose **Open track** to generate new choreography. **Import preset** preserves the original cues.
+3. In **Design**, enable **Studio 3.9 FX** and use **Balanced** density. **Minimal** skips automatic 3.9 figures. Section type, energy, bass and kick activity guide the choice of accents. Classic patterns continue between them.
+4. Click an active **lasers** cue in the chorus and choose **Inspector → Studio figure**. If the cue is **off**, select an active laser mode first.
+5. Press **Pin A**, change a setting and use **View A** to compare the same passage. **View edit** returns to the current version. Export always uses the edit. The top view approximates beam movement and omits height.
+
+### Choosing a figure
+
+| Figure | What it does |
+|---|---|
+| **Wall** | A sheet of beams rises and falls during a build. |
+| **Vortex** | Beams rotate around an axis. Try an eight-beat cycle with **Side** set to **base** and **Rear** to **wall**. |
+| **Cage** | Corner beams frame the floor. Try it when the bass comes in. |
+| **Punch** | Fans open sharply every two beats. The pulse stays on that interval even when you change **Cycle**. |
+| **Focus**, **Arch**, **Pendulum** | Moving heads converge and open, form an arch or swing across the room. Select a **movement** cue. |
+| **Ring**, **Runway** | A ring travels across the dance floor or a stripe sweeps along the floor or floor LEDs. Automatic accents start on a kick and need a gap between patterns. |
+| **Heat**, **Reactor**, **Comet** | A wave on heaters or main ceiling LEDs, rotating fan lights or a trail on pixel tubes. Select one compatible group in a **pattern** cue. |
+| **Inward Sweep**, **Stage Echo** | Flames move in from the sides or travel out from the stage. Use **flame_burst → Setting**. Automatic sequences reuse existing burst times. |
+
+### Motion and colour
+
+- **Cycle** sets 2–64 beats per cycle. Eight beats take four seconds at 120 BPM. **Direction** reverses travel. Laser **Spread** ranges from 0.5 to 1.4.
+- **Front**, **Side**, **Rear** and **Corners** can override the main figure. **auto** inherits it and **base** uses the underlying pattern. Corners support only **cage** as an added figure.
+- **Laser colours → Solo / duo, rainbow finale** limits colour changes through most of the track. Use **One colour** to judge movement in isolation.
+- For spatial patterns, **hold** controls travel time and **step** or **times** controls the next start. Try two seconds for both hold and step.
+- Turning off **Studio 3.9 FX** affects generation. Imported cues and manual edits retain their settings.
+
+### Sync and local testing
+
+**Export preset** writes v4 JSON. The optional `track.beatSeconds` grid follows local tempo changes. Music Sync uses BPM when the grid is unavailable or exceeds the 200,000-character preset limit. The new figures require updated **Music**, **Shared**, **Machines** and **Lights** scripts. Older **Shared** versions can reject new flame sequences.
+
+On Windows, enable **Studio Test** and start a local Play session. Click **Copy Lua** in the analyzer. Paste it once into the **Server** command bar. Return to **Client**, import the matching preset in Music Sync and press Play when the analyzer shows **Ready**. Studio controls the local MP3 through its test clock. Try +30 ms for late sound or −30 ms for early sound. For **Wrong preset**, check the recording name and length.
+
+Try **2 Die 4** from the example shows. Look for **Wall** around 0:22 and **Vortex** at 0:25.7. Shows may contain intense flashes. **Calm preview** affects the preview only.
 
 ## Contents
 1. [Installation](#installation)
@@ -378,8 +414,7 @@ the strobe hits do not appear).
 
 Without a preset the game also has manual **Rainbow lasers** and **Screen strobe (2 s)** buttons.
 
-The game needs scripts that understand format **v4** (the same date as program 3.6). After changes in Studio you have
-to **Publish**.
+
 
 ## When something is off
 | Problem | What to do |
@@ -413,7 +448,7 @@ Do not use both at once.
 ## Web version
 The same program in a browser, for a team server: see [deploy/README.md](deploy/README.md) (in Polish).
 Differences from the desktop app: the track is sent to the server and deleted from it within an hour, saving a project
-downloads a file, one track is analyzed at a time and tracks are limited to 10 minutes by default. It needs a team password.
+downloads a file, **Studio Test** is only in the desktop app (a browser cannot read the Studio log), one track is analyzed at a time and tracks are limited to 10 minutes by default. It needs a team password.
 The window is in Polish, English and Brazilian Portuguese (PL | EN | PT), and people who wait see their place in the queue.
 The club's public page is in [site/](site/README.md) (in Polish).
 

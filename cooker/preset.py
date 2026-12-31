@@ -1,4 +1,5 @@
 """COOKER_LIGHTING_PRESET v4: export, import (v1-v4), validation and the playback model the game follows."""
+from . import stagefx
 import bisect
 import json
 import math
@@ -10,7 +11,7 @@ FORMAT, VERSION = "COOKER_LIGHTING_PRESET", 4
 FIRE_SECONDS = {"jets": 2, "columns": 4, "rings": 8, "finale": 7}  # how long each stage fire lasts in the game
 SCREEN_GAP = 8  # the game refuses full-screen strobes that start closer together than this
 MS_KEYS = {"dur": "duration", "step": "step", "hold": "hold"}
-PRIVATE = {"t", "type", "section", "id", "manual", "off", "suggested", "locked", "times", *MS_KEYS}
+PRIVATE = {"_echo", "t", "type", "section", "id", "manual", "off", "suggested", "locked", "times", *MS_KEYS}
 
 
 def to_wire(event):
@@ -29,11 +30,18 @@ def to_wire(event):
 def export(music_map, events, settings):
     tune(music_map, settings)
     live = sorted((e for e in events if not e.get("off")), key=lambda e: e["t"])
-    return {"format": FORMAT, "version": VERSION,
+    data = {"format": FORMAT, "version": VERSION,
             "track": {"name": music_map["track"]["name"][:48], "duration": min(900, music_map["track"]["duration_ms"] / 1000), "bpm": music_map["tempo"]["bpm"]},
             "settings": {"defaultColor": palette(settings)[0]},
             "sections": [{"start": s["start"] / 1000, "label": s["name"][:16], "type": s["type"]} for s in music_map["sections"][:60]],
             "events": [to_wire(e) for e in live]}
+    if any(e.get("stage") for e in live):
+        beats = stagefx.grid(music_map, settings)
+        if beats:
+            data["track"]["beatSeconds"] = beats
+            if len(dumps(data)) > 200000:
+                del data["track"]["beatSeconds"]
+    return data
 
 
 def dumps(preset):
@@ -75,6 +83,12 @@ def validate(preset, settings=None):
 
     text = dumps(preset)
     track, events = preset["track"], preset["events"]
+    if "beatSeconds" in track:
+        beats = track["beatSeconds"]
+        if (not isinstance(beats,list) or not 2 <= len(beats) <= 4000
+                or any(not num(t,0,track["duration"]) for t in beats)
+                or any(b-a < .15 for a,b in zip(beats, beats[1:]))):
+            errors.append("Invalid beatSeconds grid.")
     if len(text) > 200000:
         errors.append("The preset is over 200,000 characters. Lower the lighting density.")
     if not num(track["duration"], 1, 900):
@@ -90,6 +104,15 @@ def validate(preset, settings=None):
     hits, flashes, strobes, flames, screens = 0, [], [], [], []
     for i, e in enumerate(events):
         kind = e["type"]
+        if "stage" in e:
+            if e["stage"] not in stagefx.choices(e):
+                bad(i,"stage does not match fixture")
+            if e.get("direction",1) not in (-1,1) or not num(e.get("cycle",8),2,64) or not num(e.get("spread",1),.5,1.4):
+                bad(i,"invalid stage motion")
+            banks = e.get("banks",{})
+            if not isinstance(banks,dict) or any(kind!="lasers" or k not in ("front","rear","side","corners")
+                    or v not in (("base","cage") if k=="corners" else ("base", *stagefx.LASERS)) for k,v in banks.items()):
+                bad(i,"invalid laser banks")
         if kind not in known:
             bad(i, f"unsupported command '{kind}'")
             continue
@@ -208,6 +231,7 @@ def _apply(state, e, t):
     elif kind == "smoke":
         state["smoke"] = e["value"]
     elif kind == "lasers":
+        state["laser_cue"] = e
         state["laser"], state["laser_colors"] = e["value"], e.get("colors")
     elif kind == "fog":
         state["fog"] = e["value"]
@@ -216,6 +240,8 @@ def _apply(state, e, t):
     elif kind == "mirrorball":
         state["ball"] = e["value"]
     elif kind in ("flame_burst", "co2", "confetti"):
+        if kind == "flame_burst":
+            state["flame_mode"] = e["value"]
         state["at"][kind] = e["time"]
     elif kind == "sparks":
         state["sparks_until"] = e["time"] + e["duration"]
@@ -257,7 +283,7 @@ def _finish(state, transients, t):
                     k = int(rel // e["step"])
                     age = rel - k * e["step"]
                 if age < e["hold"]:
-                    patterns.append((e, k, 1 - age / e["hold"], age / e["hold"], set(_ids(e))))
+                    patterns.append((e, k, 1 if e.get("stage") else 1 - age / e["hold"], age / e["hold"], set(_ids(e))))
         elif kind == "hits":
             k = bisect.bisect_right(e["times"], rel) - 1
             if k >= 0 and rel - e["times"][k] < e["duration"]:
@@ -288,7 +314,7 @@ def _finish(state, transients, t):
             x.update(bright=1.0 if screen["on"] else 0.0, on=screen["on"], color=screen["color"], effect="none")
         patterns = []
     fire_kind, fire_until = state["fire"]
-    return {"groups": groups, "patterns": patterns, "move": state["move"], "fan": state["fan"], "smoke": state["smoke"], "laser": state["laser"],
+    return {"laser_cue":state.get("laser_cue",{}), "flame_mode":state.get("flame_mode"), "groups": groups, "patterns": patterns, "move": state["move"], "fan": state["fan"], "smoke": state["smoke"], "laser": state["laser"],
             "laser_colors": state["laser_colors"], "fog": state["fog"], "screen": screen, "fire": fire_kind if t < fire_until else "",
             "ball": state["ball"], "flame": t - state["at"]["flame_burst"], "co2": t - state["at"]["co2"], "confetti": t - state["at"]["confetti"],
             "sparks": state["sparks_until"] - t}
@@ -351,6 +377,8 @@ def weight(pattern, unit):
     slots = min(columns, 6)
     slot = unit["col"] * slots // columns  # 0 = middle
     m = k % slots
+    if e.get("stage"):
+        return stagefx.weight(e, unit, age)
     name = e["pattern"]
     if name == "pulse":
         return 1.0

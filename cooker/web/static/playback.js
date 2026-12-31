@@ -32,6 +32,45 @@ function bisectRight(list, value) {
   return lo;
 }
 
+// ----- Studio 3.9 figures (cooker/stagefx.py) -----
+export function beatAt(times, bpm, t) {
+  if (!times || !times.length) return (t * bpm) / 60;
+  const i = Math.max(0, Math.min(times.length - 2, bisectRight(times, t) - 1));
+  return i + (t - times[i]) / (times[i + 1] - times[i]);
+}
+
+function figureWeight(e, u, age) {
+  const phase = get(e, "direction", 1) > 0 ? age : 1 - age;
+  const crest = (d, w) => {
+    const v = Math.max(0, 1 - Math.abs(d) / w);
+    return v * v * (3 - 2 * v);
+  };
+  const row = u.row / Math.max(1, u.rows - 1);
+  if (e.stage === "ring") return crest(Math.hypot(u.x, u.z) - phase * 44, 10);
+  if (e.stage === "runway") return crest(u.z - (phase * 104 - 52), 15);
+  if (e.stage === "heat") {
+    const d = phase * 1.6 - 0.15 - row;
+    return d < 0 ? crest(d, 0.15) : Math.exp(-4 * d);
+  }
+  if (e.stage === "reactor") return 0.775 + 0.225 * Math.cos(2 * Math.atan2(u.z + 70, u.x) - phase * 2 * Math.PI);
+  return crest(row - phase, 0.3);
+}
+
+// The length of a beat around `at` (cooker/timing.py: period).
+export function beatPeriod(map, at) {
+  const fallback = 60000 / Math.max(1, map.tempo.bpm), beats = map.beats_ms || [];
+  if (beats.length < 4) return fallback;
+  let i = bisectRight(beats, at);
+  while (i > 0 && beats[i - 1] === at) i--;
+  const near = beats.slice(Math.max(0, i - 4), i + 5);
+  const gaps = near.slice(1).map((b, n) => b - near[n]).filter((g) => g >= 265 && g <= 1500);
+  if (gaps.length < 3) return fallback;
+  const sorted = [...gaps].sort((a, b) => a - b), half = sorted.length >> 1;
+  const mid = sorted.length % 2 ? sorted[half] : (sorted[half - 1] + sorted[half]) / 2;
+  const good = gaps.filter((d) => Math.abs(d - mid) <= mid * 0.18);
+  return good.length >= 3 ? good.reduce((a, b) => a + b, 0) / good.length : fallback;
+}
+
 export class Playback {
   constructor(events, defaultColor, groups) {
     this.events = events;
@@ -47,7 +86,7 @@ export class Playback {
       groups[g] = { on: !dark, bright: dark ? 0.0 : 0.3, color: this.defaultColor, effect: "none", speed: 1.0 };
     }
     this.base = {
-      groups, move: { pattern: "none", speed: 1, range: 1 }, fan: "NORMAL", smoke: 1, laser: "off", laser_colors: null, ball: 0, fog: 0.0,
+      groups, move: { pattern: "none", speed: 1, range: 1 }, fan: "NORMAL", smoke: 1, laser: "off", laser_colors: null, laser_cue: {}, flame_mode: null, ball: 0, fog: 0.0,
       fire: ["", -1.0], at: { flame_burst: -99.0, co2: -99.0, confetti: -99.0 }, sparks_until: -1.0,
     };
     this.next = 0;
@@ -66,11 +105,14 @@ export class Playback {
     if (kind === "movement") state.move = e;
     else if (kind === "fan_speed") state.fan = e.value;
     else if (kind === "smoke") state.smoke = e.value;
-    else if (kind === "lasers") { state.laser = e.value; state.laser_colors = get(e, "colors", null); }
+    else if (kind === "lasers") { state.laser_cue = e; state.laser = e.value; state.laser_colors = get(e, "colors", null); }
     else if (kind === "fog") state.fog = e.value;
     else if (kind === "fire") state.fire = [e.value, e.time + get(FIRE_SECONDS, e.value, 2)];
     else if (kind === "mirrorball") state.ball = e.value;
-    else if (kind === "flame_burst" || kind === "co2" || kind === "confetti") state.at[kind] = e.time;
+    else if (kind === "flame_burst" || kind === "co2" || kind === "confetti") {
+      if (kind === "flame_burst") state.flame_mode = e.value;
+      state.at[kind] = e.time;
+    }
     else if (kind === "sparks") state.sparks_until = e.time + e.duration;
     else {
       for (const g of this.ids(e)) {
@@ -111,7 +153,7 @@ export class Playback {
             k = Math.floor(rel / e.step);
             age = rel - k * e.step;
           }
-          if (age < e.hold) patterns.push({ e, k, left: 1 - age / e.hold, age: age / e.hold, ids: new Set(this.ids(e)) });
+          if (age < e.hold) patterns.push({ e, k, left: e.stage ? 1 : 1 - age / e.hold, age: age / e.hold, ids: new Set(this.ids(e)) });
         }
       } else if (kind === "hits") {
         const k = bisectRight(e.times, rel) - 1;
@@ -141,7 +183,7 @@ export class Playback {
     }
     const [fireKind, fireUntil] = state.fire;
     return {
-      groups, patterns, move: state.move, fan: state.fan, smoke: state.smoke, laser: state.laser, laser_colors: state.laser_colors, fog: state.fog,
+      laser_cue: state.laser_cue, flame_mode: state.flame_mode, groups, patterns, move: state.move, fan: state.fan, smoke: state.smoke, laser: state.laser, laser_colors: state.laser_colors, fog: state.fog,
       screen, fire: t < fireUntil ? fireKind : "", ball: state.ball, flame: t - state.at.flame_burst, co2: t - state.at.co2,
       confetti: t - state.at.confetti, sparks: state.sparks_until - t,
     };
@@ -181,6 +223,7 @@ export function weight(pattern, unit) {
   const slots = Math.min(columns, 6);
   const slot = Math.floor((unit.col * slots) / columns); // 0 = middle
   const m = pymod(k, slots);
+  if (e.stage) return figureWeight(e, unit, age);
   const name = e.pattern;
   if (name === "pulse") return 1.0;
   if (name === "wave") {
@@ -202,13 +245,17 @@ export function weight(pattern, unit) {
 }
 
 // Colour and brightness of one light of one group at time t (Stage.level).
-export function level(state, group, item, t, calm) {
+export function level(state, group, item, t, calm, bpm = 120) {
   const s = state.groups[group];
   let effect = s.effect;
   if (calm && ["chase", "alternate", "strobe", "flash"].includes(effect)) effect = "breathe";
   const i = item.col, v = s.speed;
   let f = 1.0;
-  if (effect === "breathe") f = 0.6 + 0.4 * Math.sin(t * v * 1.2);
+  if (effect !== "flash" && effect !== "strobe") t *= Math.min(bpm / 120, 1.3);
+  if (effect === "pulse") f = 0.6 + 0.4 * Math.sin(t * v * 3);
+  else if (effect === "sequence") f = i / item.cols <= pymod(t * v * 0.25, 1.3) ? 1 : 0.08;
+  else if (effect === "flash") f = pymod(t * Math.min(v * 2, 3), 1) < 0.3 ? 1.2 : 0.15;
+  else if (effect === "breathe") f = 0.6 + 0.4 * Math.sin(t * v * 1.2);
   else if (effect === "wave") f = 0.6 + 0.4 * Math.sin(t * v * 2.5 - i * 0.45);
   else if (effect === "chase") f = pymod(Math.trunc(t * Math.min(v * 4, 6)) - i, 6) < 2 ? 1.0 : 0.15;
   else if (effect === "alternate") f = pymod(Math.trunc(t * Math.min(v * 2, 3)) + i, 2) === 0 ? 1.0 : 0.15;
@@ -226,5 +273,7 @@ export function level(state, group, item, t, calm) {
     }
   }
   if (group === "DANCE_FLOOR" && !calm) b = (b - 0.12) / 0.5; // the game raises the contrast of the tiles
+  if (group === "FAN_LIGHTING") b = Math.max(0.55, b);
+  if (group === "STROBES" && calm) b = 0;
   return [color, Math.min(1.0, Math.max(0.0, b))];
 }
