@@ -22,23 +22,26 @@ gives you a text to paste into the game. The song stays on your computer and is 
 
 | System | Python (64-bit) | Start with | Stand-alone app |
 |---|---|---|---|
-| Windows 10 or 11 | 3.11 or newer | `start_windows.bat` | yes, `build_windows.bat` or the Windows workflow |
+| Windows 10 or 11 | 3.11 or newer | `start_windows.bat` | yes, see below, or `build_windows.bat` |
 | macOS, Apple Silicon (M1 and newer) | 3.11 or newer | `bash start_mac_linux.sh` | yes, see below |
 | macOS, Intel | 3.11, 3.12 or 3.13 | `bash start_mac_linux.sh` | yes, see below |
 | Linux (x86_64) | 3.11 or newer | `bash start_mac_linux.sh` | yes, see below |
 
 Python 3.12–3.14 is best. On 3.15 the program runs, but without the AI models (ONNX Runtime has no 3.15 build yet).
 
-### Ready-made programs for macOS and Linux (no Python needed)
-On GitHub open **Actions → Build Mac and Linux apps**, pick the newest green run and download from **Artifacts**
+### Ready-made programs (no Python needed)
+On GitHub open **Actions → Build apps**, pick the newest green run and download from **Artifacts**
 (you have to be signed in to GitHub; GitHub keeps them for 90 days).
 
 | File | For |
 |---|---|
+| `CookerAnalyzer-Windows` | Windows 10 or 11 |
 | `CookerAnalyzer-macOS-AppleSilicon` | Macs with M1 or newer |
 | `CookerAnalyzer-macOS-Intel` | older Macs with an Intel processor |
 | `CookerAnalyzer-Linux` | 64-bit Linux (built on Ubuntu 22.04) |
 
+- **Windows:** unpack the ZIP into its own folder and run `CookerAnalyzer.exe`. The program is not signed, so Windows may
+  warn you: press **More info → Run anyway**.
 - **macOS:** unpack twice (GitHub wraps the file in one more ZIP) and drag **Cooker Room Analyzer** to Applications.
   The program is not signed with an Apple developer account, so the first start is blocked. Open **System Settings →
   Privacy & Security**, scroll down and press **Open Anyway**.

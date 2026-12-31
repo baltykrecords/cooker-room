@@ -24,23 +24,26 @@ Nazwy przycisków są po angielsku, dokładnie tak jak w programie.
 
 | System | Python (64-bit) | Uruchamianie | Samodzielna aplikacja |
 |---|---|---|---|
-| Windows 10 lub 11 | 3.11 lub nowszy | `start_windows.bat` | tak, `build_windows.bat` albo workflow dla Windows |
+| Windows 10 lub 11 | 3.11 lub nowszy | `start_windows.bat` | tak, patrz niżej, albo `build_windows.bat` |
 | macOS, Apple Silicon (M1 i nowsze) | 3.11 lub nowszy | `bash start_mac_linux.sh` | tak, patrz niżej |
 | macOS, Intel | 3.11, 3.12 lub 3.13 | `bash start_mac_linux.sh` | tak, patrz niżej |
 | Linux (x86_64) | 3.11 lub nowszy | `bash start_mac_linux.sh` | tak, patrz niżej |
 
 Najlepiej Python 3.12–3.14. Na 3.15 program działa, ale bez modeli AI (ONNX Runtime nie ma jeszcze wersji dla 3.15).
 
-### Gotowe programy na macOS i Linuxa (bez instalowania Pythona)
-Na GitHubie otwórz **Actions → Build Mac and Linux apps**, wybierz najnowszy zielony przebieg i pobierz plik
+### Gotowe programy (bez instalowania Pythona)
+Na GitHubie otwórz **Actions → Build apps**, wybierz najnowszy zielony przebieg i pobierz plik
 z sekcji **Artifacts** (trzeba być zalogowanym na GitHubie; pliki są trzymane 90 dni).
 
 | Plik | Dla kogo |
 |---|---|
+| `CookerAnalyzer-Windows` | Windows 10 lub 11 |
 | `CookerAnalyzer-macOS-AppleSilicon` | Maki z M1 lub nowszym |
 | `CookerAnalyzer-macOS-Intel` | starsze Maki z procesorem Intel |
 | `CookerAnalyzer-Linux` | 64-bitowy Linux (budowany na Ubuntu 22.04) |
 
+- **Windows:** rozpakuj ZIP do osobnego folderu i uruchom `CookerAnalyzer.exe`. Program nie jest podpisany, więc Windows
+  może ostrzegać: kliknij **Więcej informacji → Uruchom mimo to**.
 - **macOS:** rozpakuj dwa razy (GitHub pakuje plik w jeszcze jeden ZIP) i przeciągnij **Cooker Room Analyzer** do
   Aplikacji. Program nie jest podpisany kontem deweloperskim Apple, więc pierwsze uruchomienie zostanie zablokowane.
   Wejdź w **Ustawienia systemowe → Prywatność i ochrona**, przewiń w dół i kliknij **Otwórz mimo to**.

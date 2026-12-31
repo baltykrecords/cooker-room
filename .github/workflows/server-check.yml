@@ -1,0 +1,28 @@
+# Can the engine run on an ARM64 Linux server (like Oracle Ampere) in a slim Python container, from ready-made
+# packages only? The result is shown as a notice on the run page.
+name: Server check (ARM64)
+on:
+  workflow_dispatch:
+  push:
+    branches: [builds]
+jobs:
+  arm64:
+    runs-on: ubuntu-24.04-arm
+    container: python:3.12-slim
+    env:
+      COOKER_MODELS: /tmp/models
+      COOKER_CACHE: /tmp/cache
+    steps:
+      - uses: actions/checkout@v6
+      - name: Install without compiling anything
+        run: >
+          pip install --only-binary=:all: numpy==2.5.4 scipy==1.18.1 librosa==1.0.1 soundfile==0.14.0
+          onnx==1.24.0 onnxruntime==1.32.0
+      - run: python setup_models.py --yes
+      - name: Analyse a 3.5 minute track on two cores
+        run: |
+          python tools/test_audio.py /tmp/test.wav 214
+          result=$(OMP_NUM_THREADS=2 python -c "import os,runpy,sys; os.sched_setaffinity(0,{0,1}); sys.argv=['x','/tmp/test.wav']; runpy.run_path('tools/server_check.py')")
+          echo "::notice title=ARM64 result::$result"
+      - name: Sizes
+        run: echo "::notice title=Disk::libraries $(du -sh /usr/local/lib/python3.12/site-packages | cut -f1), models $(du -sh /tmp/models | cut -f1)"

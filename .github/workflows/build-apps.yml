@@ -1,6 +1,6 @@
-# Builds the macOS and Linux programs in the cloud and tries each one before offering it for download.
-# GitHub > Actions > Build Mac and Linux apps > Run workflow (or push to the "builds" branch).
-name: Build Mac and Linux apps
+# Builds the Windows, macOS and Linux programs in the cloud and tries each one before offering it for download.
+# GitHub > Actions > Build apps > Run workflow (or push to the "builds" branch).
+name: Build apps
 on:
   workflow_dispatch:
   push:
@@ -11,14 +11,15 @@ jobs:
       fail-fast: false
       matrix:
         include:
+          - { os: windows-latest, name: CookerAnalyzer-Windows }
           - { os: ubuntu-22.04, name: CookerAnalyzer-Linux }
           - { os: macos-26, name: CookerAnalyzer-macOS-AppleSilicon }
           - { os: macos-15-intel, name: CookerAnalyzer-macOS-Intel }
     name: ${{ matrix.name }}
     runs-on: ${{ matrix.os }}
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v6
         with: { python-version: "3.12" }
       - name: System libraries (Linux)
         if: runner.os == 'Linux'
@@ -34,18 +35,15 @@ jobs:
       - name: Try the built program (model download, analysis, window)
         shell: bash
         run: |
-          if [ "$RUNNER_OS" = macOS ]; then app="$PWD/dist/Cooker Room Analyzer.app/Contents/MacOS/CookerAnalyzer"
-          else app="$PWD/dist/CookerAnalyzer/CookerAnalyzer"; fi
+          case "$RUNNER_OS" in
+            macOS) app="$PWD/dist/Cooker Room Analyzer.app/Contents/MacOS/CookerAnalyzer" ;;
+            Windows) app="$PWD/dist/CookerAnalyzer/CookerAnalyzer.exe" ;;
+            *) app="$PWD/dist/CookerAnalyzer/CookerAnalyzer" ;;
+          esac
           work="$RUNNER_TEMP/try" && mkdir -p "$work"
-          python -c "
-          import numpy as np, soundfile as sf, sys
-          sr = 44100; t = np.arange(sr * 40) / sr
-          beat = (t * 2) % 1
-          kick = np.sin(2 * np.pi * 60 * t) * np.exp(-beat * 18)
-          hat = np.random.default_rng(1).standard_normal(len(t)) * np.exp(-((t * 4) % 1) * 30) * 0.15
-          tone = 0.15 * np.sin(2 * np.pi * 220 * t) * (t > 16)
-          sf.write(sys.argv[1], np.clip(0.7 * kick + hat + tone, -1, 1), sr)
-          " "$work/test.wav"
+          # keep the test's downloads out of the folder that gets packed
+          export COOKER_MODELS="$work/models" COOKER_CACHE="$work/cache"
+          python tools/test_audio.py "$work/test.wav" 40
           "$app" --setup-models "$work/setup.txt"; cat "$work/setup.txt"; echo; grep -q '^OK' "$work/setup.txt"
           "$app" --selftest "$work/test.wav" "$work/self.txt"; cat "$work/self.txt"; echo
           grep -q "^OK .*Beat This.*errors=\[\]" "$work/self.txt"
@@ -54,11 +52,12 @@ jobs:
           if kill -0 $pid; then echo "The window starts."; kill $pid; else cat "$work/gui.log"; exit 1; fi
           cat "$work/gui.log"; ! grep -q Traceback "$work/gui.log"
       - name: Pack (keeps the run permission and the app bundle intact)
+        if: runner.os != 'Windows'
         shell: bash
         run: |
           if [ "$RUNNER_OS" = macOS ]; then ditto -c -k --keepParent "dist/Cooker Room Analyzer.app" "${{ matrix.name }}.zip"
           else tar -czf "${{ matrix.name }}.tar.gz" -C dist CookerAnalyzer; fi
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v6
         with:
           name: ${{ matrix.name }}
-          path: ${{ matrix.name }}.*
+          path: ${{ runner.os == 'Windows' && 'dist/CookerAnalyzer' || format('{0}.*', matrix.name) }}
