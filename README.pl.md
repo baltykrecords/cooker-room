@@ -394,6 +394,18 @@ Więcej o pomiarach: `docs/VALIDATION.md`. Format presetu: `docs/PRESET_FORMAT.m
 Cooker Room sam pokazuje ostrzeżenie (`CookerRoomUI`). W kopii miejsca bez niego dodaj LocalScript `CookerRoomWarning`
 w StarterPlayer > StarterPlayerScripts i wklej `roblox/CookerRoomWarning.client.lua`. Nie używaj obu naraz.
 
+## Wersja przez przeglądarkę
+Ten sam program w przeglądarce, na serwerze zespołu: instrukcja w [deploy/README.md](deploy/README.md).
+Różnice względem programu na komputer: utwór jest wysyłany na serwer i znika z niego najpóźniej po godzinie, zapis
+projektu to pobranie pliku, analizowany jest jeden utwór naraz, a domyślny limit to 10 minut. Wymaga hasła zespołu.
+Okno jest po polsku, angielsku i portugalsku (PL | EN | PT). Czekający widzą swoje miejsce w kolejce.
+Strona klubu leży w [site/](site/README.md).
+
+Na własnym komputerze (macOS i Linux):
+
+    pip install -r cooker/web/requirements.txt && python setup_models.py
+    COOKER_PASSWORD=dlugie-haslo python -m cooker.web          # potem http://127.0.0.1:8000
+
 ## Testy
     python -m unittest discover -s tests -t .
     python -m tests.evaluate

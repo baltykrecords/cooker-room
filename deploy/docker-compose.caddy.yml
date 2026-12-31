@@ -1,0 +1,11 @@
+# For a server where Caddy already runs in its own compose project: join its network, so it reaches cooker_web by name.
+# docker compose -f deploy/docker-compose.yml -f deploy/docker-compose.caddy.yml up -d --build
+# (with COMPOSE_FILE=docker-compose.yml:docker-compose.caddy.yml in deploy/.env the two -f are not needed)
+services:
+  cooker_web:
+    networks: [default, proxy]
+
+networks:
+  proxy:
+    external: true
+    name: ${COOKER_PROXY_NETWORK:?set COOKER_PROXY_NETWORK to the network Caddy is on}

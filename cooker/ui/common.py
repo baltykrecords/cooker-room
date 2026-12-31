@@ -1,25 +1,10 @@
 """Time formatting and small widgets shared by the interface."""
-import re
 
 from PySide6.QtCore import Qt
 from PySide6.QtGui import QColor
 from PySide6.QtWidgets import QColorDialog, QLineEdit, QPushButton
 
-
-def fmt(ms):
-    ms = max(0, int(round(ms)))
-    return f"{ms // 3600000:02d}:{ms // 60000 % 60:02d}:{ms // 1000 % 60:02d}.{ms % 1000:03d}"
-
-
-def parse_time(text):
-    """'00:01:23.450', '1:23.45' or plain seconds -> milliseconds, or None."""
-    parts = str(text).strip().replace(",", ".").split(":")
-    if not 1 <= len(parts) <= 3 or not all(re.fullmatch(r"\d+(\.\d*)?", p) for p in parts):
-        return None
-    total = 0.0
-    for p in parts:
-        total = total * 60 + float(p)
-    return int(round(total * 1000))
+from ..editing import fmt, parse_time
 
 
 class TimeEdit(QLineEdit):

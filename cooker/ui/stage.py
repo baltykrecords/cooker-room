@@ -6,51 +6,8 @@ from PySide6.QtCore import QPointF, QRectF, Qt
 from PySide6.QtGui import QColor, QPainter, QPen, QPolygonF, QRadialGradient
 from PySide6.QtWidgets import QWidget
 
-from .. import preset as preset_mod, rig
-from ..design import GROUPS
-
-
-def _layout():
-    f = {g: [] for g in GROUPS}
-
-    def add(g, x, z, **extra):
-        f[g].append(dict(x=x, z=z, **extra))
-
-    sizes = {"DANCE_FLOOR": dict(w=5, h=5)}
-    for g, points in rig.POINTS.items():  # as read from the club
-        for x, z in points:
-            add(g, x, z, **sizes.get(g, {}))
-    for k in range(8):
-        a = k * math.pi / 4 + math.pi / 8
-        add("HEATING_ELEMENTS", math.cos(a) * 16, math.sin(a) * 16, ang=a, len=12)
-        add("DJ_BOOTH_LEDS", math.cos(a) * 12.5, -57 + math.sin(a) * 4.5, ang=a + math.pi / 2, len=5)
-        add("FLOOR_LEDS", math.cos(a - math.pi / 8) * 19, math.sin(a - math.pi / 8) * 19, ang=a + 3 * math.pi / 8, len=9)
-    for x, z in ((3, 0), (9, 6), (6, 9), (15, 12), (12, 15), (15, 0)):  # the short bars in the seams between the tiles
-        for sx, sz in {(x, z), (-x, z), (x, -z), (-x, -z), (z, x), (-z, x), (z, -x), (-z, -x)} if z == 0 else {(x, z), (-x, z), (x, -z), (-x, -z)}:
-            add("FLOOR_LEDS", sx, sz, ang=math.pi / 2 if abs(sx) > abs(sz) else 0, len=3.5)
-    for z in (-55, -43, 43, 52):
-        for x in (-30, -8, 8, 30):
-            add("HEATING_ELEMENTS", x, z, ang=0, len=11)
-    for k in range(-3, 4):
-        add("MAIN_CEILING_LEDS", k * 9, -35, w=8, h=1), add("MAIN_CEILING_LEDS", k * 9, 35, w=8, h=1)
-    for z in range(-45, 46, 10):
-        add("WALL_LEDS", -63, z, w=1, h=6), add("WALL_LEDS", 63, z, w=1, h=6)
-        add("TERRACE_LEDS", -44.6, z, w=1, h=9), add("TERRACE_LEDS", 44.6, z, w=1, h=9)
-    for k in range(24):
-        add("FAN_LIGHTING", math.cos(k * math.pi / 12) * 13, -70 + math.sin(k * math.pi / 12) * 4, w=2, h=1.4)
-    for x in (-52, -30, 30, 52):
-        add("DECORATIVE_LEDS", x, -62, w=4, h=1)
-    for x in (-50, -44, -38):
-        add("ENTRANCE_LEDS", x, 70, w=4, h=2)
-    for z in (-10, 8, 26):
-        add("COOLING_ZONE_LEDS", -74, z, w=2, h=8)
-    for group, items in f.items():
-        for item, ranks in zip(items, rig.units([(p["x"], p["z"]) for p in items])):
-            item.update(ranks)
-    return f
-
-
-FIXTURES = _layout()
+from .. import preset as preset_mod
+from ..editing import FIXTURES
 
 
 class Stage(QWidget):

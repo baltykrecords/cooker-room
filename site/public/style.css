@@ -1,0 +1,69 @@
+@font-face{font-family:Oxanium;font-weight:600;font-display:swap;src:url(fonts/oxanium-latin-600-normal.woff2) format("woff2");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+2000-206F,U+2212}
+@font-face{font-family:Oxanium;font-weight:600;font-display:swap;src:url(fonts/oxanium-latin-ext-600-normal.woff2) format("woff2");unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF}
+@font-face{font-family:Oxanium;font-weight:800;font-display:swap;src:url(fonts/oxanium-latin-800-normal.woff2) format("woff2");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+2000-206F,U+2212}
+@font-face{font-family:Oxanium;font-weight:800;font-display:swap;src:url(fonts/oxanium-latin-ext-800-normal.woff2) format("woff2");unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF}
+@font-face{font-family:Barlow;font-weight:400;font-display:swap;src:url(fonts/barlow-latin-400-normal.woff2) format("woff2");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+2000-206F,U+2212}
+@font-face{font-family:Barlow;font-weight:400;font-display:swap;src:url(fonts/barlow-latin-ext-400-normal.woff2) format("woff2");unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF}
+@font-face{font-family:Barlow;font-weight:600;font-display:swap;src:url(fonts/barlow-latin-600-normal.woff2) format("woff2");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+2000-206F,U+2212}
+@font-face{font-family:Barlow;font-weight:600;font-display:swap;src:url(fonts/barlow-latin-ext-600-normal.woff2) format("woff2");unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF}
+
+:root { --ember: #ff4d00; --text: #f6e7de; --soft: #c3a99b; }
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html { background: #000; color-scheme: dark; }
+body { font: 400 1.125rem/1.6 Barlow, system-ui, sans-serif; color: var(--text); overflow-x: hidden; }
+html[data-lang="pl"] span[lang]:not([lang="pl"]), html[data-lang="en"] span[lang]:not([lang="en"]), html[data-lang="pt"] span[lang]:not([lang="pt-BR"]) { display: none; }
+
+header { min-height: min(92vh, 54rem); display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center;
+  padding: 5rem 1.25rem 4rem; position: relative; background: radial-gradient(60% 55% at 50% 42%, #2a0b00 0%, #000 100%); }
+.baltyk { position: absolute; top: 1rem; left: 1.25rem; padding: .25rem; opacity: .85; }
+.baltyk:hover { opacity: 1; }
+.baltyk img { display: block; width: clamp(6.5rem, 12vw, 8.5rem); height: auto; }
+.langs { position: absolute; top: 1.25rem; right: 1.25rem; display: flex; border: 1px solid #5a2a14; }
+.langs button { font: 600 1rem Barlow, system-ui, sans-serif; color: var(--soft); background: none; border: 0; padding: .45rem .75rem; cursor: pointer; }
+.langs button + button { border-left: 1px solid #5a2a14; }
+.langs button:hover { color: var(--text); }
+.langs button[aria-pressed="true"] { color: var(--ember); }
+h1 { width: min(34rem, 84vw); line-height: 0; }
+.logo { width: 100%; height: auto; overflow: visible; filter: drop-shadow(0 0 6px rgba(255, 77, 0, .5)) drop-shadow(0 0 22px rgba(255, 77, 0, .28)); }
+.logo .cold { fill: #3a1304; }
+.logo .hot, .logo .words { fill: var(--ember); }
+.logo .heat { transform-box: fill-box; transform-origin: left; animation: heat 1.8s cubic-bezier(.45, .05, .3, 1) .2s both; }
+.logo .words { animation: warm 1.4s ease-out 1.3s both; }
+@keyframes heat { from { transform: scaleX(0); } }
+@keyframes warm { from { fill: #3a1304; } }
+.lead { font: 600 clamp(1.35rem, 3.2vw, 2rem)/1.35 Oxanium, system-ui, sans-serif; max-width: 30ch; margin-top: 2.5rem; text-wrap: balance; }
+.actions { display: flex; flex-wrap: wrap; gap: 1rem; justify-content: center; margin-top: 2.25rem; }
+.actions a { font: 800 1.1rem Oxanium, system-ui, sans-serif; text-decoration: none; padding: .9rem 1.8rem; border-radius: 999px; border: 2px solid var(--ember); }
+.play { background: var(--ember); color: #140400; }
+.play:hover { background: #ff6a24; border-color: #ff6a24; }
+.group { color: var(--text); }
+.group:hover { background: #2a0e03; }
+:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
+
+main { max-width: 76rem; margin: 0 auto; padding: 0 1.25rem; }
+.room { display: grid; grid-template-columns: minmax(0, 1.9fr) minmax(0, 1fr); gap: 3rem; align-items: center; padding: 4.5rem 0; }
+.room img { display: block; width: 100%; height: auto; border-bottom: 4px solid var(--light); box-shadow: 0 22px 60px -30px var(--light); }
+.about { border-left: 6px solid var(--light); border-radius: 3px; padding-left: 1.25rem; }
+h2 { font: 800 clamp(1.8rem, 3.6vw, 2.7rem)/1.1 Oxanium, system-ui, sans-serif; margin-bottom: .75rem; text-wrap: balance; }
+.about p { color: var(--soft); max-width: 36ch; }
+.room:nth-child(even) { grid-template-columns: minmax(0, 1fr) minmax(0, 1.9fr); }
+.room:nth-child(even) img { order: 2; }
+.r-entrance, .r-cooling { grid-template-columns: minmax(0, 1fr) !important; gap: 1.75rem; }
+.r-entrance img, .r-cooling img { order: 0 !important; }
+.r-fan { grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr) !important; }
+.r-fan img { max-width: 31rem; justify-self: end; }
+.r-battle img { max-width: 30rem; }
+
+/* the walk ends in the cold room: the whole floor of the page turns blue */
+.r-cooling { position: relative; isolation: isolate; padding-bottom: 6rem; }
+.r-cooling::before { content: ""; position: absolute; z-index: -1; inset: 0 calc(50% - 50vw); background: linear-gradient(#000, #03202c 45%, #052b3b); }
+.r-cooling .about p { color: #b5dbe8; }
+
+footer { background: #052b3b; color: #b5dbe8; font-size: 1rem; padding: 2.5rem 1.25rem 3rem; text-align: center; }
+footer p { max-width: 62ch; margin: .5rem auto; }
+
+@media (max-width: 52rem) {
+  .room, .room:nth-child(even), .r-fan { grid-template-columns: minmax(0, 1fr) !important; gap: 1.5rem; padding: 3rem 0; }
+  .room img { order: 0 !important; justify-self: center !important; }
+}
+@media (prefers-reduced-motion: reduce) { .logo .heat, .logo .words { animation: none; } }

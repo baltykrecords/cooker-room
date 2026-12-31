@@ -1,0 +1,23 @@
+# The public Cooker Room page: plain files, served to Caddy over the shared network.
+name: cooker-room-site
+
+services:
+  cookerroom_site:
+    image: caddy:2-alpine
+    container_name: cookerroom_site
+    restart: unless-stopped
+    command: caddy file-server --root /srv --listen :80
+    volumes:
+      - ./public:/srv:ro,Z
+    networks: [proxy]
+    mem_limit: 128m
+    logging:
+      driver: json-file
+      options:
+        max-size: "5m"
+        max-file: "2"
+
+networks:
+  proxy:
+    external: true
+    name: baltyk-records_default

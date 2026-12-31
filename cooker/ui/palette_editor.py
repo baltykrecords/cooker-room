@@ -3,12 +3,8 @@ from PySide6.QtGui import QColor, QIcon, QPainter, QPixmap
 from PySide6.QtWidgets import QDialog, QDialogButtonBox, QFormLayout, QLabel, QLineEdit, QVBoxLayout
 
 from .. import design
+from ..editing import PALETTE_SLOTS as SLOTS
 from .common import ColorButton
-
-# what each of the six colours is used for
-SLOTS = (("Main", "floor, heating coils, walls"), ("Second", "ceiling, moving heads, tubes"), ("Accent", "DJ booth, hits, lasers"),
-         ("Highlight", "fills and vocal touches"), ("Deep", "dark base in quiet parts"), ("Flash", "flashes and sparks"))
-
 
 def pixmap(colors, width=72, height=12):
     image = QPixmap(width, height)

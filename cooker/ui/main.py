@@ -13,6 +13,7 @@ from PySide6.QtWidgets import (QAbstractItemView, QApplication, QCheckBox, QComb
                                QTableWidgetItem, QTabWidget, QTextEdit, QToolBar, QVBoxLayout, QWidget)
 
 from .. import __version__, chorus, design, instruments, ml, models, palettes, pipeline, preset, quality, structure
+from ..editing import FLASH_WARNING, FX_NAMES, FX_TYPES, QUALITY_LABELS, TEMPLATES, compose, parse_list, signature
 from .common import STYLE, ColorButton, TimeEdit, fmt, parse_time
 from .player import Player
 from .insight import Activation
@@ -23,23 +24,6 @@ from .stage import Stage
 from .suggestions import Suggestions
 from .tutorial import Tutorial, seen as tutorial_seen
 from .timeline import LANE_NAMES, LANE_ORDER, SNAPS, Timeline
-
-TEMPLATES = {
-    "pattern": dict(groups=["DANCE_FLOOR"], pattern="center_out", dur=8000, step=500, hold=450, intensity=0.8),
-    "pulse": dict(groups=["SPOTLIGHTS"], dur=800, intensity=0.9), "fade": dict(groups=["HEATING_ELEMENTS"], color="#FF6A00", dur=4000, intensity=0.7),
-    "set_color": dict(groups=["HEATING_ELEMENTS"], color="#FF6A00"), "set_intensity": dict(groups=["HEATING_ELEMENTS"], intensity=0.5),
-    "flash": dict(groups=["MOVING_HEADS"], color="#FFE8CC", dur=150, intensity=1.0), "strobe": dict(groups=["STROBES"], dur=1000, rate=2.0, intensity=0.6),
-    "effect": dict(groups=["PIXEL_TUBES"], effect="wave", speed=1.0), "movement": dict(pattern="sweep", speed=0.5, range=1.0),
-    "lasers": dict(value="fan"), "mirrorball": dict(value=1.0), "smoke": dict(value=2), "fan_speed": dict(value="HIGH"),
-    "flame_burst": dict(value="DOUBLE BURST"), "co2": {}, "sparks": dict(dur=3000), "confetti": {},
-    "fire": dict(value="columns"), "fog": dict(value=1.0), "screen_strobe": dict(dur=2000, rate=2.5),
-}
-FX_NAMES = {"smoke": "Smoke", "fog": "Floor fog", "co2": "CO2 jets", "flames": "Flames and stage fire", "sparks": "Spark fountains",
-            "confetti": "Confetti", "strobes": "Strobe lamps", "screen_strobe": "Full-screen strobe", "blinders": "Blinders", "lasers": "Lasers",
-            "mirror": "Mirror ball"}
-FX_TYPES = {"smoke": ("smoke",), "fog": ("fog",), "co2": ("co2",), "flames": ("flame_burst", "fire"), "sparks": ("sparks",),
-            "confetti": ("confetti",), "strobes": ("strobe",), "screen_strobe": ("screen_strobe",), "lasers": ("lasers",), "mirror": ("mirrorball",)}
-
 
 class Worker(QThread):
     progress = Signal(str, float)
@@ -60,33 +44,6 @@ class Worker(QThread):
             self.failed.emit("Not enough memory. Turn on low memory mode or stem separation off, under Performance.")
         except Exception as error:  # shown to the user with the reason
             self.failed.emit(f"{type(error).__name__}: {error}")
-
-
-def compose(music_map, settings, only=None):
-    events = design.generate(music_map, settings, only)
-    if settings["quality_pass"] and only is None and settings["mode"] != "manual":
-        improved, _ = quality.improve(events, music_map, settings)
-        if design.fits(improved):
-            events = improved
-    return events
-
-
-FLASH_WARNING = ("<b>Photosensitivity warning.</b> Strobes and flashing lights can trigger seizures. If you use them, "
-                 "warn visitors before they see the show and let them turn flashing down. Flashes stay at 3 a second or fewer, "
-                 "but that does not make them safe for everyone.")
-
-
-def signature(e):
-    return f"{e['type']}|{e['t']}|{','.join(e.get('groups') or [])}"
-
-
-def parse_list(text, maximum):
-    out = set()
-    for part in text.split(","):
-        a, _, b = part.strip().partition("-")
-        if a.isdigit():
-            out.update(range(int(a), min(maximum, int(b) if b.isdigit() else int(a)) + 1))
-    return sorted(x for x in out if x >= 1)
 
 
 class Window(QMainWindow):
@@ -651,11 +608,7 @@ class Window(QMainWindow):
         result, issues, timeline = quality.evaluate(data, self.map, self.settings)
         self.activation.show_data(timeline, self.map["sections"])
         self.quality_list.clear()
-        labels = {"groups_active_average": "Fixture groups lit, on average", "brightness_average": "Room fullness (0-1)", "brightness_variation": "Contrast over time",
-                  "composition_changes_per_minute": "Composition changes per minute", "longest_static_s": "Longest unchanged stretch (s)", "empty_seconds": "Seconds with the room nearly empty",
-                  "drop_contrast": "Drop or chorus lift (times brighter)", "repeated_phrases": "Phrases identical to the one before", "groups_used": "Fixture groups used",
-                  "colours_outside_palette": "Colours outside the palette", "flashes_per_minute": "Flashes per minute", "major_effects": "Major effects"}
-        for key, label in labels.items():
+        for key, label in QUALITY_LABELS.items():
             self.quality_list.addItem(f"{label}: {result[key]}")
         for kind, t, _amount, text in issues:
             self.quality_list.addItem("Weak spot: " + text)

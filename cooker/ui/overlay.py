@@ -4,44 +4,8 @@ import time
 from PySide6.QtCore import QEvent, Qt, QTimer, Signal
 from PySide6.QtWidgets import QFrame, QGridLayout, QHBoxLayout, QLabel, QProgressBar, QPushButton, QVBoxLayout, QWidget
 
+from ..editing import STEPS, Progress, duration_words
 from . import logo
-
-# id, what the user reads, stage names reported by the analysis, share of the whole job (from timing runs)
-STEPS = [("read", "Reading the audio", ("Reading audio",), 0.02),
-         ("separate", "Separating vocals, piano, drums and bass", ("Separating", "Isolating"), 0.38),
-         ("beats", "Finding beats and bars", ("Finding beats",), 0.24),
-         ("instruments", "Recognizing instruments", ("Recognising instruments",), 0.28),
-         ("structure", "Working out the song's structure", ("Drums", "Bass", "Vocals", "Melody", "Instruments and chords", "Structure"), 0.05),
-         ("design", "Designing the light show", ("Designing",), 0.03)]
-
-
-def duration_words(seconds):
-    seconds = int(round(seconds))
-    return f"{seconds} s" if seconds < 60 else f"{seconds // 60} min {seconds % 60:02d} s"
-
-
-class Progress:
-    """Turns the stage reports into one percentage that only moves forward."""
-
-    def __init__(self):
-        self.step, self.value, self.inside = 0, 0.0, 0.0
-
-    def update(self, stage, fraction):
-        for i, (key, _label, names, _share) in enumerate(STEPS):
-            if stage.startswith(names):
-                break
-        else:
-            return
-        if key == "instruments":  # two models run one after the other
-            fraction = 0.5 + fraction / 2 if "MSD" in stage else fraction / 2 if "MTT" in stage else 0
-        elif key == "structure":
-            fraction = max(0.0, min(1.0, (fraction - 0.1) / 0.75))
-        if i < self.step:
-            return
-        self.step, self.inside = i, max(0.0, min(1.0, fraction))
-        done = sum(s[3] for s in STEPS[:i]) + STEPS[i][3] * self.inside
-        self.value = max(self.value, min(0.995, done))
-
 
 class Overlay(QWidget):
     cancel = Signal()

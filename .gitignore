@@ -13,3 +13,6 @@ __pycache__/
 *.flac
 *.ogg
 *.cooker.json
+# the server password
+deploy/.env
+web-data/

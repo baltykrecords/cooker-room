@@ -1,0 +1,5 @@
+*
+!setup_models.py
+!cooker
+**/__pycache__
+**/*.pyc

@@ -1,0 +1,10 @@
+# The web version: the engine and a small web server. No desktop interface (PySide6, sounddevice).
+numpy==2.5.4
+scipy==1.18.1
+librosa==1.0.1
+soundfile==0.14.0
+onnx==1.24.0
+onnxruntime==1.32.0
+certifi
+fastapi==0.170.8
+uvicorn==0.58.0

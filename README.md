@@ -398,6 +398,18 @@ Cooker Room shows the warning itself (`CookerRoomUI`). In a copy of the place wi
 `CookerRoomWarning` to StarterPlayer > StarterPlayerScripts and paste `roblox/CookerRoomWarning.client.lua` into it.
 Do not use both at once.
 
+## Web version
+The same program in a browser, for a team server: see [deploy/README.md](deploy/README.md) (in Polish).
+Differences from the desktop app: the track is sent to the server and deleted from it within an hour, saving a project
+downloads a file, one track is analyzed at a time and tracks are limited to 10 minutes by default. It needs a team password.
+The window is in Polish, English and Brazilian Portuguese (PL | EN | PT), and people who wait see their place in the queue.
+The club's public page is in [site/](site/README.md) (in Polish).
+
+To try it on your own computer:
+
+    pip install -r cooker/web/requirements.txt && python setup_models.py
+    COOKER_PASSWORD=a-long-password python -m cooker.web          # then open http://127.0.0.1:8000
+
 ## Tests
     python -m unittest discover -s tests -t .
     python -m tests.evaluate
