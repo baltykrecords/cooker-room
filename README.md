@@ -1,145 +1,367 @@
-# Cooker Room Song Analyzer 3.5
+# Cooker Room Song Analyzer 3.6
 
-A desktop tool that analyses a track on your own computer, drafts a light show for Cooker Room, lets you
-edit it on a timeline, and exports the preset text the game imports.
+Program na komputer: słucha piosenki, sam układa do niej pokaz świateł dla Cooker Room, pozwala go poprawić
+i daje tekst, który wkleja się w grze. Piosenka nie opuszcza Twojego komputera i nie jest wgrywana do Roblox.
 
-## Install and run
+Nazwy przycisków są po angielsku, dokładnie tak jak w programie.
 
-| System | Python (64-bit) | Start with | Standalone app |
+## Spis treści
+1. [Instalacja](#instalacja)
+2. [Szybki start](#szybki-start)
+3. [Górny pasek](#górny-pasek)
+4. [Podgląd klubu](#podgląd-klubu-lewa-strona)
+5. [Zakładki](#zakładki-prawa-strona)
+6. [Oś czasu](#oś-czasu-dół-okna)
+7. [Skróty klawiszowe](#skróty-klawiszowe)
+8. [Efekty: co kiedy się dzieje](#efekty-co-kiedy-się-dzieje)
+9. [W grze](#w-grze)
+10. [Gdy coś nie pasuje](#gdy-coś-nie-pasuje)
+11. [Ograniczenia](#co-program-rozpoznaje-a-czego-nie)
+
+## Instalacja
+
+| System | Python (64-bit) | Uruchamianie | Samodzielna aplikacja |
 |---|---|---|---|
-| Windows 10 or 11 | 3.11 or newer | `start_windows.bat` | yes, `build_windows.bat` |
-| macOS 14 or newer, Apple Silicon (M1 and later) | 3.11 or newer | `bash start_mac_linux.sh` | no |
-| macOS 14 or newer, Intel | 3.11, 3.12 or 3.13 | `bash start_mac_linux.sh` | no |
-| Linux (x86_64) | 3.11 or newer | `bash start_mac_linux.sh` | no |
+| Windows 10 lub 11 | 3.11 lub nowszy | `start_windows.bat` | tak, `build_windows.bat` |
+| macOS 14+, Apple Silicon (M1 i nowsze) | 3.11 lub nowszy | `bash start_mac_linux.sh` | nie |
+| macOS 14+, Intel | 3.11, 3.12 lub 3.13 | `bash start_mac_linux.sh` | nie |
+| Linux (x86_64) | 3.11 lub nowszy | `bash start_mac_linux.sh` | nie |
 
-3.12 to 3.14 are the best choice. Python 3.15 runs the app without the AI models (ONNX Runtime has no build for it yet).
+Najlepiej Python 3.12–3.14. Na 3.15 program działa, ale bez modeli AI (ONNX Runtime nie ma jeszcze wersji dla 3.15).
 
-**Get the files:** on GitHub press **Code → Download ZIP** and unpack it, or run
+**Pobranie:** na GitHubie **Code → Download ZIP** i rozpakuj, albo
 `git clone https://github.com/baltykrecords/cooker-room.git`.
 
-The first start needs the internet: it installs the libraries into a `.venv` folder next to the program and asks about
-each AI model (about 290 MB of models in total). After that everything works offline.
+Pierwsze uruchomienie wymaga internetu: program instaluje biblioteki do folderu `.venv` obok siebie i pyta o każdy
+model AI (razem około 290 MB). Potem działa bez internetu.
 
 ### Windows
-1. Install Python: in Command Prompt run `winget install Python.Python.3.14`, or use the installer from python.org.
-2. Double-click `start_windows.bat`.
+1. Zainstaluj Pythona: w Wierszu polecenia `winget install Python.Python.3.14` albo instalator z python.org.
+2. Kliknij dwukrotnie `start_windows.bat`.
 
-To build a standalone `.exe`, double-click `build_windows.bat`. The result is `dist\CookerAnalyzer\`; keep the whole
-folder together.
+Samodzielny `.exe`: dwuklik na `build_windows.bat`. Wynik jest w `dist\CookerAnalyzer\` (trzymaj cały folder razem).
 
 ### macOS
-1. Install Python: `brew install python@3.13`, or use the installer from python.org.
-2. Open **Terminal**, type `cd ` (with the space), drag the program folder into the window and press Enter.
-3. Run `bash start_mac_linux.sh`.
+1. Zainstaluj Pythona: `brew install python@3.13` albo instalator z python.org.
+2. Otwórz **Terminal**, wpisz `cd ` (ze spacją), przeciągnij folder programu do okna i naciśnij Enter.
+3. `bash start_mac_linux.sh`
 
 ### Linux
-1. Install Python and the two system libraries:
+1. Zainstaluj Pythona i dwie biblioteki systemowe:
 
-   | Distribution | Command |
+   | Dystrybucja | Polecenie |
    |---|---|
    | Ubuntu, Debian, Mint | `sudo apt install python3 python3-venv libportaudio2 libxcb-cursor0` |
    | Fedora | `sudo dnf install python3 portaudio xcb-util-cursor` |
    | Arch | `sudo pacman -S python portaudio xcb-util-cursor` |
 
-2. In the program folder run `bash start_mac_linux.sh`.
+2. W folderze programu: `bash start_mac_linux.sh`
 
-Without PortAudio the app runs but plays no sound. Ubuntu 22.04 ships Python 3.10, which is too old.
+Bez PortAudio program działa, tylko nie gra dźwięku. Ubuntu 22.04 ma Pythona 3.10, a to za stara wersja.
 
-### Update or repair
-- **Update:** `git pull`, or unpack the new ZIP over the old folder so `models` and `.venv` are kept. If the new version
-  needs different libraries, delete `.venv` and start again.
-- **Setup failed or the app does not start:** delete the `.venv` folder and run the start script again.
+### Aktualizacja i naprawa
+- **Aktualizacja:** `git pull` albo rozpakuj nowy ZIP na stary folder (zostaną `models` i `.venv`). Jeśli nowa wersja
+  potrzebuje innych bibliotek, usuń `.venv` i uruchom jeszcze raz.
+- **Instalacja się nie udała albo program nie startuje:** usuń folder `.venv` i uruchom skrypt ponownie.
+- **Sprawdzenie instalacji:** `CookerAnalyzer.exe --selftest piosenka.mp3 raport.txt`
 
-### What has been tested
-Earlier versions have been used on Windows. On Linux a clean install, the tests and a start without a screen passed (Ubuntu
-packages; the Fedora and Arch commands are untested). On macOS only the library versions were checked; nobody has run
-the app there yet.
+Sprawdzone: starsze wersje były używane na Windows. Na Linuksie przeszła czysta instalacja i testy (Ubuntu; polecenia
+dla Fedory i Archa nie były sprawdzane). Na macOS sprawdzono tylko wersje bibliotek, nikt tam programu nie uruchamiał.
 
-## Show energy
-**Energy → Match the track** judges loudness, drum density and tempo. Hard-hitting tracks get **Peak**: the room
-swings on the kick from a dark base, the two halves answer each other, and movers, lasers, flames and CO2 work harder.
-Strobes stay off until you switch them on; the app asks first. Flashes are limited to 3 a second.
+## Szybki start
+1. **Open track** (albo przeciągnij plik na okno). MP3, WAV, FLAC lub OGG, do 15 minut.
+2. Poczekaj na kartę **Your show is ready**. Pierwsza analiza piosenki trwa zwykle od kilkudziesięciu sekund do kilku minut.
+3. Sprawdź części utworu w zakładce **Sections**. Źle rozpoznaną część popraw w kolumnie **Type**.
+4. **Spacja**: odtwórz i oglądaj.
+5. Zakładka **Special effects**: odznacz to, czego nie chcesz.
+6. **Export preset** → **Copy for the game** → w grze **Control → Music sync**.
 
-## Following the music note by note
+Przy pierwszym uruchomieniu program proponuje krótki **samouczek**. Można go pominąć (**Skip**) i otworzyć później
+przyciskiem **Tutorial**. Program otwiera się od razu na całym ekranie.
 
-Since 3.3 the quiet parts (intro, breakdown, bridge, verses without a driving kick) are played note by note instead of
-on a metronome: instrument notes run across the pixel tubes (low in the middle, high out by the walls), sung syllables light the floor and
-spotlights, the voice colours the walls, bass notes bloom in the coils, and when the band stops, the room goes dark.
-Verses with a beat keep the beat on the floor and follow the melody and voice on top. Drops stay as they were, plus the voice.
+## Górny pasek
+| Element | Co robi |
+|---|---|
+| **Open track** | Analizuje plik audio i układa pokaz. |
+| **Cancel** | Widoczny tylko w trakcie analizy. Przerywa ją, nic się nie zmienia. |
+| **Open project** | Otwiera zapisaną pracę (plik `.cooker.json`). Jeśli plik audio został przeniesiony, program poprosi o wskazanie go. |
+| **Save project** | Zapisuje analizę, pokaz, ustawienia i Twoje zmiany. |
+| **Import preset** | Wczytuje gotowy preset (wersje 1–4) do edycji. Najpierw otwórz tę samą piosenkę. Włącza tryb Manual assisted. |
+| **Export preset** | Pokazuje raport sprawdzenia, potem **Copy for the game** (do schowka) albo **Save to file**. Przy błędach (ERROR) eksport jest zablokowany. |
+| **Help** | Skróty i kolejność pracy. |
+| **Tutorial** | Samouczek. |
+| **Mode** | **Professional** (domyślny) i **Automatic** (prawie to samo, trochę spokojniejszy sufit i tuby): program układa cały pokaz. **Manual assisted**: program tylko podpowiada, podpowiedzi nie trafiają do gry, dopóki ich nie zatwierdzisz (**Keep suggestion** / **Keep all**). |
+| **Palette** | Główne kolory piosenki (noszą je refreny). **Auto (per song)** dobiera je do utworu. |
+| **+** | Tworzy własną paletę: nazwa i 6 kolorów (Main, Second, Accent, Highlight, Deep, Flash). Zapisuje się na tym komputerze. |
+| **Density** | Ile dzieje się naraz: **Minimal**, **Balanced**, **Dynamic**, **Intense**. |
+| **Energy** | Jak mocno bije pokaz: **Match the track** (z głośności, perkusji i tempa), **Relaxed**, **Club**, **Peak** (cała sala na stopę). |
 
-Two switches in the Design tab: **Follow the notes, voice and stops** and **Colourful quiet parts (blues and violets)**.
+Jeśli okno jest wąskie, reszta paska chowa się pod strzałką `»`.
 
-A project analysed with an older version has no note data: analyse the track again to get it (the separated stems are
-cached, so this is quick). Pitch is an estimate from the separated stems; without the AI models there is much less to follow.
-No change to the game is needed: these are ordinary preset events.
+## Podgląd klubu (lewa strona)
+Klub widziany z góry, światła w tych samych miejscach co w grze.
 
-## Both sides match
-Since 3.4 every effect is mirrored: lights move in whole columns counted from the middle of the room. The preview uses
-the same rule and the real light positions as the game (`cooker/rig.py`). This needs the matching change in the game's
-`CookerRoomLights` and `CookerRoomMachines` scripts.
+| Element | Co robi |
+|---|---|
+| **Play / Pause**, **Stop**, **Restart** | Odtwarzanie. |
+| Zegar | Aktualny czas (godz:min:s.ms). |
+| **0.5× … 1.5×** | Szybkość odtwarzania. |
+| **Loop** | Zapętla zaznaczone zdarzenia, a gdy nic nie jest zaznaczone, bieżącą część utworu. |
+| **Jump to** | Wpisz czas (np. `1:23.45`) i naciśnij Enter. |
+| **Calm preview** | Spokojniejszy podgląd bez migania (tylko dla Ciebie, nie zmienia pokazu). |
+| **Floor, Ceiling, Movers, Tubes, Lasers, Effects** | Ukrywa lub pokazuje grupy w podglądzie (nie zmienia pokazu). |
 
-## Choruses
-Since 3.5 a song's choruses and drops get their own choreography, one of eight (`cooker/chorus.py`): rings bursting from
-the middle, waves rolling up and down the room, a runway, the whole room on the kick, ceiling against floor, a
-checkerboard, beams in the dark, or a room that fills up every bar. The choice follows the song's drums and voice plus its
-own fingerprint, so the same track always looks the same and two tracks seldom match. A second look answers the first.
-Pick one yourself under **Design → Chorus look**, or press **New variation** for another look and other colours.
+## Zakładki (prawa strona)
 
-The floor tiles are now numbered exactly as in the game, so a ring or a row lights the same tiles in the preview and in
-the club. Whole-room jumps are held to three a second in every generated show.
+### Inspector
+Edycja tego, co klikniesz na osi czasu. Gdy nic nie jest zaznaczone: lista typów i **Add at cursor**.
 
-## Speeding up
-Before a chorus or drop, on risers and in quick drum fills, the room blinks every beat, then twice a beat, then the pixel
-tubes sparkle on top. Half a room never flashes more than about twice a second. Cymbals, bass notes, melody and voice get
-their own reactions in loud parts too. Switch: **Design → Blink faster when the music speeds up**.
-
-## Colours
-The palette in the toolbar is the song's main one, worn by the choruses. **Auto (per song)**, the default, picks one for
-each track. With **Colours → Change colours from part to
-part** (on by default) verses, build-ups and quiet parts take contrasting palettes. You can set a palette for each kind of
-part, or for one section in the **Sections** tab. **+** makes a palette of your own; it is saved on this computer.
-
-## Warning for visitors
-If a show flashes, warn players before they see it. Cooker Room itself does this from its `CookerRoomUI` script.
-For a copy of the place without it, add a LocalScript named CookerRoomWarning under StarterPlayer > StarterPlayerScripts
-and paste `roblox/CookerRoomWarning.client.lua` into it. Do not use both, or players see two warnings.
-
-## Use
-1. **Open track** (MP3, WAV, FLAC, OGG). A 3-minute song took about a minute on one CPU core in testing; results are cached.
-2. Check the **instrument lanes** and **Sections**. Click a segment to see which models support it; edit or delete what is wrong.
-3. Press Space to play. Watch the preview and the timeline.
-4. **Show quality** lists empty, static or flat stretches. "Repair weak spots" fixes them; "New variation" recomposes.
-5. Adjust **Design**, **Effects**, **Colours**, **Layers**. Click lighting events to edit them.
-6. **Export preset** shows a validation report, then copies the text. In game: Control → Music sync → Import preset.
-
-Analysis modes (Performance tab): Fast (one tag model, window moved every 1.5 s), Balanced, Detailed (every 0.25 s).
-Correct the beat grid under **Music**: play, then press "First beat here" or "Bar starts here".
-
-On by default: smoke, CO2, flames, blinders, lasers and flash accents (about 5 a minute). Off: strobes, sparks, confetti,
-mirror ball.
-
-**Upgrading from 3.0:** unzip into a new folder. To avoid downloading Beat This! again, copy the old `models` folder across.
-The first run asks about the two new models (about 205 MB).
-
-## What it can and cannot recognise
-| Element | How | Trust |
+| Pole | Dla czego | Znaczenie |
 |---|---|---|
-| Beats, bars | Beat This! | good; check by ear |
-| Vocals, piano, bass, drums present | Spleeter stems, musicnn support for vocals and piano | fairly good |
-| Kick, snare, hats | signal processing on the drum stem | estimates with confidence |
-| Synth, guitar, strings, ambient | musicnn, only where the remaining stem has sound | weak to moderate |
-| Pad-like and lead-like layers | signal processing: held notes or changing notes | a description of behaviour, not of an instrument |
-| Chords, key | chroma templates | rough; unverified |
-| Sections | rules over energy, rhythm, arrangement, vocals | moderate; no structure model |
-| Electric piano, backing vocals | **not recognised** | |
+| Type | wszystko | Rodzaj polecenia (lista niżej). |
+| Start, End, Duration | większość | Kiedy i jak długo. |
+| Transition | kolor, jasność, przejście | Czas przechodzenia; 0 = natychmiast. |
+| Intensity | światła | Jasność w %. |
+| Colour | światła | Kolor; „section colour” = kolor części utworu. |
+| Pattern and direction | pattern | Kształt biegu świateł. |
+| Delay between steps, Repetitions | pattern | Tempo kroków. **Use a fixed delay** zamienia kroki z muzyki na równe. |
+| Each light stays on | pattern | Jak długo świeci każda lampa. |
+| Single lights | pattern | Konkretne lampy, np. `1-4,7` (liczone od lewej). |
+| Path, Speed, Size | movement | Ruch ruchomych głów. |
+| Effect, Speed | effect | Stały efekt grupy (pulse, wave, chase…). |
+| Flashes per second | strobe, screen_strobe | 1–3. |
+| Beam colours | lasers | **One colour**, **Rainbow** (tęcza), **Palette colours**. |
+| Setting | flame_burst, lasers, fan_speed, fire | Wybór układu płomieni, trybu lasera, biegu wiatraka, rodzaju ognia. |
+| Smoke (0-4) | smoke | Ilość dymu. |
+| Mirror ball (0-1) | mirrorball | 0 chowa kulę. |
+| Floor fog (0-1) | fog | Mgła na podłodze. |
+| Fixture groups | światła | Które grupy lamp dostają polecenie. |
 
-See `docs/VALIDATION.md` for what was measured.
+Po zaznaczeniu kilku zdarzeń (Shift): **Move by**, **Intensity**, **Colour**, **Send to group** dla wszystkich naraz.
+Na dole widać, skąd jest zdarzenie: *Made by the generator*, *Your edit* (przebudowa go nie rusza), *Disabled*, *Suggestion*.
 
-## Tests
+Po kliknięciu paska instrumentu pojawia się: początek, koniec, wejście (Fade-in), aktywność, pewność, „dowody” z modeli
+i **Delete segment**, gdy program się pomylił.
+
+**Typy zdarzeń:** `pattern` (bieg świateł), `pulse` (błysk i wygaszenie), `hits` (uderzenia w rytm), `fade` (płynna
+zmiana), `set_color`, `set_intensity`, `effect`, `flash` (krótki błysk), `strobe` (lampy stroboskopowe), `screen_strobe`
+(miga cała sala i ekran), `movement` (ruch głów), `lasers`, `mirrorball`, `smoke`, `fog` (mgła na podłodze),
+`fan_speed` (wiatrak), `flame_burst` (dysze na parkiecie), `fire` (ogień sceniczny: jets, columns, rings, finale),
+`co2`, `sparks` (fontanny iskier), `confetti`.
+
+### Sections
+Części utworu: intro, verse, build, pre-drop, chorus, drop, breakdown, bridge, main, interlude, transition, outro.
+Od nich zależy cały pokaz, więc warto je sprawdzić.
+
+| Kolumna | Znaczenie |
+|---|---|
+| Name | Nazwa (możesz zmienić). |
+| Type | Rodzaj części. Zmiana przebudowuje pokaz. |
+| Start, End | Granice; można wpisać czas albo przeciągnąć na osi. |
+| Sure | Jak pewny jest program; „yours” = ustawione przez Ciebie. |
+| Palette | Osobna paleta dla tej części. |
+| Colours | Trzy kolory tej części; kliknij, żeby zmienić. |
+| Character | Opis brzmienia. |
+
+Przyciski: **Split at cursor** / **New at cursor** (dzieli w miejscu kursora), **Merge with next** (łączy z następną),
+**Duplicate** (kopiuje światła tej części na następną), **Delete**, **Regenerate selected** (układa od nowa tylko
+zaznaczone części, także kasując w nich Twoje zmiany).
+
+**Kiedy „chorus” ma znaczenie:** ogień, konfetti, iskry i strob na cały ekran trafiają tylko do części typu chorus/drop,
+których program jest pewny (domyślnie od 60%) albo które ustawiłeś sam.
+
+### Special effects
+Lista „dużych momentów”, które program proponuje dla tej piosenki: czas, efekt i dlaczego tu.
+
+- Ptaszek przy czasie włącza lub wyłącza dany moment (pokaz od razu się przebudowuje).
+- Dwuklik na wierszu albo **▶ Watch selected**: odtwarza od 3 sekund przed momentem.
+- **Use all** / **Use none**: zaznacza lub odznacza wszystkie propozycje.
+- Pozycja wyszarzona: ten rodzaj efektu jest wyłączony w zakładce **Effects**.
+
+Ta lista dotyczy dużych momentów. Zwykłe akcenty (np. pojedynczy płomień na wejściu refrenu albo CO2) są częścią pokazu;
+żeby pozbyć się ich całkiem, wyłącz dany efekt w **Effects**.
+
+### Layers
+Po wierszu na instrument. **Show**: pokazuje pasek na osi czasu. **Use**: czy instrument wpływa na światła.
+**Add segment at cursor**: dopisz instrument, którego program nie usłyszał.
+
+### Show quality
+- **Evaluate show**: liczy m.in. średnią liczbę zapalonych grup, kontrast, najdłuższy odcinek bez zmian, puste sekundy
+  i o ile jaśniejszy jest refren od tego przed nim. Wykres pokazuje, które grupy świecą w czasie (klik = skok).
+- **Repair weak spots**: naprawia puste i zbyt długie jednakowe fragmenty.
+- **New variation**: układa pokaz od nowa w innym wariancie (inne choreografie i kolory).
+
+„Weak spot” na liście można kliknąć dwa razy, żeby do niego skoczyć. Dobry wynik nie znaczy, że pokaz jest ładny. Obejrzyj go.
+
+### Design
+| Ustawienie | Co robi |
+|---|---|
+| **Chorus look** | Choreografia refrenów (8 do wyboru) albo **Auto** (z piosenki). |
+| **Laser colours** | **Rainbow in choruses** (domyślnie), **Always rainbow**, **Several palette colours**, **One colour**. |
+| **Overall intensity** | Jasność całości. |
+| **Movement intensity** | Szybkość ruchu. |
+| **Transition smoothness** | Jak płynne są przejścia między częściami. |
+| **Fixture variation** | Jak bardzo zmieniają się kształty z frazy na frazę. |
+| **Major effects at once** | Ile dużych efektów z choreografii może iść naraz. |
+| **Confidence needed for major effects** | Jak pewna musi być część utworu, żeby dostała ogień, konfetti, stroby. |
+| **Ignore predictions below** | Próg, poniżej którego wykrycia są pomijane. |
+| **Blackout before a drop** | Ściemnienie tuż przed dropem. |
+| **Flash accents** | Krótkie błyski na akcentach. |
+| **Follow the notes, voice and stops** | W spokojnych częściach światła grają nuta po nucie, a przy pauzie gasną. |
+| **Blink faster when the music speeds up** | Szybsze miganie w buildach i przejściach perkusji. |
+| **Colourful quiet parts** | Błękity i fiolety w spokojnych częściach. |
+| **Check the show and repair weak spots after generating** | Automatyczna kontrola po ułożeniu. |
+| **Which fixtures answer to the music** | Które lampy reagują na stopę, bas, werbel, hi-hat, wokal, melodię, energię, pianino, syntezator, długie dźwięki, melodię prowadzącą, gitarę, smyczki. |
+
+### Effects
+Czego program może używać. Wyłączony efekt znika z pokazu, razem z Twoimi zdarzeniami tego typu.
+
+| Pole | Co to jest |
+|---|---|
+| Smoke | Dym sceniczny. |
+| Floor fog | Gęsta mgła przy podłodze w wybranych momentach. |
+| CO2 jets | Strzały CO2. |
+| Flames and stage fire | Dysze na parkiecie i ogień sceniczny (jets, columns, rings, finale). |
+| Spark fountains | Fontanny iskier. |
+| Confetti | Armaty konfetti (kolorowe płatki). |
+| Strobe lamps | Lampy stroboskopowe pod sufitem. |
+| Full-screen strobe | Cała sala i ekran gracza migają razem (kilka razy na piosenkę). |
+| Blinders | Mocne lampy na widownię. |
+| Lasers | Lasery. |
+| Mirror ball | Kula lustrzana. **Let the show deploy the mirror ball by itself** pozwala programowi samemu ją wysuwać. |
+
+Ramka **Strobe** (dla lamp stroboskopowych): **Flashes per second** (1–3), **Seconds**, **Intensity**, **Lights**.
+
+### Colours
+- **New palette**, **Edit**, **Delete** (tylko własne palety).
+- Sześć kwadratów: kliknij, żeby zmienić kolor. Wbudowana paleta jest najpierw kopiowana jako „(mine)”.
+- **Change colours from part to part**: zwrotki, buildy i spokojne części biorą inne palety niż refren.
+- Listy **Verses, Build-ups, Choruses and drops, Breakdowns and bridges, Intro and outro**: paleta dla rodzaju części.
+- Na dole stały kolor dla wybranej grupy lamp (**×** przywraca paletę).
+
+### Music
+Poprawki, gdy program źle policzył rytm. Modele nie liczą się od nowa, więc trwa to sekundy.
+
+| Element | Kiedy użyć |
+|---|---|
+| **BPM** | Wpisz właściwe tempo. |
+| **Half time** / **Double time** | Tempo wyszło dwa razy za szybkie albo za wolne. |
+| **First beat here** | Ustaw kursor na pierwszym uderzeniu i kliknij. |
+| **Bar starts here** | Ustaw kursor na „raz” taktu i kliknij. |
+| **Beats −10 ms / +10 ms** | Światła odrobinę za późno lub za wcześnie. |
+| **Time signature** | 4/4 albo 3/4. |
+| **Undo corrections** | Cofa poprawki. |
+| Suwaki **detection** | Czułość wykrywania perkusji, basu, wokalu, melodii, części utworu, buildów i dropów. |
+
+### Analysis
+Co program usłyszał: tempo, tonacja, instrumenty, akordy i aranżacja. Lista **Uncertain predictions**: dwuklik, żeby
+posłuchać niepewnego miejsca. **Export Musical Map** zapisuje analizę, **Compare with another map** porównuje dwie.
+
+### Performance
+| Ustawienie | Znaczenie |
+|---|---|
+| **Run models on** | Automatycznie, CPU albo GPU. |
+| **Instrument analysis** | **Fast** (szybko), **Balanced** (domyślnie), **Detailed** (dokładniej, wolniej). |
+| **Source separation** | Rozdzielanie wokalu, pianina, perkusji i basu. Wyłączenie mocno pogarsza wyniki. |
+| **Low memory mode** | Dla komputerów z małą ilością RAM, wolniej. |
+
+Ustawienia z tej zakładki działają od następnej otwartej piosenki.
+
+## Oś czasu (dół okna)
+Od góry: linijka czasu, części utworu z pewnością w %, fala dźwięku z numerami taktów, paski instrumentów, akordy
+i ścieżki świateł (**Atmosphere, Floor, Booth/ceiling, Movers/spots, Pixel tubes, Lasers, Effects**).
+
+| Czynność | Jak |
+|---|---|
+| Skok w czasie | Klik na linijce lub fali; przeciągnięcie przewija dźwięk. |
+| Przybliżanie | Kółko myszy albo **−** / **+**. **Whole track** pokazuje całość. |
+| Przewijanie w bok | Shift+kółko, przeciągnięcie pustego miejsca albo suwak na dole. |
+| Przesunięcie granicy części | Przeciągnij jej lewą krawędź. |
+| Zaznaczenie | Klik; Shift+klik dodaje kolejne. |
+| Przesunięcie zdarzeń | Przeciągnij zaznaczone. |
+| **Snap** | Do czego przyciągać: Off, Beat, Downbeat/bar, Eighth, Sixteenth. |
+| **Add event** | Nowe zdarzenie w miejscu kursora (typ zmienisz w Inspector). |
+| **Copy, Paste, Duplicate** | Kopiowanie (wkleja przy kursorze; Duplicate o takt dalej). |
+| **Disable** | Wyłącza zdarzenie bez kasowania. |
+| **Delete** | Kasuje; przebudowa go nie przywróci. |
+| **Undo** | Cofa (do 40 kroków). |
+| **Keep suggestion, Keep all** | Zatwierdza podpowiedzi w trybie Manual assisted. |
+| **Rebuild show** | Układa pokaz od nowa; Twoje zmiany zostają. |
+
+## Skróty klawiszowe
+| Klawisz | Działanie |
+|---|---|
+| Spacja | odtwórz / pauza |
+| Ctrl+O | otwórz piosenkę |
+| Ctrl+S | zapisz projekt |
+| Ctrl+E | eksportuj preset |
+| Ctrl+C / Ctrl+V | kopiuj / wklej zdarzenia |
+| Delete | usuń zdarzenia |
+| Ctrl+Z | cofnij |
+| Esc | przerwij analizę / zamknij kartę |
+| F1 | pomoc |
+
+(Na macOS zamiast Ctrl zwykle Cmd.)
+
+## Efekty: co kiedy się dzieje
+| Efekt | Kiedy |
+|---|---|
+| Ogień przez cały refren | Ostatni refren i co drugi przed nim: co dwa takty inny układ dysz albo ogień sceniczny. Pozostałe refreny mają tylko uderzenie na wejściu, zwrotki nie mają ognia. |
+| Konfetti | Wejście ostatniego refrenu, drugi strzał w jego trakcie i pierwszy duży refren. |
+| Fontanny iskier | Refreny bez długiego ognia. |
+| Strob na cały ekran | Najwyżej 3 razy na piosenkę, co najmniej 30 s odstępu (w grze minimum 8 s), około 2 s, w rytmie, najwyżej 3 błyski na sekundę. |
+| Mgła na podłodze | Intro, breakdown, bridge i ostatni refren. |
+| Kula lustrzana | Breakdown i bridge (a gdy ich nie ma, najdłuższa zwrotka). |
+| Lasery | W spokojnych częściach płynne kształty (liquid, circle, wave), w refrenach wiele kształtów i tęcza. |
+| Płytki na parkiecie | Poza spokojnymi częściami uderzają pełną mocą. |
+
+**Uwaga:** migające światła mogą wywołać napad padaczkowy. Limit 3 błysków na sekundę zmniejsza ryzyko, ale go nie
+usuwa. Uprzedź gości. W grze każdy może włączyć **Reduce Flash** (wtedy strob na cały ekran się nie pojawia).
+
+## W grze
+1. W programie: **Export preset** → **Copy for the game**.
+2. W grze: panel **Control** → **Music sync** (dla ról z dostępem do świateł).
+3. Wklej w pole, **Validate**, potem **Import preset**.
+4. Opcjonalnie **▶ Preview**: widzisz tylko Ty.
+5. Przygotuj tę samą piosenkę w swoim odtwarzaczu i naciśnij **▶ Play** w grze w tym samym momencie. Gra steruje tylko
+   światłami, muzyki nie odtwarza. Pod spodem są **Pause, Resume, Stop, Restart**; klik w pasek przeskakuje w czasie.
+6. **Save to 1–3** zapisuje preset na później, **Load** go wczytuje.
+
+Ręcznie, bez presetu, w grze są też przyciski **Rainbow lasers** i **Screen strobe (2 s)**.
+
+Gra musi mieć skrypty zgodne z formatem **v4** (ta sama data co program 3.6). Po zmianach w Studio trzeba zrobić
+**Publish**.
+
+## Gdy coś nie pasuje
+| Problem | Co zrobić |
+|---|---|
+| Bridge lub zwrotka rozpoznane jako refren | **Sections** → zmień **Type**. Pokaz przebuduje się sam. |
+| Światła nie trafiają w rytm | **Music**: **First beat here**, **Half/Double time**, **Beats ±10 ms**. |
+| Brak ognia i konfetti | Sprawdź, czy w **Sections** jest chorus/drop z wysoką pewnością (albo ustaw go sam) i czy efekt jest włączony w **Effects**. |
+| Za dużo wszystkiego | **Density: Minimal**, **Energy: Relaxed**, odznacz momenty w **Special effects**. |
+| Bez strobów | **Remove strobes** na karcie po analizie albo odznacz **Strobe lamps** i **Full-screen strobe**. |
+| Nie widać dołu okna | Zmaksymalizuj okno i przeciągnij poziomy podział między podglądem a osią czasu. |
+| Projekt ze starszej wersji | Ma stare ustawienia efektów. Żeby dostać nowości, otwórz piosenkę przez **Open track** (to szybkie, wyniki są w pamięci podręcznej). |
+
+## Co program rozpoznaje, a czego nie
+| Element | Sposób | Zaufanie |
+|---|---|---|
+| Uderzenia, takty | Beat This! | dobre; sprawdź na słuch |
+| Wokal, pianino, bas, perkusja | rozdzielanie Spleeter, pomocniczo musicnn | dość dobre |
+| Stopa, werbel, hi-hat | analiza sygnału na ścieżce perkusji | przybliżone |
+| Syntezator, gitara, smyczki, tło | musicnn | słabe do średniego |
+| Akordy, tonacja | wzorce chroma | zgrubne |
+| Części utworu (w tym bridge) | reguły: energia, rytm, wokal, powtarzalność melodii | średnie; bywa błędne, zwłaszcza w hip-hopie |
+| Pianino elektryczne, chórki | **nierozpoznawane** | |
+
+Więcej o pomiarach: `docs/VALIDATION.md`. Format presetu: `docs/PRESET_FORMAT.md`.
+
+## Ostrzeżenie dla gości (kopia miejsca)
+Cooker Room sam pokazuje ostrzeżenie (`CookerRoomUI`). W kopii miejsca bez niego dodaj LocalScript `CookerRoomWarning`
+w StarterPlayer > StarterPlayerScripts i wklej `roblox/CookerRoomWarning.client.lua`. Nie używaj obu naraz.
+
+## Testy
     python -m unittest discover -s tests -t .
     python -m tests.evaluate
-    python -m tests.real_arrangement FOLDER      # see the file for the recordings it needs
+    python -m tests.real_arrangement FOLDER      # opis nagrań w pliku
     python -m tools.compare_shows map.json old.json new.json out
-
-## Check an installation
-    CookerAnalyzer.exe --selftest yourtrack.mp3 report.txt
