@@ -25,6 +25,9 @@ def _layout():
         add("HEATING_ELEMENTS", math.cos(a) * 16, math.sin(a) * 16, ang=a, len=12)
         add("DJ_BOOTH_LEDS", math.cos(a) * 12.5, -57 + math.sin(a) * 4.5, ang=a + math.pi / 2, len=5)
         add("FLOOR_LEDS", math.cos(a - math.pi / 8) * 19, math.sin(a - math.pi / 8) * 19, ang=a + 3 * math.pi / 8, len=9)
+    for x, z in ((3, 0), (9, 6), (6, 9), (15, 12), (12, 15), (15, 0)):  # the short bars in the seams between the tiles
+        for sx, sz in {(x, z), (-x, z), (x, -z), (-x, -z), (z, x), (-z, x), (z, -x), (-z, -x)} if z == 0 else {(x, z), (-x, z), (x, -z), (-x, -z)}:
+            add("FLOOR_LEDS", sx, sz, ang=math.pi / 2 if abs(sx) > abs(sz) else 0, len=3.5)
     for z in (-55, -43, 43, 52):
         for x in (-30, -8, 8, 30):
             add("HEATING_ELEMENTS", x, z, ang=0, len=11)
@@ -80,13 +83,50 @@ class Stage(QWidget):
         for p in state["patterns"]:
             if group not in p[4]:
                 continue
-            w = preset_mod.weight(p, item) * p[2] * (0.7 if self.calm else 1)
+            env = min(1.0, p[2] * 2.5) if group == "DANCE_FLOOR" and not self.calm else p[2]
+            w = preset_mod.weight(p, item) * env * (0.7 if self.calm else 1)
             if w > 0:
                 peak = p[0].get("intensity", 1)
                 if peak * w > b * 0.6:
                     color = p[0].get("color") or s["color"]
                 b += max(0, peak - b) * w
+        if group == "DANCE_FLOOR" and not self.calm:  # the game raises the contrast of the tiles
+            b = (b - 0.12) / 0.5
         return color, min(1.0, max(0.0, b))
+
+    def lasers(self, p, at, item, state, color, alpha, t, scale):
+        """Seven beams from one projector, in the shape the game is playing."""
+        base = math.atan2(-item["z"], -abs(item["x"]))  # worked out on one side, flipped for the other
+        phase = int(abs(item["x"]) / 12) + int(abs(item["z"]) / 12)
+        mode, colors = state["laser"], state["laser_colors"]
+        for k in range(-3, 4):
+            a, reach = base + k * 0.14 + 0.2 * math.sin(t * 1.3 + phase), 45.0
+            if mode == "cross":
+                a = base + (1 if k % 2 else -1) * (0.15 + 0.3 * abs(math.sin(t + k)))
+            elif mode == "sweep":
+                a = base + 0.7 * math.sin(t * 1.1 + phase) + k * 0.025
+            elif mode == "tunnel":
+                a = base + 0.3 * math.cos(t * 1.4 + k)
+            elif mode == "wave":
+                a = base + k * 0.16 + 0.22 * math.sin(t * 2.2 - k * 0.8 + phase)
+                reach = 45 + 12 * math.sin(t * 2.2 - k * 0.8)
+            elif mode == "circle":
+                turn = t * 1.6 + k * 2 * math.pi / 7 + phase
+                a, reach = base + 0.35 * math.cos(turn), 40 + 14 * math.sin(turn)
+            elif mode == "bloom":
+                a = base + k * (0.04 + 0.16 * (0.5 - 0.5 * math.cos(t * 1.5 + phase * 0.6)))
+            elif mode == "liquid":
+                a = base + k * 0.12 + 0.18 * math.sin(t * 0.7 + k * 1.7 + phase) + 0.1 * math.sin(t * 1.1 - k)
+                reach = 42 + 10 * math.sin(t * 0.9 + k * 2.1)
+            if colors == "rainbow":
+                c = QColor.fromHsvF(((k + 3) / 7 + t * 0.12 + phase * 0.11) % 1, 0.9, 1.0)
+            elif colors:
+                c = QColor(colors[(k + 3 + phase) % len(colors)])
+            else:
+                c = QColor(color)
+            c.setAlphaF(min(1.0, alpha))
+            p.setPen(QPen(c, 1))
+            p.drawLine(at, at + QPointF((-1 if item["x"] < 0 else 1) * math.cos(a) * reach * scale, math.sin(a) * reach * scale))
 
     def paintEvent(self, _):
         p = QPainter(self)
@@ -153,19 +193,7 @@ class Stage(QWidget):
                         p.drawPolygon(QPolygonF([at, end + QPointF(-4 * scale, 0), end + QPointF(4 * scale, 0)]))
                         p.drawEllipse(end, 4 * scale, 4 * scale)
                     if group == "LASERS" and state["laser"] != "off" and b > 0.02:
-                        c.setAlphaF(0.5 * b)
-                        p.setPen(QPen(c, 1))
-                        base = math.atan2(-item["z"], -abs(item["x"]))  # worked out on one side, flipped for the other
-                        phase = int(abs(item["x"]) / 12) + int(abs(item["z"]) / 12)
-                        for k in range(-3, 4):
-                            a = base + k * 0.14 + 0.2 * math.sin(t * 1.3 + phase)
-                            if state["laser"] == "cross":
-                                a = base + (1 if k % 2 else -1) * (0.15 + 0.3 * abs(math.sin(t + k)))
-                            elif state["laser"] == "sweep":
-                                a = base + 0.7 * math.sin(t * 1.1 + phase) + k * 0.025
-                            elif state["laser"] == "tunnel":
-                                a = base + 0.3 * math.cos(t * 1.4 + k)
-                            p.drawLine(at, at + QPointF((-1 if item["x"] < 0 else 1) * math.cos(a) * 45 * scale, math.sin(a) * 45 * scale))
+                        self.lasers(p, at, item, state, c, 0.55 * b, t, scale)
                         p.setPen(Qt.PenStyle.NoPen)
         if "EFFECTS" not in self.muted:
             def glow(x, z, radius, color, alpha):
@@ -186,6 +214,20 @@ class Stage(QWidget):
             if 0 <= state["flame"] < 1.6:
                 for x, z in ((-11, -11), (11, -11), (-11, 11), (11, 11), (-30, -64), (30, -64), (-40, -18), (40, -18), (-40, 18), (40, 18), (-40, 34), (40, 34)):
                     glow(x, z, 7 * (1 - state["flame"] / 1.8), "#ffb030", 1)
+            fire = state["fire"]
+            if fire:
+                flicker = 0.8 + 0.2 * math.sin(t * 17)
+                if fire in ("jets", "finale") and (fire == "jets" or self.calm or int(t * 1.5) % 2 == 0):
+                    for x in (-22, -14, 14, 22):
+                        glow(x, -18, 6 * flicker, "#ff9a20", 0.95)
+                if fire in ("columns", "finale"):
+                    for x in (-34, 34):
+                        for z in (-8, 20):
+                            glow(x, z, 8 * flicker, "#ff7a10", 0.95)
+                if fire in ("rings", "finale"):
+                    for x in (-24, 24):
+                        for k in range(10):
+                            glow(x + 6 * math.cos(k * math.pi / 5), 26 + 9 * math.sin(k * math.pi / 5), 3 * flicker, "#ff8c18", 0.9)
             if 0 <= state["co2"] < 1.5:
                 for x, z in ((-18, -12), (18, -12), (-26, 30), (26, 30)):
                     glow(x, z, 3 + 8 * state["co2"], "#e8f4ff", 1 - state["co2"] / 1.5)
@@ -198,11 +240,19 @@ class Stage(QWidget):
             if 0 <= state["confetti"] < 5:
                 fixed = random.Random(3)
                 for _k in range(120):
-                    c = QColor(fixed.choice(["#ff6a00", "#ffc94d", "#ffe8cc", "#c2410c"]))
+                    c = QColor(fixed.choice(["#ff3b30", "#ff9500", "#ffd60a", "#34c759", "#00c7be", "#0a84ff", "#af52de", "#ff2d92", "#ffffff"]))
                     c.setAlphaF(1 - state["confetti"] / 5)
                     p.setBrush(c)
                     at = pt(fixed.uniform(-60, 60), fixed.uniform(-70, 50) + state["confetti"] * 5)
                     p.drawRect(QRectF(at.x(), at.y(), scale, 1.6 * scale))
+            if state["fog"] > 0:
+                for k in range(14):
+                    glow(-33 + (k * 19 + t * 3) % 66, -30 + (k * 29) % 62, 15, "#cfc6c4", 0.13 * state["fog"])
             if state["smoke"] > 0:
                 for k in range(6):
                     glow(-55 + (k * 23 + t * 2) % 110, -50 + k * 20, 26, "#96786e", 0.06 * state["smoke"])
+        screen = state["screen"]
+        if screen and "EFFECTS" not in self.muted and not self.calm:  # the whole picture flashes, as the game screen does
+            flash = QColor(screen["color"])
+            flash.setAlphaF(0.55 if screen["on"] else 0.0)
+            p.fillRect(self.rect(), flash)
