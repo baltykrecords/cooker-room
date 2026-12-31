@@ -1,42 +1,31 @@
-// The language is shared with the other Bałtyk pages: ?lang= first, then the saved "baltyk_lang", then the browser.
-const LANGS = ["pl", "en", "pt"];
-const DESCRIPTION = {
-  pl: "Podziemny klub na Robloxie, urządzony w piecu przemysłowym.",
-  en: "An underground club on Roblox, built inside an industrial oven.",
-  pt: "Uma balada subterrânea no Roblox, dentro de um forno industrial.",
-};
-const root = document.documentElement;
+// Every language has its own address: /cookerroom/ (Polish), en/ and pt/. The choice is shared with the other Bałtyk
+// pages: ?lang= in the address, then the saved "baltyk_lang", then the language of the browser.
+(() => {
+  const here = document.documentElement.dataset.lang;
+  const LANGS = ["pl", "en", "pt"];
+  const save = (lang) => { try { localStorage.setItem("baltyk_lang", lang); } catch { /* storage blocked */ } };
+  const saved = () => { try { return localStorage.getItem("baltyk_lang"); } catch { return null; } };
+  const base = here === "pl" ? "./" : "../";
 
-function pick() {
-  const asked = new URLSearchParams(location.search).get("lang");
-  if (LANGS.includes(asked)) return asked;
-  try {
-    const saved = localStorage.getItem("baltyk_lang");
-    if (LANGS.includes(saved)) return saved;
-  } catch { /* storage blocked */ }
-  const browser = navigator.language || "pl";
-  return browser.startsWith("pt") ? "pt" : browser.startsWith("en") ? "en" : "pl";
-}
-
-function show(lang) {
-  root.dataset.lang = lang;
-  root.lang = lang === "pt" ? "pt-BR" : lang;
-  try { localStorage.setItem("baltyk_lang", lang); } catch { /* storage blocked: the link below still carries it */ }
-  if (!document.body) return;
-  document.querySelector('meta[name="description"]').content = DESCRIPTION[lang];
-  document.querySelector(".baltyk").href = `/?lang=${lang}`;
-  for (const img of document.querySelectorAll("img[data-pl]")) img.alt = img.dataset[lang];
-  for (const b of document.querySelectorAll("[data-set]")) b.setAttribute("aria-pressed", b.dataset.set === lang);
-}
-
-show(pick());
-document.addEventListener("DOMContentLoaded", () => {
-  show(root.dataset.lang);
-  for (const b of document.querySelectorAll("[data-set]")) b.addEventListener("click", () => {
-    show(b.dataset.set);
-    if (new URLSearchParams(location.search).has("lang")) history.replaceState(null, "", location.pathname + location.hash);
+  let lang = new URLSearchParams(location.search).get("lang");
+  if (!LANGS.includes(lang) && here !== "pl") lang = here; // an address with a language in it means that language
+  if (!LANGS.includes(lang)) lang = saved();
+  if (!LANGS.includes(lang)) {
+    const browser = navigator.language || "pl";
+    lang = browser.startsWith("pt") ? "pt" : browser.startsWith("en") ? "en" : "pl";
+    // search engines read each address as it is, and find the other languages by their links
+    if (/bot|crawl|spider|slurp|facebookexternalhit|lighthouse/i.test(navigator.userAgent)) lang = here;
+  }
+  if (lang !== here) {
+    save(lang);
+    location.replace(base + (lang === "pl" ? "" : lang + "/") + location.hash);
+    return;
+  }
+  save(here);
+  if (location.search.includes("lang=")) history.replaceState(null, "", location.pathname + location.hash);
+  document.addEventListener("click", (ev) => {
+    const link = ev.target.closest("[data-set]");
+    if (link) save(link.dataset.set);
   });
-});
-// back button, or the language changed on another Bałtyk page in a second tab
-addEventListener("pageshow", (ev) => { if (ev.persisted) show(pick()); });
-addEventListener("storage", (ev) => { if (ev.key === "baltyk_lang" && LANGS.includes(ev.newValue)) show(ev.newValue); });
+  addEventListener("pageshow", (ev) => { if (ev.persisted) save(here); });
+})();
