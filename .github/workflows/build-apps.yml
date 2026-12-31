@@ -1,10 +1,9 @@
 # Builds the Windows, macOS and Linux programs in the cloud and tries each one before offering it for download.
-# GitHub > Actions > Build apps > Run workflow (or push to the "builds" branch).
+# GitHub > Actions > Build apps > Run workflow.
+# No Apple Silicon: GitHub never assigned a machine for it (macos-14, macos-15 and macos-26 tried in December 2026).
 name: Build apps
 on:
   workflow_dispatch:
-  push:
-    branches: [builds]
 jobs:
   build:
     strategy:
@@ -13,7 +12,6 @@ jobs:
         include:
           - { os: windows-latest, name: CookerAnalyzer-Windows }
           - { os: ubuntu-22.04, name: CookerAnalyzer-Linux }
-          - { os: macos-26, name: CookerAnalyzer-macOS-AppleSilicon }
           - { os: macos-15-intel, name: CookerAnalyzer-macOS-Intel }
     name: ${{ matrix.name }}
     runs-on: ${{ matrix.os }}

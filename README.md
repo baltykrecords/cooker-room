@@ -23,20 +23,22 @@ gives you a text to paste into the game. The song stays on your computer and is 
 | System | Python (64-bit) | Start with | Stand-alone app |
 |---|---|---|---|
 | Windows 10 or 11 | 3.11 or newer | `start_windows.bat` | yes, see below, or `build_windows.bat` |
-| macOS, Apple Silicon (M1 and newer) | 3.11 or newer | `bash start_mac_linux.sh` | yes, see below |
+| macOS, Apple Silicon (M1 and newer) | 3.11 or newer | `bash start_mac_linux.sh` | none, run it from the source |
 | macOS, Intel | 3.11, 3.12 or 3.13 | `bash start_mac_linux.sh` | yes, see below |
 | Linux (x86_64) | 3.11 or newer | `bash start_mac_linux.sh` | yes, see below |
 
 Python 3.12–3.14 is best. On 3.15 the program runs, but without the AI models (ONNX Runtime has no 3.15 build yet).
 
 ### Ready-made programs (no Python needed)
-On GitHub open **Actions → Build apps**, pick the newest green run and download from **Artifacts**
-(you have to be signed in to GitHub; GitHub keeps them for 90 days).
+Version 3.7: [Windows and Linux](https://github.com/baltykrecords/cooker-room/actions/runs/52943773428), [macOS Intel](https://github.com/baltykrecords/cooker-room/actions/runs/52978367398). The file is at the bottom of the page, under **Artifacts**
+(you have to be signed in to GitHub; GitHub keeps them for 90 days). Newer ones: **Actions → Build apps**, the latest run.
+
+**There is no ready-made program for Apple Silicon Macs (M1 and newer)**, because GitHub gave no machine to build it on.
+It runs there from the source: [instructions for macOS](#macos).
 
 | File | For |
 |---|---|
 | `CookerAnalyzer-Windows` | Windows 10 or 11 |
-| `CookerAnalyzer-macOS-AppleSilicon` | Macs with M1 or newer |
 | `CookerAnalyzer-macOS-Intel` | older Macs with an Intel processor |
 | `CookerAnalyzer-Linux` | 64-bit Linux (built on Ubuntu 22.04) |
 
@@ -47,6 +49,16 @@ On GitHub open **Actions → Build apps**, pick the newest green run and downloa
   Privacy & Security**, scroll down and press **Open Anyway**.
 - **Linux:** unpack the ZIP, then `tar -xzf CookerAnalyzer-Linux.tar.gz` and run `./CookerAnalyzer/CookerAnalyzer`.
 - On the first start the program offers to download the AI models (about 290 MB, once).
+
+### Older versions
+| Version | Code | Download |
+|---|---|---|
+| 3.7 | [browse](https://github.com/baltykrecords/cooker-room/tree/e13d87f5aa6c72ea646483d350755da130fcb651) | [ZIP](https://github.com/baltykrecords/cooker-room/archive/e13d87f5aa6c72ea646483d350755da130fcb651.zip) |
+| 3.6 | [browse](https://github.com/baltykrecords/cooker-room/tree/cd255987a8557fa188a105e3c9e49467d3995b08) | [ZIP](https://github.com/baltykrecords/cooker-room/archive/cd255987a8557fa188a105e3c9e49467d3995b08.zip) |
+| 3.5 | [browse](https://github.com/baltykrecords/cooker-room/tree/80b75b2a2f9e01a314595f67343abb98d5ea3004) | [ZIP](https://github.com/baltykrecords/cooker-room/archive/80b75b2a2f9e01a314595f67343abb98d5ea3004.zip) |
+| 3.4 | [browse](https://github.com/baltykrecords/cooker-room/tree/7db788c0a69d9fa609526fd3f606633dab7d585e) | [ZIP](https://github.com/baltykrecords/cooker-room/archive/7db788c0a69d9fa609526fd3f606633dab7d585e.zip) |
+| 3.3 | [browse](https://github.com/baltykrecords/cooker-room/tree/e862035ec5d06773ccbace55b5bc4eed1782deca) | [ZIP](https://github.com/baltykrecords/cooker-room/archive/e862035ec5d06773ccbace55b5bc4eed1782deca.zip) |
+| 3.2 | [browse](https://github.com/baltykrecords/cooker-room/tree/12dbe8cf429c766acfcd5b3187d0e05ab5bcf151) | [ZIP](https://github.com/baltykrecords/cooker-room/archive/12dbe8cf429c766acfcd5b3187d0e05ab5bcf151.zip) |
 
 ### From the source (all systems)
 **Download:** on GitHub **Code → Download ZIP** and unpack it, or
