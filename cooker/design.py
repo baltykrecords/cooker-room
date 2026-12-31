@@ -18,7 +18,7 @@ EFFECTS = ["none", "pulse", "breathe", "wave", "chase", "alternate", "sequence",
 FANS = ["OFF", "SLOW", "NORMAL", "HIGH", "OVERDRIVE"]
 FLAMES = ["SINGLE BURST", "ALTERNATING FLAMES", "LEFT TO RIGHT", "RIGHT TO LEFT", "DOUBLE BURST", "FULL STAGE IGNITION"]
 LASER_MODES = ["off", "fan", "cross", "sweep", "tunnel", "wave", "circle", "bloom", "liquid"]
-LASER_COLOURS = {"auto": "Rainbow in choruses", "rainbow": "Always rainbow", "palette": "Several palette colours", "single": "One colour"}
+LASER_COLOURS = {"auto": "Rainbow in the final chorus only", "rainbow": "Always rainbow", "palette": "Several palette colours", "single": "One colour"}
 FIRES = ["jets", "columns", "rings", "finale"]
 # colour slots: dominant, secondary, accent, highlight, deep, white
 PALETTES = {
@@ -35,7 +35,7 @@ PALETTES = {
     "Sunset": ["#FF2D6E", "#FF7A00", "#FFD000", "#FFB3A0", "#5A0A3A", "#FFF0E0"],
     "Acid": ["#5CFF00", "#00FFA8", "#E6FF00", "#C8FF80", "#0A3A10", "#F4FFE8"],
 }
-ROLES = {"intro": (4, 1, 2), "build": (1, 0, 3), "pre-drop": (4, 1, 5), "drop": (0, 2, 5), "main": (1, 0, 2), "verse": (4, 1, 2), "chorus": (0, 2, 5),
+ROLES = {"intro": (4, 1, 2), "build": (1, 0, 3), "pre-drop": (4, 1, 5), "drop": (0, 2, 5), "main": (1, 0, 2), "verse": (4, 1, 2), "pre-chorus": (1, 0, 2), "chorus": (0, 2, 5),
          "breakdown": (4, 1, 5), "bridge": (1, 4, 2), "interlude": (4, 1, 2), "transition": (1, 4, 2), "outro": (4, 1, 2)}
 # phrase: bars per composition. rhythm: beats between floor steps. tubes: tube steps per beat. layers: how much is stacked
 DENSITY = {"minimal": dict(phrase=8, rhythm=2, tubes=0.5, booth=2, layers=1, fills=False, glow=0.62, split=False),
@@ -71,8 +71,8 @@ def tune(m, settings):
 
 
 # the kinds of part a song is made of, for giving each its own palette
-PARTS = {"verse": "Verses", "build": "Build-ups", "chorus": "Choruses and drops", "breakdown": "Breakdowns and bridges", "quiet": "Intro and outro"}
-PART_OF = {"verse": "verse", "main": "verse", "build": "build", "pre-drop": "build", "transition": "build", "chorus": "chorus", "drop": "chorus",
+PARTS = {"verse": "Verses", "build": "Build-ups and pre-choruses", "chorus": "Choruses and drops", "breakdown": "Breakdowns and bridges", "quiet": "Intro and outro"}
+PART_OF = {"verse": "verse", "main": "verse", "build": "build", "pre-drop": "build", "pre-chorus": "build", "transition": "build", "chorus": "chorus", "drop": "chorus",
            "breakdown": "breakdown", "bridge": "breakdown", "intro": "quiet", "outro": "quiet", "interlude": "quiet"}
 # automatic choice: the song's palette is for the choruses, the other parts take contrasting ones from this list
 CONTRASTS = ["Neon Night", "Electric Blue", "Sunset", "Cooker Room", "Cold Contrast"]
@@ -151,6 +151,7 @@ LOOK = {"intro": (.14, .38, .06, .16, .22, .34, .2, .1, .08, 0), "build": (.2, .
         "pre-drop": (.05, .12, 0, .15, .2, 0, 0, 0, 0, 0), "drop": (.35, .85, .65, .85, .85, .95, .55, .45, .6, .85),
         "chorus": (.38, .8, .6, .8, .8, .85, .6, .4, .55, .7), "main": (.15, .45, .27, .45, .45, .55, .22, .2, .28, .35),
         "verse": (.11, .3, .15, .32, .36, .42, .34, .13, .18, .2), "breakdown": (.22, .35, .2, .3, .3, .45, .45, .15, .15, .4),
+        "pre-chorus": (.18, .42, .24, .42, .42, .55, .34, .2, .28, .4),
         "bridge": (.25, .4, .3, .35, .35, .5, .45, .22, .2, .45), "interlude": (.2, .4, .2, .3, .3, .4, .35, .15, .15, 0),
         "transition": (.22, .45, .25, .4, .4, .5, .3, .2, .25, 0), "outro": (.25, .45, .25, .35, .4, .4, .2, .15, .25, 0)}
 WASH = ["AMBIENT", "WALL_LEDS", "TERRACE_LEDS", "DECORATIVE_LEDS", "ENTRANCE_LEDS", "COOLING_ZONE_LEDS"]
@@ -391,7 +392,7 @@ def _compose(m, settings, only, stretch):
 
         if nuance == "lead":
             follow.lead(show, o, s, (dom, sec, acc), drums)
-        elif kind == "build" and sure:
+        elif kind in ("build", "pre-chorus") and sure:
             _build(show, sid, s, a, b, (dom, sec, acc), den, grid, seed, style == "peak")
         elif choreo:
             strength = 0.8 if style == "relaxed" else 1.0
@@ -518,7 +519,7 @@ def _compose(m, settings, only, stretch):
                                            (["DJ_BOOTH_LEDS"], booth), (["FLOOR_LEDS"], strip), (["MAIN_CEILING_LEDS"], ceil), (["PIXEL_TUBES"], tube)])
         elif nuance == "accent":
             follow.voice(show, sid, sung, keys, floor=False)
-            if kind != "build":
+            if kind not in ("build", "pre-chorus"):
                 follow.stops(show, sid, a, b, [(["HEATING_ELEMENTS"], coil), (WASH, wash), (["MOVING_HEADS"], move), (["FAN_LIGHTING"], fan),
                                                (["DJ_BOOTH_LEDS"], booth), (["FLOOR_LEDS"], strip), (["MAIN_CEILING_LEDS"], ceil), (["PIXEL_TUBES"], tube)])
 
@@ -549,7 +550,7 @@ def _compose(m, settings, only, stretch):
                 show.fade(t, sid, groups, 0, None, max(500, min(b - t - 100, length * 0.35)))
 
         following = sections[number + 1] if number + 1 < len(sections) else None
-        if o["blackout"] and following and following["type"] in ("drop", "chorus") and kind not in ("build", "pre-drop", "drop", "chorus"):
+        if o["blackout"] and following and following["type"] in ("drop", "chorus") and kind not in ("build", "pre-chorus", "pre-drop", "drop", "chorus"):
             show.fade(b - beat * 4, sid, ["ALL"], 0.1, None, beat * 3)
 
         # new instruments announce themselves; slow arrivals are followed instead
@@ -602,6 +603,8 @@ def _style_lasers(events, m, o):
     by_id = {s["id"]: s for s in m["sections"]}
     turn = o.get("variation_seed", 0)
     mode = o.get("laser_colours", "auto")
+    found = moments.blocks(m, o)
+    final = found[-1] if found else None
     for e in events:
         if e["type"] != "lasers":
             continue
@@ -618,9 +621,10 @@ def _style_lasers(events, m, o):
             e["value"] = CHORUS_LASERS[turn % len(CHORUS_LASERS)]
         elif kind in ("breakdown", "bridge", "interlude", "intro", "outro"):
             e["value"] = ["liquid", "circle"][turn % 2]
-        elif kind not in ("build", "pre-drop"):
+        elif kind not in ("build", "pre-drop", "pre-chorus"):
             e["value"] = ["wave", "sweep", "liquid"][turn % 3]
-        if mode == "rainbow" or (mode == "auto" and big):
+        peak = final is not None and final["start"] - 60 <= e["t"] < final["end"]
+        if mode == "rainbow" or (mode == "auto" and big and peak):
             e["colors"] = "rainbow"
         elif mode in ("auto", "palette"):
             e["colors"] = list(dict.fromkeys([pal[0], pal[1], pal[2], pal[3]]))
@@ -690,11 +694,12 @@ def _build(show, sid, s, a, b, colors, den, grid, seed, peak=False):
         while t < end - 50:
             show.add(t, "flash", sid, groups=["SPOTLIGHTS"], color=pal[5], dur=120, intensity=show.level(0.85))
             t += max(beat / (1 if t < b - 2 * beat else 2), 360)
-    if trusted and peak and o["fx"]["strobes"]:  # the strobes speed up into the release, never above 3 a second
+    trusted_strobes = trusted and s["type"] == "build"  # a sung lead-in lifts without strobes
+    if trusted_strobes and peak and o["fx"]["strobes"]:  # the strobes speed up into the release, never above 3 a second
         for start, length, rate in ((b - 8 * beat, 2 * beat, 2.0), (b - 4 * beat, 3 * beat, 3.0)):
             if start > a:
                 show.add(start, "strobe", sid, groups=[o["strobe"]["group"]], dur=int(min(3000, length)), rate=rate, intensity=o["strobe"]["intensity"])
-    elif trusted and o["fx"]["strobes"]:
+    elif trusted_strobes and o["fx"]["strobes"]:
         st = o["strobe"]
         show.majors.append((b - int(2 * beat) - 0, 5, beat, "strobe", {"groups": [st["group"]], "dur": int(min(3000, beat)), "rate": st["rate"], "intensity": st["intensity"]}, sid))
     if o["blackout"]:

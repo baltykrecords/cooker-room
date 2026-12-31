@@ -26,7 +26,7 @@ def role(section, music_map):
     if not music_map.get("expression"):
         return None
     kind = section["type"]
-    if kind in ("build", "pre-drop", "drop", "chorus"):
+    if kind in ("build", "pre-chorus", "pre-drop", "drop", "chorus"):
         return "accent"
     if kind in CALM:
         return "lead"
@@ -266,7 +266,7 @@ def lifts(music_map):
         ahead = next((x for x in sections[i + 1:] if x["type"] != "pre-drop"), None)
         if s["type"] in (*BIG, "pre-drop", "outro") or not ahead or ahead["type"] not in BIG:
             continue
-        start = s["start"] if s["type"] == "build" else max(s["start"], s["end"] - beat * 32)
+        start = s["start"] if s["type"] in ("build", "pre-chorus") else max(s["start"], s["end"] - beat * 32)
         out.append((int(start), int(s["end"])))
     for w in (music_map.get("expression") or {}).get("swells", []):
         if not any(min(b, w["end"]) - max(a, w["start"]) > (w["end"] - w["start"]) / 2 for a, b in out):

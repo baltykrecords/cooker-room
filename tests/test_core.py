@@ -305,6 +305,28 @@ class SafetyTests(unittest.TestCase):
         self.assertFalse(banned & {e["type"] for e in data["events"]})
         self.assertFalse(any(e["type"] == "pulse" and e["groups"] == ["BLINDERS"] for e in data["events"]))
 
+class PreChorusTests(unittest.TestCase):
+    def part(self, a, b, kind, density=0.6, e=0.7):
+        return {"a": a, "b": b, "type": kind, "confidence": 0.6, "density": density, "e": e, "song_like": True}
+
+    def kinds(self, info, vocal=0.9):
+        from cooker import structure
+        bars = [{"vocal": vocal} for _ in range(info[-1]["b"])]
+        return [s["type"] for s in structure.mark_pre_choruses(bars, info)]
+
+    def test_sung_lead_in_between_verse_and_chorus(self):
+        info = [self.part(0, 8, "verse"), self.part(8, 16, "build", 0.1, 0.4), self.part(16, 24, "chorus", 0.6, 1.0)]
+        self.assertEqual(self.kinds(info), ["verse", "pre-chorus", "chorus"])
+
+    def test_instrumental_build_stays_a_build(self):
+        info = [self.part(0, 8, "verse"), self.part(8, 16, "build", 0.1, 0.4), self.part(16, 24, "chorus")]
+        self.assertEqual(self.kinds(info, vocal=0.1), ["verse", "build", "chorus"])
+
+    def test_verse_cut_in_two_is_not_a_lead_in(self):
+        info = [self.part(0, 8, "verse"), self.part(8, 12, "verse"), self.part(12, 20, "chorus")]
+        self.assertEqual(self.kinds(info), ["verse", "verse", "chorus"])
+
+
 class MomentTests(unittest.TestCase):
     """The big moments: fire through a chorus, confetti, the full-screen strobe, and what the app can switch off."""
     setUpClass = classmethod(ShowTests.setUpClass.__func__)

@@ -966,7 +966,7 @@ class Window(QMainWindow):
         style = design.show_style(m, self.settings)
         lines = [f"{m['track']['name']}  ·  {fmt(m['track']['duration_ms'])[3:8]}  ·  {m['tempo']['bpm']} BPM  ·  {len(m['sections'])} sections  ·  {len(self.events)} lighting events",
                  f"Took {took}. Models used: {', '.join(signals.models) or 'none (signal processing only)'}."]
-        buttons = [("Look around first", self.overlay.dismiss, False), ("Play the show  (Space)", lambda: (self.overlay.dismiss(), self.player.play()), True)]
+        buttons = [("Close", self.overlay.dismiss, False), ("Play the show  (Space)", lambda: (self.overlay.dismiss(), self.player.play()), True)]
         if project:
             lines.append("Your saved work was restored.")
         else:

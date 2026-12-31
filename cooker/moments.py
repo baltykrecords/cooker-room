@@ -29,7 +29,7 @@ def blocks(m, settings):
         if out and s["start"] - out[-1]["end"] < 100:
             out[-1]["end"] = s["end"]
         else:
-            after_build = any(p["type"] in ("build", "pre-drop") and abs(p["end"] - s["start"]) < 100 for p in m["sections"])
+            after_build = any(p["type"] in ("build", "pre-chorus", "pre-drop") and abs(p["end"] - s["start"]) < 100 for p in m["sections"])
             out.append({"start": s["start"], "end": s["end"], "after_build": after_build})
     return out
 

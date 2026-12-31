@@ -3,7 +3,7 @@ import numpy as np
 
 from . import dsp
 
-TYPES = ["intro", "build", "pre-drop", "drop", "main", "verse", "chorus", "breakdown", "bridge", "interlude", "transition", "outro"]
+TYPES = ["intro", "build", "pre-drop", "drop", "main", "verse", "pre-chorus", "chorus", "breakdown", "bridge", "interlude", "transition", "outro"]
 
 
 def _tunes(tonal, bar_edges):
@@ -149,7 +149,7 @@ def label(bars, segs, tempo_bpm, has_vocal_layer, build_sens=1.0, drop_sens=1.0)
         # an unsure guess is not worth acting on: use the neutral label. A part without a kick stays quiet, though.
         if confidence < 0.42 and kind not in ("intro", "outro"):
             kind = "main" if s["kick_on"] or s["e"] >= 0.6 else "breakdown"
-        s["type"], s["confidence"] = kind, confidence
+        s["type"], s["confidence"], s["song_like"] = kind, confidence, song_like
     _second_look(bars, info, song_like)
     return info
 
@@ -204,13 +204,44 @@ def split_long_builds(info, longest=10):
     return out
 
 
+def mark_pre_choruses(bars, info):
+    """The sung lead-in to a chorus: a short part of its own between the verse and the chorus, or the end of a
+    long verse that is played again before another chorus."""
+    def length(s):
+        return s["b"] - s["a"]
+
+    def sung(a, b):
+        return float(np.mean([x["vocal"] for x in bars[a:b]])) >= 0.4
+
+    hooks = [i for i in range(1, len(info)) if info[i]["type"] in ("chorus", "drop") and info[i].get("song_like")]
+    found = []
+    for i in hooks:
+        p, before = info[i - 1], info[i - 2] if i >= 2 else None
+        if not before or before["type"] not in ("verse", "main") or p["type"] not in ("build", "breakdown", "verse", "main"):
+            continue
+        # a verse that merely got cut in two is not a lead-in: something has to change
+        changes = p["type"] in ("build", "breakdown") or abs(p["density"] - before["density"]) > 0.15 or abs(p["e"] - before["e"]) > 0.12
+        if 3 <= length(p) <= 10 and sung(p["a"], p["b"]) and changes:
+            p["type"], p["confidence"] = "pre-chorus", 0.65
+            found.append(p)
+    out = list(info)
+    for i in reversed(hooks):
+        p = out[i - 1]
+        if not found or p["type"] not in ("verse", "main") or length(p) < 12:
+            continue
+        tail = {**p, "a": p["b"] - 8, "type": "pre-chorus", "confidence": 0.6}
+        if "tune" in bars[0] and sung(tail["a"], tail["b"]) and _returns(bars, tail, found) >= 0.6:
+            out[i - 1:i] = [{**p, "b": tail["a"]}, tail]
+    return out
+
+
 CHARACTER = {"intro": "quiet, slow, one colour", "build": "layers adding up", "pre-drop": "near darkness", "drop": "full but focused",
-             "main": "steady rhythm", "verse": "restrained, vocal forward", "chorus": "open and bright", "breakdown": "dark, slow, spotlit",
+             "main": "steady rhythm", "verse": "restrained, vocal forward", "pre-chorus": "lifting into the chorus", "chorus": "open and bright", "breakdown": "dark, slow, spotlit",
              "bridge": "a change of angle", "interlude": "a short breath", "transition": "moving on", "outro": "layers leaving"}
 
 
 def sections(bars, info, duration_ms):
-    out, info = [], split_long_builds(info)
+    out, info = [], mark_pre_choruses(bars, split_long_builds(info))
     for i, s in enumerate(info):
         elements = [name for name, on in (("kick", s["kick"] > 0.3), ("bass", s["bass"] > 0.3), ("vocals", s["vocal"] > 0.2), ("melody", s["melody"] > 0.45), ("busy percussion", s["density"] > 0.55)) if on]
         elements += s["layers"]

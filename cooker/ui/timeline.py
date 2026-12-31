@@ -13,7 +13,7 @@ LANE_COLORS = {"kick": "#ff9c32", "snare": "#f4e6d0", "hats": "#8fb8c8", "bass":
                "synth": "#59d0b0", "pads": "#7aa0e0", "lead": "#ff6f91", "guitar": "#c9a227", "strings": "#b98a5a", "ambient": "#8888a0"}
 LIGHT_LANES = ["Atmosphere", "Floor", "Booth, ceiling", "Movers, spots", "Pixel tubes", "Lasers", "Effects"]
 SECTION_COLORS = {"intro": "#3a2a44", "build": "#6e5316", "pre-drop": "#2a1a12", "drop": "#8c2015", "main": "#6b3514", "verse": "#5a2a1c",
-                  "chorus": "#97401a", "breakdown": "#1d4450", "bridge": "#3f2c52", "interlude": "#2c3a3a", "transition": "#444444", "outro": "#2e2e36"}
+                  "pre-chorus": "#86562a", "chorus": "#97401a", "breakdown": "#1d4450", "bridge": "#3f2c52", "interlude": "#2c3a3a", "transition": "#444444", "outro": "#2e2e36"}
 EFFECT_TYPES = {"strobe", "screen_strobe", "flame_burst", "fire", "fog", "co2", "sparks", "confetti", "smoke", "fan_speed", "mirrorball", "flash"}
 SNAPS = ["Off", "Beat", "Downbeat / bar", "Eighth", "Sixteenth"]
 RULER, SECTION, WAVE = 16, 34, 66
