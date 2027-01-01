@@ -64,7 +64,7 @@ without clear singing (typical for club music).
 | Colours | The three colours of this part; click to change. |
 | Character | A description of the sound. |
 
-Buttons: **Split at cursor** / **New at cursor** (splits at the cursor), **Merge with next**, **Duplicate** (copies
+Buttons over the table: **Split at cursor** / **New at cursor** (splits at the cursor), **Merge with next**, **Duplicate** (copies
 this part's lights onto the next one), **Delete**, **Regenerate selected** (rebuilds only the selected parts,
 also discarding your changes in them).
 

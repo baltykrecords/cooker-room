@@ -63,7 +63,7 @@ wyraźnego śpiewu (typowe dla muzyki klubowej).
 | Colours | Trzy kolory tej części; kliknij, żeby zmienić. |
 | Character | Opis brzmienia. |
 
-Przyciski: **Split at cursor** / **New at cursor** (dzieli w miejscu kursora), **Merge with next** (łączy z następną),
+Przyciski nad tabelą: **Split at cursor** / **New at cursor** (dzieli w miejscu kursora), **Merge with next** (łączy z następną),
 **Duplicate** (kopiuje światła tej części na następną), **Delete**, **Regenerate selected** (układa od nowa tylko
 zaznaczone części, także kasując w nich Twoje zmiany).
 

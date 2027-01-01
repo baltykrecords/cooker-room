@@ -237,14 +237,14 @@ class Window(QMainWindow):
         self.sections_table.setSelectionBehavior(QAbstractItemView.SelectionBehavior.SelectRows)
         sections = QWidget()
         sl = QVBoxLayout(sections)
-        sl.addWidget(self.sections_table)
         grid = QHBoxLayout()
         for text, slot in (("Split at cursor", self.split_section), ("Merge with next", self.merge_section), ("Duplicate", self.duplicate_section),
                            ("New at cursor", self.split_section), ("Delete", self.delete_section), ("Regenerate selected", self.regenerate_sections)):
             b = QPushButton(text)
             b.clicked.connect(slot)
             grid.addWidget(b)
-        sl.addLayout(grid)
+        sl.addLayout(grid)  # over the table: under it nobody finds them
+        sl.addWidget(self.sections_table)
         analysis = QWidget()
         al = QVBoxLayout(analysis)
         self.map_text = QTextEdit(readOnly=True)

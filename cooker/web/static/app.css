@@ -96,6 +96,8 @@ legend { color: #ff4d00; padding: 0 6px; font-family: Michroma, system-ui, sans-
 .swatches button { width: 26px; height: 24px; padding: 0; margin-right: 3px; }
 button.small { padding: 4px 9px; }
 .tablewrap { overflow: auto; }
+/* stays in sight while the list of parts scrolls under it */
+.tools-top { position: sticky; top: -12px; z-index: 2; margin: -12px 0 8px; padding: 10px 0 8px; background: #000; }
 table { border-collapse: collapse; width: 100%; }
 th { text-align: left; font-weight: normal; color: #b59c8d; background: #120806; padding: 4px; position: sticky; top: 0; }
 td { padding: 2px 4px; border-bottom: 1px solid #241612; vertical-align: middle; }

@@ -8,6 +8,7 @@ Dopóki klub nie jest wydany, wersje mają numery 0.x. Wcześniejsze miały te s
 1 stycznia 2027
 
 - **Studio Test** w przeglądarce: utwór rusza razem z Music sync w Roblox Studio
+- Przyciski części utworu (podziel, połącz…) są nad tabelą
 
 ## 0.4.0
 1 stycznia 2027

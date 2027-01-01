@@ -165,9 +165,9 @@ function sections(page, app) {
   });
   const act = (op) => () => app.op(op, { rows: [...app.rows], t: app.player.positionMs() });
   const split = () => app.op("split_section", { t: app.timeline.snapped(app.player.positionMs()) });
-  page.append(el("div", { class: "tablewrap" }, el("table", {}, el("thead", {}, head), el("tbody", {}, body))),
-    row(button("Split at cursor", split), button("Merge with next", act("merge_section")), button("Duplicate", act("duplicate_section")),
-      button("New at cursor", split), button("Delete", act("delete_section")), button("Regenerate selected", act("regenerate_sections"))));
+  page.append(el("div", { class: "row tools-top" }, button("Split at cursor", split), button("Merge with next", act("merge_section")), button("Duplicate", act("duplicate_section")),
+      button("New at cursor", split), button("Delete", act("delete_section")), button("Regenerate selected", act("regenerate_sections"))),
+    el("div", { class: "tablewrap" }, el("table", {}, el("thead", {}, head), el("tbody", {}, body))));
 }
 
 // ---------- special effects ----------

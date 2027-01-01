@@ -8,6 +8,7 @@ Until the club is released, versions are numbered 0.x. Earlier ones had the same
 1 Jan 2027
 
 - **Studio Test** in the browser: the track starts together with Music sync in Roblox Studio
+- The buttons for parts of the song (split, merge…) are over the table
 
 ## 0.4.0
 1 Jan 2027
