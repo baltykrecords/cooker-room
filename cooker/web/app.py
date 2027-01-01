@@ -1,6 +1,6 @@
 """The web server: a shared team password, uploads, one analysis at a time, and music that does not stay.
 
-Settings come from the environment (see web/README.md):
+Settings come from the environment (see deploy/README.md):
   COOKER_PASSWORD       required, at least 10 characters
   COOKER_DATA           where uploads, the cache and the shared palettes live (default: ./web-data)
   COOKER_MAX_MINUTES    longest track accepted (default 10)

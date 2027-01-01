@@ -575,7 +575,7 @@ class Editor:
         raise Refused("That cannot be changed here.")
 
     def _inspect_figure(self, e, field, value, edit, set_):
-        """Studio 3.9 figures: which one, and how it travels."""
+        """Studio FX figures: which one, and how it travels."""
         options = stagefx.choices(e)
         if field == "stage":
             one_of(value, ("base", *options))

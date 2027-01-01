@@ -65,7 +65,7 @@ export const WORDS = {
   "Inspector": ["Inspektor", "Inspetor"], "Sections": ["Sekcje", "Seções"], "Special effects": ["Efekty specjalne", "Efeitos especiais"], "Layers": ["Warstwy", "Camadas"],
   "Show quality": ["Jakość show", "Qualidade do show"], "Design": ["Styl", "Design"], "Colours": ["Kolory", "Cores"], "Music": ["Muzyka", "Música"], "Analysis": ["Analiza", "Análise"], "Performance": ["Wydajność", "Desempenho"],
 
-  // the bar over the preview, and the Studio 3.9 figures
+  // the bar over the preview, and the Studio FX figures
   "RHYTHM   /   Open a track": ["RYTM   /   Otwórz utwór", "RITMO   /   Abra uma música"], "LIVE": ["NA ŻYWO", "AO VIVO"], "end": ["koniec", "fim"],
   "Pin A": ["Przypnij A", "Fixar A"], "View A": ["Pokaż A", "Ver A"], "View edit": ["Pokaż obecną", "Ver a atual"], "Expand": ["Powiększ", "Ampliar"], "Restore": ["Zmniejsz", "Restaurar"],
   "Remember this version of the show until another track is opened. Editing and export always use the current show.": ["Zapamiętaj tę wersję show do otwarcia następnego utworu. Edycja i eksport zawsze dotyczą obecnej wersji.", "Guardar esta versão do show até outra música ser aberta. A edição e a exportação usam sempre o show atual."],
@@ -74,7 +74,7 @@ export const WORDS = {
   "Pinned A. Make changes, then use View A to compare at the same time.": ["Wersja A przypięta. Wprowadź zmiany, a potem użyj „Pokaż A”, żeby porównać ten sam moment.", "Versão A fixada. Faça mudanças e use “Ver A” para comparar o mesmo momento."],
   "−1 beat": ["−1 uderzenie","−1 batida"], "+1 beat": ["+1 uderzenie","+1 batida"],
   "Lift": ["Wysokość","Altura"], "Blend (beats)": ["Przejście (uderzenia)","Transição (batidas)"],
-  "Studio 4.0 FX · lasers, heads and accents": ["Studio 4.0 FX · lasery, głowy i akcenty", "Studio 4.0 FX · lasers, moving heads e acentos"],
+  "Studio FX · lasers, heads and accents": ["Studio FX · lasery, głowy i akcenty", "Studio FX · lasers, moving heads e acentos"],
   "Adds the new figures to chosen moments. Minimal density leaves them out.": ["Dodaje nowe figury w wybranych momentach. Minimalna gęstość je pomija.", "Adiciona as novas figuras em momentos escolhidos. A densidade mínima as deixa de fora."],
   "Studio figure": ["Figura Studio", "Figura Studio"], "Direction": ["Kierunek", "Direção"], "Forward": ["do przodu", "para a frente"], "Backward": ["wstecz", "para trás"], "Cycle (beats)": ["Cykl (uderzenia)", "Ciclo (batidas)"], "Spread": ["Rozstaw", "Abertura"],
   "Front": ["Przód", "Frente"], "Side": ["Boki", "Laterais"], "Rear": ["Tył", "Fundo"], "Corners": ["Narożniki", "Cantos"], "auto": ["auto", "auto"], "base": ["podstawowa", "básica"],

@@ -248,10 +248,10 @@ class Parity(unittest.TestCase):
             self.op("set_setting", key=key, value=box.isChecked())
             self.same(text)
         for _ in range(2):  # off and on again
-            box = d.check(w.design_area.widget(), "Studio 4.0 FX · lasers, heads and accents")
+            box = d.check(w.design_area.widget(), "Studio FX · lasers, heads and accents")
             box.setChecked(not box.isChecked())
             self.op("set_setting", key="studio_fx", value=box.isChecked())
-            self.same("Studio 4.0 FX")
+            self.same("Studio FX")
         box = d.check(w.design_area.widget(), "Colourful quiet parts (blues and violets)")
         box.setChecked(not box.isChecked())
         self.op("set_setting", key="calm_colours", value="contrast" if box.isChecked() else "palette")
@@ -379,7 +379,7 @@ class Parity(unittest.TestCase):
             self.select(pattern)
             d.choose(label, value)
             inspect(field, "rainbow" if value == "Rainbow" else value)
-        # the Studio 3.9 figures, and that they disappear with the event they belong to
+        # the Studio FX figures, and that they disappear with the event they belong to
         for kind, figure in (("lasers", "vortex"), ("movement", "arch"), ("pattern", "ring"), ("lasers", "helix")):
             self.select(pattern)
             d.choose("Type", kind)

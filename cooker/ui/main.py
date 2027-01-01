@@ -452,7 +452,7 @@ class Window(QMainWindow):
         form.addRow(check("Flash accents", o["flashes"], lambda v: self.set_setting("flashes", v)))
         form.addRow(check("Follow the notes, voice and stops", o["follow"], lambda v: self.set_setting("follow", v)))
         form.addRow(check("Blink faster when the music speeds up (builds, risers, fills)", o["rush"], lambda v: self.set_setting("rush", v)))
-        form.addRow(check("Studio 4.0 FX · lasers, heads and accents", o.get("studio_fx", True),
+        form.addRow(check("Studio FX · lasers, heads and accents", o.get("studio_fx", True),
                           lambda v: self.set_setting("studio_fx", v)))
         form.addRow(check("Colourful quiet parts (blues and violets)", o["calm_colours"] == "contrast",
                           lambda v: self.set_setting("calm_colours", "contrast" if v else "palette")))

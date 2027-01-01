@@ -32,7 +32,7 @@ function bisectRight(list, value) {
   return lo;
 }
 
-// ----- Studio 3.9 figures (cooker/stagefx.py) -----
+// ----- Studio FX figures (cooker/stagefx.py) -----
 export function beatAt(times, bpm, t) {
   if (!times || !times.length) return (t * bpm) / 60;
   const i = Math.max(0, Math.min(times.length - 2, bisectRight(times, t) - 1));

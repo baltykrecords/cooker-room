@@ -30,6 +30,26 @@ Versions 1 to 3 still import. Unknown commands are rejected.
 A screen strobe switches the whole room and a screen overlay between full and dark together. Players with Reduce Flash
 or strobes switched off do not get it, and a red colour is replaced by warm white.
 
-## Analyzer 4.0 / Music Sync v4
+## Figures (`stage`)
 
-Keep the original lasers.value as fallback. Optional stage now accepts scissors, ceiling, helix and bloom in addition to wall, vortex, cage and punch. The base bloom mode is distinct from stage bloom. lift ranges from 0.5 to 1.4 (default 1). blendBeats ranges from 0.15 to 4. Omit for adaptive interpolation. The renderer limits transition time to 0.14–1.35 seconds with a 0.55 s minimum in reduced motion. Consecutive identical stage names continue phase. Corners support only cage or base. No audio is embedded.
+An optional `stage` on a `lasers`, `movement` or `pattern` event names a figure. The ordinary `value` or `pattern` stays as
+the fallback, so keep it. The laser mode `bloom` and the figure `bloom` are two different things.
+
+| event | `stage` |
+|---|---|
+| lasers (not off) | wall, vortex, cage, punch, scissors, ceiling, helix, bloom |
+| movement | arch, focus, pendulum |
+| pattern, one group only | ring (DANCE_FLOOR), runway (DANCE_FLOOR or FLOOR_LEDS), heat (HEATING_ELEMENTS or MAIN_CEILING_LEDS), reactor (FAN_LIGHTING), comet (PIXEL_TUBES) |
+
+| field | values |
+|---|---|
+| direction | 1 or -1 |
+| cycle | 2-64 beats, default 8 |
+| spread, lift | 0.5-1.4, default 1 (lasers) |
+| blendBeats | 0.15-4 beats (lasers); without it the change adapts. The game keeps it between 0.14 and 1.35 s, and at least 0.55 s with reduced motion |
+| banks | lasers: {front, side, rear: base or a laser figure; corners: base or cage} |
+
+The same figure in consecutive events continues without a jump. `flame_burst` also accepts INWARD SWEEP and STAGE ECHO.
+
+`track.beatSeconds` (optional) lists the beats in seconds, rising, 2 to 4000 of them, at least 0.15 s apart, so figures follow
+changes of tempo. Without it the game counts from `bpm`.

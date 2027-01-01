@@ -30,7 +30,7 @@ function segmentInspector(page, app) {
   return true;
 }
 
-// the Studio 3.9 figures that this event can take (cooker/stagefx.py: choices)
+// the Studio FX figures that this event can take (cooker/stagefx.py: choices)
 function figuresFor(e, meta) {
   if (e.type === "lasers") return e.value === "off" ? [] : meta.figures.lasers;
   if (e.type === "movement") return meta.figures.heads;
@@ -287,7 +287,7 @@ function design(page, app) {
   for (const [key, text] of [["high_confidence", "Confidence needed for major effects"], ["low_confidence", "Ignore predictions below"]]) rows.push([text, slider(o[key], 0.2, 0.9, 0.05, set(key))]);
   for (const [key, text] of [["blackout", "Blackout before a drop"], ["flashes", "Flash accents"], ["follow", "Follow the notes, voice and stops"],
     ["rush", "Blink faster when the music speeds up (builds, risers, fills)"]]) rows.push(check(text, o[key], set(key)));
-  rows.push(check("Studio 4.0 FX · lasers, heads and accents", o.studio_fx !== false, set("studio_fx"), { title: "Adds the new figures to chosen moments. Minimal density leaves them out." }));
+  rows.push(check("Studio FX · lasers, heads and accents", o.studio_fx !== false, set("studio_fx"), { title: "Adds the new figures to chosen moments. Minimal density leaves them out." }));
   rows.push(check("Colourful quiet parts (blues and violets)", o.calm_colours === "contrast", (v) => set("calm_colours")(v ? "contrast" : "palette")));
   rows.push(check("Check the show and repair weak spots after generating", o.quality_pass, set("quality_pass")));
   const mapping = [["kick", "Kick"], ["bass", "Bass"], ["snare", "Snare and clap"], ["hats", "Hi-hats"], ["vocals", "Vocals"], ["melody", "Melody"], ["energy", "Energy"],
