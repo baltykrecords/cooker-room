@@ -1,4 +1,15 @@
-# Cooker Room Song Analyzer 3.9
+# Cooker Room Song Analyzer 4.0
+
+## 4.0 · próba świateł
+
+Uruchom program w katalogu głównym gałęzi **analyzer-4.0**. W Windows użyj `start_windows.bat`. Do nowych figur w grze potrzebne są zgodne skrypty Music, Shared i CookerRoomMachines. Starszy parser może odrzucić nowe nazwy. Pobierz [pokazy](Pokazy_4.0/). Plik 00-Laser-Lab działa bez MP3. Przez pierwsze 64 sekundy pokazuje kolejno Wall, Vortex, Cage, Punch, Scissors, Ceiling, Helix i Bloom, po 8 sekund na figurę. Potem następuje finał. Uwaga na intensywne światło.
+
+W **Music** przyciski **−1 beat / +1 beat** zmieniają początek taktu bez przesuwania dźwięku. Gdy granice są za wcześnie o jedno uderzenie, przetestuj +1 beat. Ręcznie chronione sekcje zachowują granice. **Bar starts here** zeruje przesunięcie. Automatyczna analiza porównuje wskazania modelu z wejściami basu, perkusji i pozostałych instrumentów. Nie przesuwa wszystkich nagrań o stałą wartość.
+
+W **Design** włącz **Studio 4.0 FX**. W **Inspector** wybierz aktywne lasery i **Studio figure**. Scissors przecina wiązki, Ceiling tworzy sufit, Helix dwie przeciwbieżne spirale, a Bloom otwiera skupiony wachlarz. Lift określa wysokość lub amplitudę, Blend czas przejścia w uderzeniach. Pasek pokazuje pozycję w takcie i aktualną figurę. Rzut 2D jedynie przybliża ruch i nie symuluje pełnej interpolacji w grze.
+
+**Show quality** ocenia też krótkie zmiany laserów i niepełne cykle. Podczas skąpych rytmicznie zwrotek program może dodać ruch na suficie, ścianach lub grzałkach. Podłoga nie dostaje wokalu.
+
 
 [English](README.md) | **Polski** · [Sześć pokazów](Pokazy_3.9/) · [Instrukcja Studio Test](START-PL.md)
 
@@ -8,7 +19,7 @@ Analizator odczytuje rytm, instrumenty i części utworu z lokalnego pliku audio
 
 1. Uruchom `start_windows.bat` lub `bash start_mac_linux.sh` albo skorzystaj z [wersji webowej](#wersja-przez-przeglądarkę).
 2. Wybierz **Open track** i wczytaj MP3. **Import preset** zachowuje gotową choreografię. Aby dostać nowe figury do starego utworu, zacznij od audio.
-3. W **Design** zostaw **Studio 3.9 FX** i gęstość **Balanced**. Tryb **Minimal** pomija automatyczne figury 3.9. Generator wybiera akcenty na podstawie sekcji, energii, basu i uderzeń stopy. Pomiędzy nimi nadal działają klasyczne wzory.
+3. W **Design** zostaw **Studio 4.0 FX** i gęstość **Balanced**. Tryb **Minimal** pomija automatyczne figury 3.9. Generator wybiera akcenty na podstawie sekcji, energii, basu i uderzeń stopy. Pomiędzy nimi nadal działają klasyczne wzory.
 4. Przewiń do refrenu. Kliknij zdarzenie **lasers** na osi czasu i w **Inspector → Studio figure** wybierz figurę. Jeśli zdarzenie ma wartość **off**, najpierw wybierz aktywny tryb lasera.
 5. Użyj **Pin A**, zmień parametr i włącz **View A**, żeby porównać ten sam fragment. **View edit** wraca do edycji. Eksport dotyczy bieżącej wersji. Podgląd 2D nie pokazuje wysokości wiązek.
 
@@ -31,7 +42,7 @@ Analizator odczytuje rytm, instrumenty i części utworu z lokalnego pliku audio
 - **Front**, **Side**, **Rear** i **Corners** sterują osobnymi grupami. **auto** dziedziczy figurę, **base** przywraca podstawowy wzór. Narożniki obsługują dodatkowo tylko **cage**.
 - **Laser colours → Solo / duo, rainbow finale** ogranicza liczbę kolorów w zwykłych partiach. **One colour** pozwala lepiej ocenić ruch. Zmiana figury nie wymaga zmiany palety.
 - W **pattern** czas przejścia określa **hold**, a odstęp kolejnych startów **step** lub zapisane trafienia **times**. Na początek ustaw oba czasy na 2 sekundy.
-- Wyłączenie **Studio 3.9 FX** dotyczy generowania. Importowane zdarzenia i ręczne poprawki zachowują swoje ustawienia.
+- Wyłączenie **Studio 4.0 FX** dotyczy generowania. Importowane zdarzenia i ręczne poprawki zachowują swoje ustawienia.
 
 ### Głośność i konfetti
 

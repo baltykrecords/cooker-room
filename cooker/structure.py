@@ -82,6 +82,25 @@ def segments(bars, sensitivity=1.0):
     for i in np.argsort(-novelty):
         if novelty[i] > threshold and len(cuts) < 30 and all(abs(int(i) - c) >= 4 for c in cuts):
             cuts.append(int(i))
+    # Permit a brief stop just before an impact. For long sections find a
+    # musically supported internal change rather than imposing a fixed length.
+    for c in sorted(cuts)[1:]:
+        if c<6 or bars[c]["kick"]<.35:
+            continue
+        for width in (2,1):
+            k=c-width
+            if (min(abs(k-j) for j in cuts if j!=c)>=4 and
+                    max(b["kick"] for b in bars[k:c])<.12 and
+                    bars[c]["loud"]-np.mean([b["loud"] for b in bars[k:c]])>.25 and
+                    bars[k-1]["loud"]-bars[k]["loud"]>.18):
+                cuts.append(k)
+                break
+    edges=sorted(cuts)+[n]
+    for a,b in zip(edges,edges[1:]):
+        if b-a>20 and len(cuts)<30:
+            k=max(range(a+6,b-5),key=lambda j:novelty[j]*(1.15 if (j-a)%4==0 else 1))
+            if novelty[k]>.68*threshold:
+                cuts.append(k)
     cuts.sort()
     spread = novelty.std() + 1e-9
     return [{"a": c, "b": cuts[k + 1] if k + 1 < len(cuts) else n,
@@ -151,6 +170,22 @@ def label(bars, segs, tempo_bpm, has_vocal_layer, build_sens=1.0, drop_sens=1.0)
             kind = "main" if s["kick_on"] or s["e"] >= 0.6 else "breakdown"
         s["type"], s["confidence"], s["song_like"] = kind, confidence, song_like
     _second_look(bars, info, song_like)
+    for i,s in enumerate(info):
+        if not i or i==len(info)-1:
+            continue
+        prev,nxt=info[i-1],info[i+1]
+        if s["b"]-s["a"]<=2 and s["e"]<.6 and nxt["kick_on"] and nxt["e"]>.75:
+            s.update(type="pre-drop",confidence=.7)
+        elif s["type"]=="chorus" and s["vocal"]<.22 and s["kick_on"] and s["e"]>.76:
+            s["type"]="drop"
+        elif s["type"]=="chorus" and s["vocal"]>.4 and "tune" in bars[0]:
+            # A loud sung verse need not be a hook. Require a later or earlier
+            # melodic return as well as a contrasting, stronger hook.
+            other=[p for p in info if p is not s and p["vocal"]>.35 and p["e"]>.72]
+            if other and max(p["e"] for p in other)>s["e"]+.12 and _returns(bars,s,other)<.25:
+                s.update(type="verse",confidence=.58)
+        if s["type"]=="main" and s["vocal"]<.2:
+            s["role"]="post-chorus" if prev["type"]=="chorus" else "instrumental"
     return info
 
 
@@ -245,7 +280,7 @@ def sections(bars, info, duration_ms):
     for i, s in enumerate(info):
         elements = [name for name, on in (("kick", s["kick"] > 0.3), ("bass", s["bass"] > 0.3), ("vocals", s["vocal"] > 0.2), ("melody", s["melody"] > 0.45), ("busy percussion", s["density"] > 0.55)) if on]
         elements += s["layers"]
-        out.append({"id": i + 1, "start": 0 if i == 0 else bars[s["a"]]["start"], "end": bars[s["b"]]["start"] if s["b"] < len(bars) else duration_ms,
+        out.append({"role": s.get("role",s["type"]), "id": i + 1, "start": 0 if i == 0 else bars[s["a"]]["start"], "end": bars[s["b"]]["start"] if s["b"] < len(bars) else duration_ms,
                     "type": s["type"], "name": s["type"], "confidence": s["confidence"], "energy": round(s["e"], 2),
                     "density": round(s["density"], 2), "elements": elements, "character": CHARACTER[s["type"]], "group": s["group"], "user": False})
     return out

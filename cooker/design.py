@@ -661,6 +661,7 @@ def _compose(m, settings, only, stretch):
                 e["color"] = palette(o)[0] if paper == "song" else paper
     from . import stagefx
     stagefx.arrange(events, m, o, stretch, palette(o)[0])
+    stagefx.phrases(events, m, o)
     _limit_flashes(events)
     if o["mode"] == "manual":
         for e in events:
@@ -724,7 +725,7 @@ def _style_lasers(events, m, o, stretch=1):
         beat = timing.period(m, e["t"])
         build = kind in ("build", "pre-drop", "pre-chorus")
         calm = kind in ("breakdown", "bridge", "interlude", "intro", "outro")
-        interval = (4 if build else 8 if big else 16) * stretch
+        interval = (8 if build else 16) * stretch
         seq = [e]
         if o["density"] != "minimal":
             for bar in m["bars"]:
@@ -741,8 +742,6 @@ def _style_lasers(events, m, o, stretch=1):
         for cue in seq:
             rotation += 1
             shape = shapes[rotation % len(shapes)]
-            if shape == previous:
-                shape = shapes[(rotation+1) % len(shapes)]
             cue["value"] = previous = shape
             cue.pop("colors",None)
             peak = big and final and final["start"]-60 <= cue["t"] < final["end"]

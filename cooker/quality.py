@@ -173,6 +173,34 @@ def evaluate(data, music_map, settings=None):
     issues = [("static", t, d, f"{t:.0f}s: the composition does not change for {d:.0f} s") for t, d in stretches if d > 16]
     issues += [("empty", t, d, f"{t:.0f}s: fewer than four fixture groups lit for {d:.0f} s") for t, d in empty]
     issues += [("flat_drop", t, r, f"{t:.0f}s: the drop is only {r:.2f}x brighter than what precedes it") for t, r in impacts if r < 1.15]
+    lasers=[e for e in data["events"] if e["type"]=="lasers"]
+    times=data["track"].get("beatSeconds",[])
+    bpm=data["track"]["bpm"]
+    def beat(t):
+        return preset_mod.stagefx.beat(times,bpm,t)
+    rapid,cut=0,0
+    for a,b in zip(lasers,lasers[1:]):
+        span=beat(b["time"])-beat(a["time"])
+        if a["value"]!="off" and b["value"]!="off" and span<4 and a.get("stage",a["value"])!=b.get("stage",b["value"]):
+            rapid+=1
+        if a.get("stage") and span<.9*a.get("cycle",8):
+            cut+=1
+    result.update(rapid_laser_changes=rapid,incomplete_laser_cycles=cut)
+    # Estimate visible area from actual fixture weights, moving contrast and intensity.
+    groups={"MOVING_HEADS":.24,"PIXEL_TUBES":.19,"MAIN_CEILING_LEDS":.18,
+            "HEATING_ELEMENTS":.13,"WALL_LEDS":.10,"LASERS":.16}
+    for sec in music_map["sections"]:
+        if sec["type"] not in ("verse","main") or sec.get("energy",1)<.25:
+            continue
+        window=round(8*timing.period(music_map,sec["start"]))
+        for ms in range(int(sec["start"]),int(sec["end"])-window+1,window):
+            part=samples[round(ms/125):round((ms+window)/125)]
+            if not part or max(p["bright"]["DANCE_FLOOR"] for p in part)>.18:
+                continue
+            vals={g:[p["bright"][g] for p in part] for g in groups}
+            activity=sum(groups[g]*(sum(x)/len(x)+.55*(max(x)-min(x))) for g,x in vals.items())
+            if activity<.58 and any(ms<=b["start"]<ms+window and b["loud"]>.28 for b in music_map.get("bars",[])):
+                issues.append(("verse_space",ms/1000,window/1000,f"{ms/1000:.1f}s: sparse verse with quiet floor"))
     result["issues"] = [x[3] for x in issues]
     timeline = {"t": [s["t"] for s in samples], "density": [round(d, 3) for d in density],
                 "groups": {g: [round(s["bright"][g], 2) for s in samples] for g in ROOM + ["BLINDERS"]}}
@@ -201,6 +229,30 @@ def improve(events, music_map, settings):
         beat = timing.period(music_map, ms)
         pal = section_palette(section, settings)
         if section["type"] in ("outro", "pre-drop") or ms > music_map["track"]["duration_ms"] - 3000:
+            continue
+        if kind=="verse_space":
+            if settings.get("density")=="minimal" or settings.get("mode")=="manual" or not settings["intensity"]:
+                continue
+            stop=ms+amount*1000
+            if any(ms<=e["t"]<stop and (e.get("manual") or e.get("locked") or e["type"] in ("reset","group_disable","strobe","flash")) for e in events):
+                continue
+            snare=[h["t"] for h in music_map["drums"] if ms<=h["t"]<stop and h["type"]=="snare"
+                   and h["confidence"]>=.45 and "snare" not in settings["layers_off"]]
+            anchors=snare or [b["start"] for b in music_map["bars"] if ms<=b["start"]<stop and b["loud"]>.28]
+            if not anchors:
+                continue
+            t=anchors[0]
+            span=int(min(beat*4,stop-t,7900))
+            if span<beat*2:
+                continue
+            for group,shape in (("MAIN_CEILING_LEDS","center_out"),("HEATING_ELEMENTS","outside_in"),("WALL_LEDS","alternate")):
+                if group in settings.get("group_colors",{}) or any(group in e.get("groups",[]) and e["type"]=="pattern"
+                        and e["t"]<t+span and e["t"]+e.get("dur",0)>t for e in events):
+                    continue
+                add(t,"pattern",groups=[group],pattern=shape,dur=span,step=int(beat),hold=int(beat*1.35),
+                    intensity=min(.87,.86*settings["intensity"]),color=pal[0])
+                done.append(text+" - added a travelling accent")
+                break
             continue
         if (settings or {}).get("follow", True) and follow.role(section, music_map) == "lead":
             continue  # there, darkness and stillness between the notes are intended

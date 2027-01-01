@@ -452,7 +452,7 @@ class Window(QMainWindow):
         form.addRow(check("Flash accents", o["flashes"], lambda v: self.set_setting("flashes", v)))
         form.addRow(check("Follow the notes, voice and stops", o["follow"], lambda v: self.set_setting("follow", v)))
         form.addRow(check("Blink faster when the music speeds up (builds, risers, fills)", o["rush"], lambda v: self.set_setting("rush", v)))
-        form.addRow(check("Studio 3.9 FX · lasers, heads and accents", o.get("studio_fx", True),
+        form.addRow(check("Studio 4.0 FX · lasers, heads and accents", o.get("studio_fx", True),
                           lambda v: self.set_setting("studio_fx", v)))
         form.addRow(check("Colourful quiet parts (blues and violets)", o["calm_colours"] == "contrast",
                           lambda v: self.set_setting("calm_colours", "contrast" if v else "palette")))
@@ -520,7 +520,7 @@ class Window(QMainWindow):
         form.addRow("BPM", self.bpm_box)
         row = QHBoxLayout()
         for text, slot in (("Half time", lambda: self.correct(tempo_scale=0.5, bpm=None)), ("Double time", lambda: self.correct(tempo_scale=2, bpm=None)),
-                           ("First beat here", lambda: self.correct(first_beat=self.player.position_ms())), ("Bar starts here", lambda: self.correct(first_downbeat=self.player.position_ms())),
+                           ("First beat here", lambda: self.correct(first_beat=self.player.position_ms())), ("Bar starts here", lambda: self.correct(first_downbeat=self.player.position_ms(),bar_offset=0)),
                            ("Undo corrections", self.clear_corrections)):
             b = QPushButton(text)
             b.clicked.connect(slot)
@@ -532,6 +532,11 @@ class Window(QMainWindow):
             b.clicked.connect(lambda _c, d=delta: self.nudge(d))
             row.addWidget(b)
         form.addRow(row)
+        for label,step in (("−1 beat",-1),("+1 beat",1)):
+            b=QPushButton(label)
+            b.setToolTip("Change the start of the bar without moving the audio or individual beats")
+            b.clicked.connect(lambda _,d=step:self.correct(bar_offset=(self.corrections.get("bar_offset",0)+d)%self.map["tempo"]["beats_per_bar"]))
+            row.addWidget(b)
         signature_box = QComboBox()
         for n, text in ((0, "Detected"), (4, "4/4"), (3, "3/4")):
             signature_box.addItem(text, n)
@@ -1271,7 +1276,7 @@ class Window(QMainWindow):
             self.mark_manual(e)
             fn(e)
             if e.get("stage") not in preset.stagefx.choices(e):
-                for key in ("stage","cycle","direction","spread","banks"):
+                for key in ("stage","cycle","direction","spread","banks","lift","blendBeats"):
                     e.pop(key,None)
         self.changed()
 
@@ -1406,6 +1411,9 @@ class Window(QMainWindow):
                     form.addRow("Cycle (beats)", spin(e.get("cycle",8),2,64,1,lambda v:set_("cycle",v)))
                 if e["type"] == "lasers":
                     form.addRow("Spread", spin(e.get("spread",1),.5,1.4,.05,lambda v:set_("spread",v)))
+                    if e.get("stage") in ("wall","ceiling","helix","bloom","scissors"):
+                        form.addRow("Lift",spin(e.get("lift",1),.5,1.4,.05,lambda v:set_("lift",v)))
+                    form.addRow("Blend (beats)",spin(e.get("blendBeats",1),.15,4,.1,lambda v:set_("blendBeats",v)))
                     for bank in ("front","side","rear","corners"):
                         def change_bank(v, key=bank):
                             banks = dict(e.get("banks",{}))
@@ -1782,7 +1790,17 @@ class Window(QMainWindow):
             section = next((s["type"] for s in self.map["sections"] if s["start"] <= t < s["end"]), "end")
             pinned = self.compare.isChecked()
             self.compare.setText("View edit" if pinned else "View A")
-            self.live.setText(f"{'A' if pinned else 'LIVE'}   {bpm:.1f} BPM   ·   {section.upper()}")
+            import bisect
+            grid=self.map["beats_ms"]
+            downs=self.map["downbeats_ms"]
+            first=bisect.bisect_left(grid,downs[0]) if downs else 0
+            k=bisect.bisect_right(grid,t)-1
+            meter=self.map["tempo"].get("beats_per_bar",4)
+            cue=next((x for x in reversed(self.reference[0] if pinned else self.preview_events())
+                      if x["time"]<=t/1000 and x["type"] in ("reset","lasers")),{})
+            figure=cue.get("stage",cue.get("value","off"))
+            pos=(k-first)%meter+1 if k>=0 else "–"
+            self.live.setText(f"{'A' if pinned else 'LIVE'}  {bpm:.1f} BPM · {pos}/{meter} · {section.upper()} · {figure}")
         if self.player.playing:
             tl = self.timeline
             if t > tl.start + tl.span * 0.92 or t < tl.start:

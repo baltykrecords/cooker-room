@@ -3,6 +3,48 @@ from bisect import bisect_left
 from statistics import median
 
 
+def bar_phase(grid, votes, meter, signals, drums):
+    """Vote on musical accents, never shift the audio or the underlying beat times."""
+    import numpy as np
+    if len(grid) < 8 * meter or not getattr(signals, "separated", False):
+        return max(range(meter), key=votes.count) if votes else 0
+    from . import dsp
+    # Compare both sides of each beat over one measure. Vocal pickups cannot vote.
+    score = np.zeros(len(grid))
+    for name in ("bass", "drums", "other"):
+        x = getattr(signals, name, None)
+        if x is None:
+            continue
+        ix = np.clip(np.round((np.asarray(grid)-25)*dsp.SR/1000).astype(int),0,len(x))
+        power = np.r_[0, np.cumsum(np.square(x), dtype=float)]
+        rms = np.sqrt(np.maximum(0,np.diff(power[ix]))/np.maximum(1,np.diff(ix)))
+        level = rms/(np.quantile(rms,.95)+1e-8)
+        avg = np.convolve(level,np.ones(meter)/meter,"valid")
+        score[meter:len(grid)-meter] += abs(avg[meter:]-avg[:-meter])
+    peaks = [int(j) for j in np.argsort(-score) if meter <= j < len(grid)-meter
+             and score[j]>.32 and score[j]==max(score[j-meter+1:j+meter])][:32]
+    model = np.bincount(votes,minlength=meter)/max(1,len(votes))
+    if len(peaks)<5:
+        return int(model.argmax())
+    evidence = np.bincount(np.array(peaks)%meter,weights=np.minimum(score[peaks],2),minlength=meter)
+    evidence /= evidence.sum()
+    kick = np.zeros(meter)
+    for h in drums:
+        if h["type"]!="kick" or h["confidence"]<.5:
+            continue
+        j = int(np.searchsorted(grid,h["t"]-80))
+        if j<len(grid) and abs(grid[j]-h["t"])<=80:
+            kick[j%meter]+=1
+    combined = .52*evidence+.40*model+.08*kick/max(1,kick.sum())
+    best = int(combined.argmax())
+    old = int(model.argmax())
+    # Require evidence distributed across the song before overturning Beat This!.
+    if votes and best!=old and (combined[best]-combined[old]<.12 or
+            len({3*j//len(grid) for j in peaks if j%meter==best})<2):
+        return old
+    return best
+
+
 def clean_beats(times, confidence=()):
     """Remove a short double detection only if its neighbours support a single beat.
 

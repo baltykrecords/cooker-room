@@ -107,7 +107,7 @@ def validate(preset, settings=None):
         if "stage" in e:
             if e["stage"] not in stagefx.choices(e):
                 bad(i,"stage does not match fixture")
-            if e.get("direction",1) not in (-1,1) or not num(e.get("cycle",8),2,64) or not num(e.get("spread",1),.5,1.4):
+            if e.get("direction",1) not in (-1,1) or not num(e.get("cycle",8),2,64) or not num(e.get("spread",1),.5,1.4) or not num(e.get("lift",1),.5,1.4) or not num(e.get("blendBeats",1),.15,4):
                 bad(i,"invalid stage motion")
             banks = e.get("banks",{})
             if not isinstance(banks,dict) or any(kind!="lasers" or k not in ("front","rear","side","corners")

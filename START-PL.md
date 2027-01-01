@@ -1,10 +1,21 @@
-# Cooker Room Song Analyzer 3.9
+# Cooker Room Song Analyzer 4.0
 
-## Studio 3.9 FX
+## 4.0 · próba świateł
 
-Otwórz MP3 w nowym projekcie. Zostaw Balanced i włączone Studio 3.9 FX. Program korzysta z istniejącej analizy i dodaje figury w wybranych frazach. Lasery zachowują bazowe przebiegi. Wall tworzy ścianę, vortex wiruje, cage włącza narożniki, punch otwiera wachlarze co dwa uderzenia. Nowe ruchy głowic to arch, focus i pendulum. Akcenty przestrzenne korzystają z miejsc bez kolizji z innymi wzorami. Ring wymaga wolnego parkietu. Płomienie zastępują wybrane dotychczasowe sekwencje.
+Uruchom program w katalogu głównym gałęzi **analyzer-4.0**. W Windows użyj `start_windows.bat`. Do nowych figur w grze potrzebne są zgodne skrypty Music, Shared i CookerRoomMachines. Starszy parser może odrzucić nowe nazwy. Pobierz [pokazy](Pokazy_4.0/). Plik 00-Laser-Lab działa bez MP3. Przez pierwsze 64 sekundy pokazuje kolejno Wall, Vortex, Cage, Punch, Scissors, Ceiling, Helix i Bloom, po 8 sekund na figurę. Potem następuje finał. Uwaga na intensywne światło.
 
-Kliknij zdarzenie na osi czasu. Studio figure wybiera figurę, base przywraca wzór podstawowy. Cycle określa liczbę uderzeń na cykl, Direction kierunek, Spread szerokość. Front, Side, Rear, Corners pozwalają wybrać figurę dla części laserów. Auto dziedziczy figurę, narożniki obsługują tylko cage. Widok 2D przybliża ruch i pomija wysokość promieni. Wyłączenie Studio 3.9 FX dotyczy automatycznego generowania, a nie zaimportowanych i ręcznych zdarzeń.
+W **Music** przyciski **−1 beat / +1 beat** zmieniają początek taktu bez przesuwania dźwięku. Gdy granice są za wcześnie o jedno uderzenie, przetestuj +1 beat. Ręcznie chronione sekcje zachowują granice. **Bar starts here** zeruje przesunięcie. Automatyczna analiza porównuje wskazania modelu z wejściami basu, perkusji i pozostałych instrumentów. Nie przesuwa wszystkich nagrań o stałą wartość.
+
+W **Design** włącz **Studio 4.0 FX**. W **Inspector** wybierz aktywne lasery i **Studio figure**. Scissors przecina wiązki, Ceiling tworzy sufit, Helix dwie przeciwbieżne spirale, a Bloom otwiera skupiony wachlarz. Lift określa wysokość lub amplitudę, Blend czas przejścia w uderzeniach. Pasek pokazuje pozycję w takcie i aktualną figurę. Rzut 2D jedynie przybliża ruch i nie symuluje pełnej interpolacji w grze.
+
+**Show quality** ocenia też krótkie zmiany laserów i niepełne cykle. Podczas skąpych rytmicznie zwrotek program może dodać ruch na suficie, ścianach lub grzałkach. Podłoga nie dostaje wokalu.
+
+
+## Studio 4.0 FX
+
+Otwórz MP3 w nowym projekcie. Zostaw Balanced i włączone Studio 4.0 FX. Program korzysta z istniejącej analizy i dodaje figury w wybranych frazach. Lasery zachowują bazowe przebiegi. Wall tworzy ścianę, vortex wiruje, cage włącza narożniki, punch otwiera wachlarze co dwa uderzenia. Nowe ruchy głowic to arch, focus i pendulum. Akcenty przestrzenne korzystają z miejsc bez kolizji z innymi wzorami. Ring wymaga wolnego parkietu. Płomienie zastępują wybrane dotychczasowe sekwencje.
+
+Kliknij zdarzenie na osi czasu. Studio figure wybiera figurę, base przywraca wzór podstawowy. Cycle określa liczbę uderzeń na cykl, Direction kierunek, Spread szerokość. Front, Side, Rear, Corners pozwalają wybrać figurę dla części laserów. Auto dziedziczy figurę, narożniki obsługują tylko cage. Widok 2D przybliża ruch i pomija wysokość promieni. Wyłączenie Studio 4.0 FX dotyczy automatycznego generowania, a nie zaimportowanych i ręcznych zdarzeń.
 
 Export preset tworzy JSON v4 z mapą beatSeconds, jeśli mieści się w limicie. W przeciwnym razie używa BPM. Użyj aktualnych skryptów Music, Shared, Machines i Lights w Studio. Starsza wersja Shared może odrzucić nowe płomienie. Program nie instaluje skryptów. Do Studio Test wybierz pasujące MP3. Uwaga na intensywne błyski.
 

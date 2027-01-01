@@ -191,6 +191,13 @@ def interpret(s, settings, corrections=None, progress=lambda stage, f: None, can
     progress("Drums", 0.1)
     hits = instruments.real_hits(s, analysis.drums(s.drums, settings["drum_sensitivity"], s.separated))
     beats, downs, bpm, steady, per_bar, detected = beat_grid(s, corrections, [h["t"] for h in hits if h["type"] == "kick"])
+    if not any(k in corrections for k in ("first_downbeat","first_beat","bpm","tempo_scale")):
+        votes = [int(np.argmin(np.abs(np.asarray(beats)-d)))%per_bar for d in s.downbeats]
+        phase = timing.bar_phase(beats,votes,per_bar,s,hits)
+        downs = beats[phase::per_bar]
+    if corrections.get("bar_offset"):
+        phase = (beats.index(downs[0]) + int(corrections["bar_offset"])) % per_bar
+        downs = beats[phase::per_bar]
     edges_at = ([0] if downs and downs[0] > 600 else []) + downs
     edges = [(a, b) for a, b in zip(edges_at, edges_at[1:] + [duration]) if b - a > 200]
     ml.check(cancel)

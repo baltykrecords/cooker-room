@@ -119,6 +119,18 @@ class Stage(QWidget):
                 reach = 66 if bank=="corners" else 48
             elif figure=="punch":
                 a = base+v*(.28+(.18 if self.calm else .54)*math.exp(-5*(beats%2)))
+            elif figure=="scissors":
+                a = base+.42*math.sin(angle)+v*.18
+                reach = 48+v*9
+            elif figure=="ceiling":
+                a = base+v*.78
+                reach = 56+6*math.sin(angle)*cue.get("lift",1)
+            elif figure=="helix":
+                turn = angle*(-1 if z>5 else 1)*(-1 if item["x"]<0 else 1)+k/3*math.pi*.88
+                a = base+.48*math.cos(turn)*cue.get("spread",1)
+                reach = 46+14*math.sin(turn)*cue.get("lift",1)
+            elif figure=="bloom":
+                a = base+v*(.025+.92*(.5-.5*math.cos(angle))**.7)
             if colors == "rainbow":
                 c = QColor.fromHsvF(((k + 3) / 7 + (0 if self.calm else t * 0.18) + phase * 0.05) % 1, 0.9, 1.0)
             elif colors:

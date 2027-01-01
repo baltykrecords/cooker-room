@@ -329,7 +329,11 @@ class App {
       const s = this.map.sections.find((x) => x.start <= t && t < x.end);
       const bpm = (60000 / beatPeriod(this.map, t)).toFixed(1);
       words = null;
-      this.live.textContent = `${this.comparing ? "A" : tr("LIVE")}   ${bpm} BPM   ·   ${tr(s ? s.type : "end").toUpperCase()}`;
+      const grid = this.map.beats_ms, bar = this.map.downbeats_ms, meter = this.map.tempo.beats_per_bar || 4;
+      const k = grid.findLastIndex(x=>x<=t), first = Math.max(0,grid.indexOf(bar[0]));
+      const pos = k<0 ? "–" : ((k-first)%meter+meter)%meter+1;
+      const laser = (this.pinned()?.events ?? this.preview()).findLast(e=>e.time<=t/1000 && ["lasers","reset"].includes(e.type));
+      this.live.textContent = `${this.comparing ? "A" : tr("LIVE")}   ${bpm} BPM · ${pos}/${meter} · ${tr(s ? s.type : "end").toUpperCase()} · ${laser?.stage ?? laser?.value ?? "off"}`;
     }
     if (words) setText(this.live, words);
   }

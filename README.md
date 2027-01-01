@@ -1,4 +1,15 @@
-# Cooker Room Song Analyzer 3.9
+# Cooker Room Song Analyzer 4.0
+
+## 4.0 · quick test
+
+Start from the root of **analyzer-4.0**. The new figures require matching Music, Shared and CookerRoomMachines scripts. Older parsers may reject them. [Example shows](Pokazy_4.0/) include a silent 81-second Laser Lab. It demonstrates Wall, Vortex, Cage, Punch, Scissors, Ceiling, Helix and Bloom for eight seconds each before the finale. Shows can contain intense light.
+
+In **Music**, try **+1 beat** when the bars start one beat early. The buttons shift the bar phase without moving audio. Protected sections keep their boundaries. **Bar starts here** clears the offset. Automatic phase selection checks the model against changes in bass, drums and other stems.
+
+Enable **Studio 4.0 FX** in **Design**. Choose an active laser event in **Inspector**. Scissors crosses sheets, Ceiling sweeps overhead, Helix counter-rotates and Bloom opens a focused fan. Lift sets height or amplitude. Blend sets transition length in beats. The live display shows the beat within the bar and current figure. The 2D preview approximates movement without full in-game interpolation.
+
+Quality checks measure rapid changes and incomplete cycles. Sparse verses can receive supporting motion on the ceiling, walls or heaters while floor triggers remain independent of vocals.
+
 
 **English** | [Polski](README.pl.md) · [Six example shows](Pokazy_3.9/) · [Polish Studio Test guide](START-PL.md)
 
@@ -8,7 +19,7 @@ Open a local recording to analyse beats, instruments and sections. The program b
 
 1. Run `start_windows.bat` or `bash start_mac_linux.sh`, or use the [web version](#web-version).
 2. Choose **Open track** to generate new choreography. **Import preset** preserves the original cues.
-3. In **Design**, enable **Studio 3.9 FX** and use **Balanced** density. **Minimal** skips automatic 3.9 figures. Section type, energy, bass and kick activity guide the choice of accents. Classic patterns continue between them.
+3. In **Design**, enable **Studio 4.0 FX** and use **Balanced** density. **Minimal** skips automatic 3.9 figures. Section type, energy, bass and kick activity guide the choice of accents. Classic patterns continue between them.
 4. Click an active **lasers** cue in the chorus and choose **Inspector → Studio figure**. If the cue is **off**, select an active laser mode first.
 5. Press **Pin A**, change a setting and use **View A** to compare the same passage. **View edit** returns to the current version. Export always uses the edit. The top view approximates beam movement and omits height.
 
@@ -31,7 +42,7 @@ Open a local recording to analyse beats, instruments and sections. The program b
 - **Front**, **Side**, **Rear** and **Corners** can override the main figure. **auto** inherits it and **base** uses the underlying pattern. Corners support only **cage** as an added figure.
 - **Laser colours → Solo / duo, rainbow finale** limits colour changes through most of the track. Use **One colour** to judge movement in isolation.
 - For spatial patterns, **hold** controls travel time and **step** or **times** controls the next start. Try two seconds for both hold and step.
-- Turning off **Studio 3.9 FX** affects generation. Imported cues and manual edits retain their settings.
+- Turning off **Studio 4.0 FX** affects generation. Imported cues and manual edits retain their settings.
 
 ### Volume and confetti
 

@@ -91,6 +91,17 @@ export class Stage {
         a = base + v * (0.44 + 0.24 * Math.sin(angle));
         reach = bank === "corners" ? 66 : 48;
       } else if (figure === "punch") a = base + v * (0.28 + (this.calm ? 0.18 : 0.54) * Math.exp(-5 * pymod(beats, 2)));
+      else if (figure === "scissors") {
+        a = base+.42*Math.sin(angle)+v*.18;
+        reach = 48+v*9;
+      } else if (figure === "ceiling") {
+        a = base+v*.78;
+        reach = 56+6*Math.sin(angle)*(cue.lift ?? 1);
+      } else if (figure === "helix") {
+        const turn = angle*(item.z>5?-1:1)*(item.x<0?-1:1)+k/3*Math.PI*.88;
+        a = base+.48*Math.cos(turn)*spread;
+        reach = 46+14*Math.sin(turn)*(cue.lift ?? 1);
+      } else if (figure === "bloom") a=base+v*(.025+.92*(.5-.5*Math.cos(angle))**.7);
       let c = color;
       if (colors === "rainbow") c = hsv(pymod((k + 3) / 7 + (this.calm ? 0 : t * 0.18) + phase * 0.05, 1), 0.9, 1.0);
       else if (colors && colors.length) c = colors[pymod(k + 3 + phase + (this.calm ? 0 : Math.trunc(t * 1.5)), colors.length)];

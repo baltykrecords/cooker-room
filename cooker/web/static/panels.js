@@ -67,6 +67,9 @@ function inspector(page, app) {
       rows.push(["Direction", select([[1, "Forward"], [-1, "Backward"]], e.direction ?? 1, (v) => inspect("direction", v))]);
       if (e.type !== "pattern") rows.push(["Cycle (beats)", number(e.cycle ?? 8, 2, 64, 1, 2, (v) => inspect("cycle", v))]);
       if (e.type === "lasers") {
+        if (["wall","ceiling","helix","bloom","scissors"].includes(e.stage))
+          rows.push(["Lift",number(e.lift ?? 1,.5,1.4,.05,2,v=>inspect("lift",v))]);
+        rows.push(["Blend (beats)",number(e.blendBeats ?? 1,.15,4,.1,2,v=>inspect("blendBeats",v))]);
         rows.push(["Spread", number(e.spread ?? 1, 0.5, 1.4, 0.05, 2, (v) => inspect("spread", v))]);
         for (const [bank, text] of [["front", "Front"], ["side", "Side"], ["rear", "Rear"], ["corners", "Corners"]]) {
           rows.push([text, combo(["auto", "base", ...(bank === "corners" ? ["cage"] : figures)], e.banks?.[bank] || "auto", (v) => inspect("bank", [bank, v]))]);
@@ -284,7 +287,7 @@ function design(page, app) {
   for (const [key, text] of [["high_confidence", "Confidence needed for major effects"], ["low_confidence", "Ignore predictions below"]]) rows.push([text, slider(o[key], 0.2, 0.9, 0.05, set(key))]);
   for (const [key, text] of [["blackout", "Blackout before a drop"], ["flashes", "Flash accents"], ["follow", "Follow the notes, voice and stops"],
     ["rush", "Blink faster when the music speeds up (builds, risers, fills)"]]) rows.push(check(text, o[key], set(key)));
-  rows.push(check("Studio 3.9 FX · lasers, heads and accents", o.studio_fx !== false, set("studio_fx"), { title: "Adds the new figures to chosen moments. Minimal density leaves them out." }));
+  rows.push(check("Studio 4.0 FX · lasers, heads and accents", o.studio_fx !== false, set("studio_fx"), { title: "Adds the new figures to chosen moments. Minimal density leaves them out." }));
   rows.push(check("Colourful quiet parts (blues and violets)", o.calm_colours === "contrast", (v) => set("calm_colours")(v ? "contrast" : "palette")));
   rows.push(check("Check the show and repair weak spots after generating", o.quality_pass, set("quality_pass")));
   const mapping = [["kick", "Kick"], ["bass", "Bass"], ["snare", "Snare and clap"], ["hats", "Hi-hats"], ["vocals", "Vocals"], ["melody", "Melody"], ["energy", "Energy"],
@@ -365,9 +368,11 @@ function colours(page, app) {
 function music(page, app) {
   const view = app.view, a = view.analysis_settings, m = app.map;
   const correct = (values) => app.op("correct", { values });
+  const shift = d => correct({bar_offset: ((app.view.corrections?.bar_offset ?? 0)+d) % (app.map.tempo.beats_per_bar || 4)});
   const rows = [["BPM", number(m ? m.tempo.bpm : 40, 40, 220, 1, 2, (bpm) => app.op("apply_bpm", { bpm }))]];
+  rows.push(row(button("−1 beat",()=>shift(-1)),button("+1 beat",()=>shift(1))));
   rows.push(row(button("Half time", () => correct({ tempo_scale: 0.5, bpm: null })), button("Double time", () => correct({ tempo_scale: 2, bpm: null })),
-    button("First beat here", () => correct({ first_beat: app.player.positionMs() })), button("Bar starts here", () => correct({ first_downbeat: app.player.positionMs() })),
+    button("First beat here", () => correct({ first_beat: app.player.positionMs() })), button("Bar starts here", () => correct({ first_downbeat: app.player.positionMs(), bar_offset: 0 })),
     button("Undo corrections", () => app.op("clear_corrections"))));
   rows.push(row(button("Beats −10 ms", () => app.op("nudge", { delta: -10 })), button("Beats +10 ms", () => app.op("nudge", { delta: 10 }))));
   rows.push(["Time signature", select([[0, "Detected"], [4, "4/4"], [3, "3/4"]], view.corrections.beats_per_bar || 0, (n) => correct({ beats_per_bar: n || null }))]);

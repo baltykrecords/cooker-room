@@ -382,7 +382,7 @@ class Editor:
     def correction(self, values):
         """New corrections to apply (None removes one). Returns the dictionary that was there before."""
         before = dict(self.corrections)
-        limits = {"tempo_scale": (0.25, 4), "bpm": (40, 220), "first_beat": (-1000, 10 ** 7), "first_downbeat": (-1000, 10 ** 7), "beats_per_bar": (3, 4)}
+        limits = {"tempo_scale": (0.25, 4), "bpm": (40, 220), "first_beat": (-1000, 10 ** 7), "first_downbeat": (-1000, 10 ** 7), "beats_per_bar": (3, 4), "bar_offset": (-3,3)}
         for key, value in values.items():
             if key not in limits:
                 raise Refused("Unknown correction.")
@@ -390,7 +390,7 @@ class Editor:
                 self.corrections.pop(key, None)
             else:
                 value = number(value, *limits[key])
-                self.corrections[key] = int(value) if key in ("first_beat", "first_downbeat", "beats_per_bar") else value
+                self.corrections[key] = int(value) if key in ("first_beat", "first_downbeat", "beats_per_bar", "bar_offset") else value
         return before
 
     # ---------- events ----------
@@ -409,7 +409,7 @@ class Editor:
             self.mark_manual(e)
             fn(e)
             if e.get("stage") not in stagefx.choices(e):  # the figure no longer fits what the event became
-                for key in ("stage", "cycle", "direction", "spread", "banks"):
+                for key in ("stage", "cycle", "direction", "spread", "banks", "lift", "blendBeats"):
                     e.pop(key, None)
         self.changed()
 
@@ -518,7 +518,7 @@ class Editor:
                 if color and "groups" in x:
                     x["color"] = color
             return edit(apply)
-        if field in ("stage", "direction", "cycle", "spread", "bank"):
+        if field in ("stage", "direction", "cycle", "spread", "bank", "lift", "blendBeats"):
             return self._inspect_figure(e, field, value, edit, set_)
         if field == "start":
             return set_("t", int(number(value, 0, 10 ** 7)))
@@ -595,6 +595,10 @@ class Editor:
             return set_("cycle", number(value, 2, 64))
         if e["type"] != "lasers":
             raise Refused("That cannot be changed here.")
+        if field=="lift":
+            return set_(field,number(value,.5,1.4))
+        if field=="blendBeats":
+            return set_(field,number(value,.15,4))
         if field == "spread":
             return set_("spread", number(value, 0.5, 1.4))
         if field != "bank" or not isinstance(value, list) or len(value) != 2:

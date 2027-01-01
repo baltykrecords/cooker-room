@@ -2,7 +2,7 @@
 import math
 from bisect import bisect_right
 
-LASERS = ("wall", "vortex", "cage", "punch")
+LASERS = ("wall", "vortex", "cage", "punch", "scissors", "ceiling", "helix", "bloom")
 HEADS = ("arch", "focus", "pendulum")
 GROUPS = {"ring": ("DANCE_FLOOR",), "runway": ("DANCE_FLOOR", "FLOOR_LEDS"),
           "heat": ("HEATING_ELEMENTS", "MAIN_CEILING_LEDS"), "reactor": ("FAN_LIGHTING",),
@@ -50,6 +50,7 @@ def arrange(events, m, o, stretch, color):
     for e in events:
         by_section.setdefault(e.get("section"), []).append(e)
     last = -10000
+    previous = None
     for i, s in enumerate(m["sections"]):
         cues = sorted(by_section.get(s["id"], ()), key=lambda e: e["t"])
         if not cues or (not s.get("user") and s.get("confidence", 1) < o["low_confidence"]):
@@ -69,18 +70,18 @@ def arrange(events, m, o, stretch, color):
             bar = bars[max(0, bisect_right(starts, t)-1)] if bars else {}
             drive = sum(t-80 <= h < min(stop, t+4*unit) for h in hits)
             if build:
-                mode = "wall"
+                mode = "ceiling" if previous=="wall" or bar.get("high",0)>.65 else "wall"
             elif drive >= 3 and any(abs(t-h)<90 for h in hits) and (i+j)%2:
-                mode = "punch"
+                mode = "bloom" if previous=="punch" or s["type"]=="drop" else "punch"
             elif bar.get("bass", 0) > .55 and (i+j)%3:
-                mode = "cage"
+                mode = "scissors" if previous=="cage" or bar.get("kick",0)>.65 else "cage"
             else:
-                mode = "vortex"
+                mode = "helix" if previous=="vortex" or bar.get("density",0)>.65 else "vortex"
             e.update(stage=mode, cycle=4 if mode=="punch" else 8 if peak else 16,
                      direction=sign, spread=round(.78 + .46*min(1, bar.get("loud", .5)), 2))
             if mode == "vortex":
                 e["banks"] = {"side":"base", "rear":"wall"}
-            last = t
+            last,previous = t,mode
         moves = [e for e in cues if e["type"] == "movement" and e.get("pattern") != "none"]
         if moves and o["movement"] and (build or peak or i%3==1):
             e = moves[len(moves)//2]
@@ -111,6 +112,47 @@ def arrange(events, m, o, stretch, color):
                                dur=length, step=length, hold=length))
             break
     events.sort(key=lambda e:e["t"])
+
+
+def phrases(events, m, o):
+    """Keep distinct impacts and blackouts. Retain the active motif through small fills."""
+    if not o.get("studio_fx", True) or o["density"]=="minimal":
+        return
+    from . import timing
+    cues = [e for e in events if e["type"]=="lasers"]
+    sections = {s["id"]:s for s in m["sections"]}
+    kept, remove = [], set()
+    for e in cues:
+        s = sections[e["section"]]
+        last = kept[-1] if kept else None
+        period = timing.period(m,e["t"])
+        impact = s["type"] in ("chorus","drop") and abs(e["t"]-s["start"])<100
+        if last and last["value"]!="off" and e["value"]!="off" and not e.get("manual"):
+            span = (e["t"]-last["t"])/period
+            if (span < 7.4 and not impact) or (span < 3.5 and impact and last["section"]==e["section"]):
+                remove.add(id(e))
+                continue
+            if not impact and last["section"]==e["section"] and last.get("stage") and span < 20:
+                # The second half of a phrase evolves the geometry, not the palette.
+                if not e.get("stage") or e.get("stage")==last["stage"]:
+                    for key in ("stage","value","direction","banks","colors","cycle","lift"):
+                        if key in last:
+                            e[key]=last[key]
+                        else:
+                            e.pop(key,None)
+                    e["spread"]=round(max(.62,min(1.38,1.96-last["spread"])),2)
+        kept.append(e)
+    events[:] = [e for e in events if id(e) not in remove]
+    times = grid(m,o)
+    bpm = m["tempo"]["bpm"]
+    for i,e in enumerate(kept):
+        if not e.get("stage") or e.get("manual"):
+            continue
+        stop = kept[i+1]["t"] if i+1<len(kept) else m["track"]["duration_ms"]
+        span = beat(times,bpm,stop/1000)-beat(times,bpm,e["t"]/1000)
+        e["cycle"] = max(2,min(e["cycle"],round(span,2)))
+        if e["stage"] in ("ceiling","wall","helix"):
+            e["lift"] = round(.65 + .35*sections[e["section"]].get("energy",.6),2)
 
 
 def weight(e, u, age):

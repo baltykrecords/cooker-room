@@ -29,3 +29,7 @@ Versions 1 to 3 still import. Unknown commands are rejected.
 
 A screen strobe switches the whole room and a screen overlay between full and dark together. Players with Reduce Flash
 or strobes switched off do not get it, and a red colour is replaced by warm white.
+
+## Analyzer 4.0 / Music Sync v4
+
+Keep the original lasers.value as fallback. Optional stage now accepts scissors, ceiling, helix and bloom in addition to wall, vortex, cage and punch. The base bloom mode is distinct from stage bloom. lift ranges from 0.5 to 1.4 (default 1). blendBeats ranges from 0.15 to 4. Omit for adaptive interpolation. The renderer limits transition time to 0.14–1.35 seconds with a 0.55 s minimum in reduced motion. Consecutive identical stage names continue phase. Corners support only cage or base. No audio is embedded.
