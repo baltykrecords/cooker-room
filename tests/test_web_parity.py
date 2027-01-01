@@ -248,10 +248,10 @@ class Parity(unittest.TestCase):
             self.op("set_setting", key=key, value=box.isChecked())
             self.same(text)
         for _ in range(2):  # off and on again
-            box = d.check(w.design_area.widget(), "Studio 3.9 FX · lasers, heads and accents")
+            box = d.check(w.design_area.widget(), "Studio 4.0 FX · lasers, heads and accents")
             box.setChecked(not box.isChecked())
             self.op("set_setting", key="studio_fx", value=box.isChecked())
-            self.same("Studio 3.9 FX")
+            self.same("Studio 4.0 FX")
         box = d.check(w.design_area.widget(), "Colourful quiet parts (blues and violets)")
         box.setChecked(not box.isChecked())
         self.op("set_setting", key="calm_colours", value="contrast" if box.isChecked() else "palette")
@@ -380,7 +380,7 @@ class Parity(unittest.TestCase):
             d.choose(label, value)
             inspect(field, "rainbow" if value == "Rainbow" else value)
         # the Studio 3.9 figures, and that they disappear with the event they belong to
-        for kind, figure in (("lasers", "vortex"), ("movement", "arch"), ("pattern", "ring"), ("lasers", "wall")):
+        for kind, figure in (("lasers", "vortex"), ("movement", "arch"), ("pattern", "ring"), ("lasers", "helix")):
             self.select(pattern)
             d.choose("Type", kind)
             inspect("type", kind)
@@ -402,6 +402,13 @@ class Parity(unittest.TestCase):
                 self.select(pattern)
                 d.spin("Spread", 1.2)
                 inspect("spread", 1.2)
+                self.select(pattern)
+                d.spin("Blend (beats)", 2)
+                inspect("blendBeats", 2)
+                if figure == "helix":
+                    self.select(pattern)
+                    d.spin("Lift", 1.3)
+                    inspect("lift", 1.3)
                 for bank, value in (("Side", "base"), ("Corners", "cage"), ("Side", "auto")):
                     self.select(pattern)
                     d.choose(bank, value)

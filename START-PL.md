@@ -2,7 +2,7 @@
 
 ## 4.0 · próba świateł
 
-Uruchom program w katalogu głównym gałęzi **analyzer-4.0**. W Windows użyj `start_windows.bat`. Do nowych figur w grze potrzebne są zgodne skrypty Music, Shared i CookerRoomMachines. Starszy parser może odrzucić nowe nazwy. Pobierz [pokazy](Pokazy_4.0/). Plik 00-Laser-Lab działa bez MP3. Przez pierwsze 64 sekundy pokazuje kolejno Wall, Vortex, Cage, Punch, Scissors, Ceiling, Helix i Bloom, po 8 sekund na figurę. Potem następuje finał. Uwaga na intensywne światło.
+W Windows uruchom `start_windows.bat`. Do nowych figur w grze potrzebne są zgodne skrypty Music, Shared i CookerRoomMachines. Starszy parser może odrzucić nowe nazwy. Pobierz [pokazy](Pokazy_4.0/). Plik 00-Laser-Lab działa bez MP3. Przez pierwsze 64 sekundy pokazuje kolejno Wall, Vortex, Cage, Punch, Scissors, Ceiling, Helix i Bloom, po 8 sekund na figurę. Potem następuje finał. Uwaga na intensywne światło.
 
 W **Music** przyciski **−1 beat / +1 beat** zmieniają początek taktu bez przesuwania dźwięku. Gdy granice są za wcześnie o jedno uderzenie, przetestuj +1 beat. Ręcznie chronione sekcje zachowują granice. **Bar starts here** zeruje przesunięcie. Automatyczna analiza porównuje wskazania modelu z wejściami basu, perkusji i pozostałych instrumentów. Nie przesuwa wszystkich nagrań o stałą wartość.
 
