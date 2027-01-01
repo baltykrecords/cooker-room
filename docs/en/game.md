@@ -20,7 +20,25 @@ The place needs scripts that know the figures and the confetti colour (Music, Sh
 
 The preset carries the song's beats, so movement follows changes of tempo. If they do not fit in the limit of 200,000 characters, the game uses the BPM.
 
-## Studio Test (Windows)
+## Studio Test
+You press **Play** in Music sync in Roblox Studio, and the track starts on your computer at the same moment. Pause, jumping
+and Stop work, too.
+
+### In the browser
+Once for the place: in Roblox Studio **Game Settings → Security → Allow HTTP Requests**, then save. Without it Studio cannot send anything.
+
+1. In the analyzer open the track the preset was made from and tick **Studio Test** under the preview.
+2. Press **Copy Lua**.
+3. In Studio start **Play**, switch to the **Server** view, paste the code into the **Command Bar** and press Enter.
+4. Go back to **Client**, import the preset in Music sync. When the analyzer says **Ready**, press **Play** in the game.
+
+Paste the code once per Play session. It stays the same in your browser, so next time the up arrow in the Command Bar is
+enough. Keep the analyzer open; it may be behind Studio. Treat the code like a password: whoever has it can move your sound.
+If the sound is late, try +30 ms; if it is early, −30 ms. Studio's **Output** says what is wrong when nothing arrives.
+
+Only the song's name, its length and the position go to our server, not the preset. The last state stays in memory.
+
+### In the Windows program
 1. Open the MP3 in the program, wait for the analysis and press **Close** on the card.
 2. Tick **Studio Test**. In Roblox Studio start a local Play session in Cooker Room.
 3. Press **Copy Lua**. Switch Studio to the **Server** view, paste the code into the **Command Bar** and press Enter. Once per Play session is enough; do not add it to the place as a script.

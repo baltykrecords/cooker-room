@@ -4,6 +4,11 @@
 
 Until the club is released, versions are numbered 0.x. Earlier ones had the same numbers without the leading zero: 3.9 is now 0.3.9. The old program still shows its old number. The preset format has its own number and stays at 4.
 
+## 0.4.1
+1 Jan 2027
+
+- **Studio Test** in the browser: the track starts together with Music sync in Roblox Studio
+
 ## 0.4.0
 1 Jan 2027
 

@@ -58,7 +58,7 @@ export class Overlay {
     const { minutes, audio_minutes } = this.app.meta.limits;
     this.show("welcome", "Make a light show from a track", [
       "Drop an audio file anywhere in this window, or choose one.",
-      el("ol", {}, el("li", { text: `The track is sent to your team's Cooker Room server and analyzed there. The music is deleted from it after ${audio_minutes} minutes at the latest.` }),
+      el("ol", {}, el("li", { text: `The track is sent to our server and analyzed there. The music is deleted from it after ${audio_minutes} minutes at the latest.` }),
         el("li", { text: "It drafts a show you can watch, listen to and change." }), el("li", { text: "You copy it into the Cooker Room control panel." })),
       `MP3, WAV, FLAC or OGG, up to ${minutes} minutes.`,
       el("p", { class: "queueline", text: lineWords(this.app.line) }),
@@ -129,7 +129,7 @@ export class Overlay {
 
 // title, text, the element to frame (or null), the tab to open (or null)
 const STEPS = [
-  ["What this app does", "You give it a song. The server of your team listens to it, writes a light show for Cooker Room, lets you change anything, and gives you a text that you paste into the game. The game plays the lights, not the music.", null, null],
+  ["What this app does", "You give it a song. Our server listens to it, writes a light show for Cooker Room, lets you change anything, and gives you a text that you paste into the game. The game plays the lights, not the music.", null, null],
   ["1. Open a track", "Press Open track, or drop an MP3, WAV, FLAC or OGG file on the window. The first analysis of a song takes about a minute or a few; a progress card shows what is happening and you can cancel it.", "open", null],
   ["2. Check the parts of the song", "The app marks intro, verses, choruses, bridge and so on. The show depends on them, so fix a wrong one first: pick another type in the Sections tab, or drag its edge on the timeline.", "tabs", "Sections"],
   ["3. Watch it", "This is the club seen from above. Press Space to play or pause. Click the timeline to jump.", "stage", null],

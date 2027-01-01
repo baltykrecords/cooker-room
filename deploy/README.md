@@ -25,7 +25,7 @@ ss -ltnp | grep 8020    # port 8020 ma być wolny (inny: COOKER_PORT w deploy/.e
 ## Uruchomienie
 
 1. Skopiuj repozytorium (ten folder i wszystko obok) do `/home/opc/cooker-room`.
-2. Ustaw hasło zespołu, co najmniej 10 znaków, najlepiej długie i losowe:
+2. Ustaw wspólne hasło, co najmniej 10 znaków, najlepiej długie i losowe:
 
    ```sh
    cd /home/opc/cooker-room
@@ -132,13 +132,15 @@ traci miejsce po `COOKER_AWAY_SECONDS`.
 
 ## Sprawdzenie po wdrożeniu
 
-1. Wejdź na stronę, zaloguj się hasłem zespołu.
+1. Wejdź na stronę, zaloguj się wspólnym hasłem.
 2. Wrzuć utwór 3–4 min. Na tym serwerze czas analizy **nie był jeszcze mierzony** (na x86 to ok. 1–2 min).
 3. Export preset → Copy for the game → w grze: Control → Music sync → Import preset.
 4. Sprawdź, że obie dotychczasowe strony dalej działają.
 
 ## Dane i bezpieczeństwo
 
+- `POST /sync/<kod>` działa bez logowania, bo pisze tam Roblox Studio (Studio Test). Przyjmuje tylko podpisany kod
+  i krótki opis stanu odtwarzania; trzymany jest ostatni, w pamięci.
 - Wgrana muzyka i rozdzielone ścieżki są usuwane **najpóźniej po godzinie** (`COOKER_AUDIO_MINUTES`), od razu po
   wgraniu kolejnego utworu w tej samej karcie i przy każdym restarcie. Projekt i preset zostają u użytkownika.
 - Otwarte edycje żyją w pamięci: po restarcie kontenera trzeba wczytać zapisany projekt.
@@ -162,7 +164,7 @@ docker compose -f deploy/docker-compose.yml down                # wyłączenie; 
 
 | Zmienna | Domyślnie | Znaczenie |
 |---|---|---|
-| `COOKER_PASSWORD` | brak, wymagane | hasło zespołu |
+| `COOKER_PASSWORD` | brak, wymagane | wspólne hasło |
 | `COOKER_PORT` | 8020 | port na hoście |
 | `COOKER_MAX_MINUTES` | 10 | najdłuższy utwór |
 | `COOKER_MAX_MB` | 100 | największy plik |

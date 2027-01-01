@@ -56,7 +56,7 @@ Klub widziany z góry, światła w tych samych miejscach co w grze.
 | **Pin A**, **View A** | Pin A zapamiętuje obecny pokaz. Po zmianie **View A** odtwarza zapamiętany od tego samego miejsca, a **View edit** wraca do bieżącego. Eksport zawsze dotyczy bieżącego. |
 | **Expand** (F11) | Duży podgląd; **Restore** albo F11 przywraca okno. |
 | Pasek nad podglądem | Tempo w tym miejscu, uderzenie w takcie i aktualna figura laserów. |
-| **Studio Test**, **Copy Lua** | Tylko program na Windows: dźwięk idzie za grą w Roblox Studio. Zobacz [W grze](game.md#studio-test-windows). |
+| **Studio Test**, **Copy Lua** | Utwór gra razem z grą w Roblox Studio (w przeglądarce i w programie na Windows). Zobacz [Studio Test](game.md#studio-test). |
 | **Calm preview** | Spokojniejszy podgląd bez migania (tylko dla Ciebie, nie zmienia pokazu). |
 | **Floor, Ceiling, Movers, Tubes, Lasers, Effects** | Ukrywa lub pokazuje grupy w podglądzie (nie zmienia pokazu). |
 

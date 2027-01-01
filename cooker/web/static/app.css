@@ -53,6 +53,10 @@ input[type=number] { width: 100px; }
 .clock { min-width: 95px; font-variant-numeric: tabular-nums; }
 .volume input { width: 90px; }
 .volume .percent { min-width: 34px; font-variant-numeric: tabular-nums; }
+#game[hidden] { display: none; }
+#game input { width: 72px; }
+.game-status { color: #b59c8d; }
+.game-status.good { color: #ff7a2e; }
 .jumpbox { flex: 1; width: 150px; }
 .splitter { flex: none; background: #000; touch-action: none; }
 .splitter.vertical { width: 6px; cursor: col-resize; }

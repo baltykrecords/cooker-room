@@ -1,4 +1,4 @@
-"""The web server: a shared team password, uploads, one analysis at a time, and music that does not stay.
+"""The web server: a shared password, uploads, one analysis at a time, and music that does not stay.
 
 Settings come from the environment (see deploy/README.md):
   COOKER_PASSWORD       required, at least 10 characters
@@ -11,6 +11,8 @@ Settings come from the environment (see deploy/README.md):
   COOKER_AWAY_SECONDS   someone whose browser has not asked for this long loses their place (default 180)
   COOKER_TRUST_PROXY    1 when a reverse proxy sits in front and sets X-Forwarded-For and X-Forwarded-Proto
 """
+import math
+import asyncio
 import copy
 import hashlib
 import hmac
@@ -54,7 +56,7 @@ class Config:
     def __init__(self, env=os.environ):
         self.password = env.get("COOKER_PASSWORD", "")
         if len(self.password) < 10:
-            raise SystemExit("Set COOKER_PASSWORD to the team password (at least 10 characters).")
+            raise SystemExit("Set COOKER_PASSWORD to the shared password (at least 10 characters).")
         self.data = Path(env.get("COOKER_DATA") or "web-data").resolve()
         self.max_minutes = float(env.get("COOKER_MAX_MINUTES") or 10)
         self.max_bytes = int(float(env.get("COOKER_MAX_MB") or 100) * 1024 * 1024)
@@ -102,6 +104,54 @@ class Session:
     @property
     def busy(self):
         return self.job is not None and self.job.running
+
+
+class Links:
+    """What the game is playing, for the page that follows it (Studio Test). Studio cannot sign in, so the address
+    it writes to holds a signed code. Only the last state is kept, in memory."""
+    LIMIT = 200
+
+    def __init__(self, key):
+        self.key, self.links = key, {}
+
+    def sign(self, code):
+        return hmac.new(self.key, b"link:" + code.encode(), hashlib.sha256).hexdigest()[:32]
+
+    def create(self):
+        code = secrets.token_hex(8)
+        return f"{code}-{self.sign(code)}"
+
+    def get(self, token):
+        code, _, signature = token.partition("-")
+        if not hmac.compare_digest(self.sign(code).encode(), signature.encode()):
+            raise HTTPException(404, "This code is no longer valid. Copy a new one in the analyzer.")
+        link = self.links.pop(code, None) or {"n": 0, "message": None, "lag": 0.0, "lags": [], "event": asyncio.Event()}
+        self.links[code] = link  # the one used last is at the end
+        if len(self.links) > self.LIMIT:
+            self.links.pop(next(iter(self.links)))
+        return link
+
+    @staticmethod
+    def read(body):
+        """The game's message, or None when it is not one."""
+        try:
+            m = json.loads(body.decode("utf-8", "replace"))  # a long name may be cut in the middle of a letter
+            if (isinstance(m["name"], str) and len(m["name"]) <= 200 and type(m["playing"]) is bool and type(m["loaded"]) is bool
+                    and all(type(m[k]) in (int, float) and math.isfinite(m[k]) for k in ("stamp", "at", "duration"))
+                    and m["stamp"] > 0 and 0 <= m["duration"] <= 900 and -5 <= m["at"] <= m["duration"] + 5):
+                return {k: m[k] for k in ("stamp", "at", "playing", "loaded", "name", "duration")}
+        except (ValueError, KeyError, TypeError, OverflowError, RecursionError):
+            pass
+        return None
+
+    def put(self, link, message):
+        if link["message"] and message["stamp"] < link["message"]["stamp"] and link["message"]["stamp"] - message["stamp"] < 10000:
+            return  # an older message that arrived late
+        # the smallest delay of the last messages is the closest to the difference between the clocks
+        link["lags"] = [*link["lags"], time.time() * 1000 - message["stamp"]][-10:]
+        link.update(n=link["n"] + 1, message=message, lag=min(link["lags"]))
+        link["event"].set()
+        link["event"] = asyncio.Event()
 
 
 class Store:
@@ -476,7 +526,7 @@ def meta(config):
         providers = ", ".join(ml.providers("auto"))
     except Exception as error:
         providers = f"ONNX Runtime failed to load: {error}"
-    status = "Models ready. Audio is analyzed on your team's server." if ml.available() and not missing else \
+    status = "Models ready. Audio is analyzed on our server." if ml.available() and not missing else \
         f"Not installed on the server: {', '.join(missing) or 'ONNX Runtime'}. Until then signal processing is used instead."
     return {
         "version": __version__, "model_status": status, "providers": providers,
@@ -512,6 +562,7 @@ def create_app(config=None):
         secret_file.chmod(0o600)
     # changing the password signs everyone out
     key = hashlib.sha256((secret_file.read_text(encoding="ascii") + "\0" + config.password).encode()).digest()
+    links = Links(key)
     failures, failures_lock = [], threading.Lock()
 
     app = FastAPI(title="Cooker Room Song Analyzer", docs_url=None, redoc_url=None, openapi_url=None)
@@ -602,6 +653,36 @@ def create_app(config=None):
         response = JSONResponse({"ok": True})
         response.delete_cookie(COOKIE, path=config.cookie_path)
         return response
+
+    # ----- following the game -----
+    @app.post("/sync/{token}")
+    async def from_game(token: str, request: Request):
+        link = links.get(token)
+        body = bytearray()
+        async for chunk in request.stream():
+            body += chunk
+            if len(body) > 2048:
+                raise HTTPException(413, "That request could not be read.")
+        message = Links.read(bytes(body))
+        if not message:
+            raise HTTPException(400, "That request could not be read.")
+        links.put(link, message)
+        return {"ok": True}
+
+    @app.post("/api/link")
+    def new_link():
+        return {"token": links.create()}
+
+    @app.get("/api/link/{token}")
+    async def news(token: str, after: int = -1):
+        """Answers as soon as the game says something new, or after 15 seconds."""
+        link, began = links.get(token), time.monotonic()
+        if link["n"] == after:
+            try:
+                await asyncio.wait_for(link["event"].wait(), 15)
+            except asyncio.TimeoutError:
+                pass
+        return {"n": link["n"], "message": link["message"], "lag": link["lag"], "now": time.time() * 1000, "waited": (time.monotonic() - began) * 1000}
 
     # ----- the editor -----
     @app.get("/api/meta")

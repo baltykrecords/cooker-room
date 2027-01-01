@@ -73,9 +73,9 @@ Sprawdzone: starsze wersje były używane na Windows. Na Linuksie przeszła czys
 dla Fedory i Archa nie były sprawdzane). Na macOS sprawdzono tylko wersje bibliotek, nikt tam programu nie uruchamiał.
 
 ## Wersja przez przeglądarkę
-Ten sam program w przeglądarce, na serwerze zespołu: instrukcja w [deploy/README.md](../../deploy/README.md).
+Ten sam program w przeglądarce, na naszym serwerze. Jak go postawić: [deploy/README.md](../../deploy/README.md).
 Różnice względem programu na komputer: utwór jest wysyłany na serwer i znika z niego najpóźniej po godzinie, zapis
-projektu to pobranie pliku, **Studio Test** działa tylko w programie na komputer (przeglądarka nie odczyta dziennika Studio), analizowany jest jeden utwór naraz, a domyślny limit to 10 minut. Wymaga hasła zespołu.
+projektu to pobranie pliku, **[Studio Test](game.md#studio-test)** wymaga jednego ustawienia w Roblox Studio, analizowany jest jeden utwór naraz, a domyślny limit to 10 minut. Wymaga hasła.
 Okno jest po polsku, angielsku i portugalsku (PL | EN | PT). Czekający widzą swoje miejsce w kolejce.
 Strona klubu leży w [site/](../../site/README.md).
 

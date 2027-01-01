@@ -2,7 +2,7 @@
 export const WORDS = {
   // sign-in
   "Song Analyzer": ["Analizator utworów", "Analisador de músicas"],
-  "Team password": ["Hasło zespołu", "Senha da equipe"],
+  "Password": ["Hasło", "Senha"],
   "Sign in": ["Zaloguj się", "Entrar"],
   "Sign in · Cooker Room Song Analyzer": ["Logowanie · Cooker Room Song Analyzer", "Entrar · Cooker Room Song Analyzer"],
   "Sign-in failed.": ["Logowanie nie powiodło się.", "Não foi possível entrar."],
@@ -64,6 +64,23 @@ export const WORDS = {
   // tabs
   "Inspector": ["Inspektor", "Inspetor"], "Sections": ["Sekcje", "Seções"], "Special effects": ["Efekty specjalne", "Efeitos especiais"], "Layers": ["Warstwy", "Camadas"],
   "Show quality": ["Jakość show", "Qualidade do show"], "Design": ["Styl", "Design"], "Colours": ["Kolory", "Cores"], "Music": ["Muzyka", "Música"], "Analysis": ["Analiza", "Análise"], "Performance": ["Wydajność", "Desempenho"],
+
+  // following the game
+  "Studio Test": ["Studio Test", "Studio Test"], "Copy Lua": ["Kopiuj Lua", "Copiar Lua"], "ms": ["ms", "ms"],
+  "The track plays here together with Music sync in Roblox Studio": ["Utwór gra tutaj razem z Music sync w Roblox Studio", "A música toca aqui junto com o Music sync no Roblox Studio"],
+  "Positive: the sound comes earlier. Negative: later.": ["Na plusie dźwięk jest wcześniej, na minusie później.", "Positivo: o som vem antes. Negativo: depois."],
+  "Paste it once in the Command Bar, Server view, during Play": ["Wklej raz w Command Bar, w widoku Server, podczas Play", "Cole uma vez na Command Bar, na visão Server, durante o Play"],
+  "Copied. In Studio press Play, switch to Server, paste it into the Command Bar and press Enter.": ["Skopiowano. W Studio włącz Play, przełącz na Server, wklej w Command Bar i naciśnij Enter.", "Copiado. No Studio, aperte Play, mude para Server, cole na Command Bar e aperte Enter."],
+  "Copy this text (Ctrl+C) into the Command Bar in Studio": ["Skopiuj ten tekst (Ctrl+C) do Command Bar w Studio", "Copie este texto (Ctrl+C) para a Command Bar no Studio"],
+  "The old code stopped working. Press Copy Lua and paste the new one in Studio.": ["Stary kod przestał działać. Kliknij „Kopiuj Lua” i wklej nowy w Studio.", "O código antigo parou de funcionar. Aperte “Copiar Lua” e cole o novo no Studio."],
+  "Waiting for Studio": ["Czekam na Studio", "Esperando o Studio"], "Load preset in Studio": ["Wczytaj preset w Studio", "Carregue o preset no Studio"],
+  "Open the track of the preset first": ["Najpierw otwórz utwór, z którego jest preset", "Primeiro abra a música do preset"],
+  "Wrong preset": ["W grze jest preset innego utworu", "O preset no jogo é de outra música"], "Paused": ["Pauza", "Em pausa"], "Ready": ["Gotowe, włącz Play w Music sync", "Pronto, aperte Play no Music sync"],
+  "Playing": ["Gra razem z klubem", "Tocando junto com o clube"], "End": ["Koniec", "Fim"], "No sound": ["Gra bez dźwięku: otwórz utwór jeszcze raz", "Sem som: abra a música de novo"],
+  "Paste this in the Server view during Play": ["Wklej to w widoku Server podczas Play", "Cole isto na visão Server durante o Play"],
+  "Turn on Allow HTTP Requests in Game Settings → Security, then start Play again.": ["Włącz Allow HTTP Requests w Game Settings → Security i uruchom Play jeszcze raz.", "Ative Allow HTTP Requests em Game Settings → Security e inicie o Play de novo."],
+  "This code is no longer valid. Copy a new one in the analyzer.": ["Ten kod już nie działa. Skopiuj nowy w analizatorze.", "Este código não vale mais. Copie um novo no analisador."],
+  "connected code is running, go back to Client": ["kod działa, wróć do widoku Client", "o código está rodando, volte para Client"],
 
   // the bar over the preview, and the Studio FX figures
   "RHYTHM   /   Open a track": ["RYTM   /   Otwórz utwór", "RITMO   /   Abra uma música"], "LIVE": ["NA ŻYWO", "AO VIVO"], "end": ["koniec", "fim"],
@@ -232,7 +249,7 @@ export const WORDS = {
   "Instrument analysis": ["Analiza instrumentów", "Análise de instrumentos"], "Fast: one tag model, window moved every 1.5 s": ["Szybka: jeden model, okno co 1,5 s", "Rápida: um modelo, janela a cada 1,5 s"], "Balanced: two tag models, every 0.75 s": ["Zrównoważona: dwa modele, co 0,75 s", "Equilibrada: dois modelos, a cada 0,75 s"], "Detailed: two tag models, every 0.25 s": ["Dokładna: dwa modele, co 0,25 s", "Detalhada: dois modelos, a cada 0,25 s"],
   "Source separation": ["Rozdzielanie ścieżek", "Separação de faixas"], "On: separate vocals, piano, drums and bass": ["Włączone: osobno wokal, pianino, perkusja i bas", "Ligada: separa voz, piano, bateria e baixo"], "Off: much less accurate, no vocals or piano stem": ["Wyłączone: dużo mniej dokładnie, bez wokalu i pianina", "Desligada: bem menos precisa, sem faixa de voz nem piano"],
   "Low memory mode (slower)": ["Tryb małej pamięci (wolniejszy)", "Modo de pouca memória (mais lento)"], "Quality and device apply to the next track you open.": ["Jakość i urządzenie zadziałają od następnego otwartego utworu.", "Qualidade e dispositivo valem para a próxima música que você abrir."],
-  "Models ready. Audio is analyzed on your team's server.": ["Modele gotowe. Muzyka jest analizowana na serwerze twojego zespołu.", "Modelos prontos. O áudio é analisado no servidor da sua equipe."],
+  "Models ready. Audio is analyzed on our server.": ["Modele gotowe. Muzyka jest analizowana na naszym serwerze.", "Modelos prontos. O áudio é analisado no nosso servidor."],
 
   // the card and the queue
   "Loading…": ["Wczytywanie…", "Carregando…"], "Server free": ["Serwer wolny", "Servidor livre"], "Starting…": ["Zaczynamy…", "Começando…"], "Analysis progress": ["Postęp analizy", "Progresso da análise"],
@@ -250,7 +267,7 @@ export const WORDS = {
   "The analysis did not finish": ["Analiza nie została dokończona", "A análise não terminou"], "The analysis did not finish.": ["Analiza nie została dokończona.", "A análise não terminou."], "Nothing you had open was changed.": ["To, co było otwarte, się nie zmieniło.", "Nada do que estava aberto foi alterado."], "Choose a track…": ["Wybierz utwór…", "Escolher uma música…"],
 
   // tour
-  "What this app does": ["Co robi ten program", "O que este app faz"], "You give it a song. The server of your team listens to it, writes a light show for Cooker Room, lets you change anything, and gives you a text that you paste into the game. The game plays the lights, not the music.": ["Dajesz mu utwór. Serwer twojego zespołu go słucha, pisze show świetlne dla Cooker Room, pozwala wszystko zmienić i daje tekst, który wklejasz do gry. Gra odtwarza światła, a nie muzykę.", "Você dá uma música. O servidor da sua equipe ouve, escreve um show de luzes para o Cooker Room, deixa você mudar tudo e gera um texto que você cola no jogo. O jogo toca as luzes, não a música."],
+  "What this app does": ["Co robi ten program", "O que este app faz"], "You give it a song. Our server listens to it, writes a light show for Cooker Room, lets you change anything, and gives you a text that you paste into the game. The game plays the lights, not the music.": ["Dajesz mu utwór. Nasz serwer go słucha, pisze show świetlne dla Cooker Room, pozwala wszystko zmienić i daje tekst, który wklejasz do gry. Gra odtwarza światła, a nie muzykę.", "Você dá uma música. Nosso servidor ouve, escreve um show de luzes para o Cooker Room, deixa você mudar tudo e gera um texto que você cola no jogo. O jogo toca as luzes, não a música."],
   "1. Open a track": ["1. Otwórz utwór", "1. Abra uma música"], "Press Open track, or drop an MP3, WAV, FLAC or OGG file on the window. The first analysis of a song takes about a minute or a few; a progress card shows what is happening and you can cancel it.": ["Kliknij Otwórz utwór albo upuść na okno plik MP3, WAV, FLAC lub OGG. Pierwsza analiza utworu trwa od minuty do kilku; karta postępu pokazuje, co się dzieje, i możesz ją anulować.", "Clique em Abrir música ou solte um arquivo MP3, WAV, FLAC ou OGG na janela. A primeira análise leva de um a alguns minutos; um cartão mostra o progresso e você pode cancelar."],
   "2. Check the parts of the song": ["2. Sprawdź części utworu", "2. Confira as partes da música"], "The app marks intro, verses, choruses, bridge and so on. The show depends on them, so fix a wrong one first: pick another type in the Sections tab, or drag its edge on the timeline.": ["Program oznacza intro, zwrotki, refreny, bridge i tak dalej. Od nich zależy show, więc najpierw popraw błędne: wybierz inny rodzaj w zakładce Sekcje albo przeciągnij krawędź na osi czasu.", "O app marca intro, versos, refrões, ponte e assim por diante. O show depende disso, então corrija primeiro o que estiver errado: escolha outro tipo na aba Seções ou arraste a borda na linha do tempo."],
   "3. Watch it": ["3. Obejrzyj", "3. Assista"], "This is the club seen from above. Press Space to play or pause. Click the timeline to jump.": ["To klub widziany z góry. Spacja odtwarza i zatrzymuje. Kliknij oś czasu, żeby przeskoczyć.", "Este é o clube visto de cima. Aperte Espaço para tocar ou pausar. Clique na linha do tempo para pular."],
@@ -323,7 +340,7 @@ export const PATTERNS = [
   ["(\\d+%) · analyzing · Cooker Room Song Analyzer", "{1!} · analiza · Cooker Room Song Analyzer", "{1!} · analisando · Cooker Room Song Analyzer"],
   ["Recognising instruments: (musicnn .+)", "Rozpoznawanie instrumentów: {1!}", "Reconhecendo instrumentos: {1!}"],
   // the card
-  ["The track is sent to your team's Cooker Room server and analyzed there\\. The music is deleted from it after (.+) minutes at the latest\\.", "Utwór trafia na serwer Cooker Room twojego zespołu i tam jest analizowany. Muzyka jest z niego usuwana najpóźniej po {1!} min.", "A música é enviada para o servidor do Cooker Room da sua equipe e analisada lá. Ela é apagada em no máximo {1!} minutos."],
+  ["The track is sent to our server and analyzed there\\. The music is deleted from it after (.+) minutes at the latest\\.", "Utwór trafia na nasz serwer i tam jest analizowany. Muzyka jest z niego usuwana najpóźniej po {1!} min.", "A música é enviada para o nosso servidor e analisada lá. Ela é apagada em no máximo {1!} minutos."],
   ["MP3, WAV, FLAC or OGG, up to (.+) minutes\\.", "MP3, WAV, FLAC lub OGG, do {1!} minut.", "MP3, WAV, FLAC ou OGG, até {1!} minutos."],
   ["(.*)  ·  (\\d\\d:\\d\\d)  ·  ([\\d.]+) BPM  ·  (\\d+) sections  ·  (\\d+) lighting events", "{1!}  ·  {2!}  ·  {3!} BPM  ·  {4!} {4|sekcja|sekcje|sekcji}  ·  {5!} {5|zdarzenie|zdarzenia|zdarzeń}", "{1!}  ·  {2!}  ·  {3!} BPM  ·  {4!} {4|seção|seções}  ·  {5!} {5|evento|eventos} de luz"],
   ["Took (.+?)\\. Models used: none \\(signal processing only\\)\\.", "Zajęło {1!}. Bez modeli (samo przetwarzanie sygnału).", "Levou {1!}. Nenhum modelo (só processamento de sinal)."],

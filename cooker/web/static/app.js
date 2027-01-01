@@ -1,4 +1,5 @@
 // The window: toolbar, transport, keyboard, files and the talk with the server (cooker/ui/main.py).
+import { Game } from "./game.js";
 import { languageSwitch, onLanguage, put, setText, tr } from "./i18n.js";
 import { baltykUrl, chooseFile, download, el, fmt, parseTime } from "./util.js";
 import { alert, button, check, confirm, dialog, select } from "./widgets.js";
@@ -68,8 +69,8 @@ class App {
     return response;
   }
 
-  async json(path, body, method = "POST") {
-    const options = body === undefined ? {} : { method, headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) };
+  async json(path, body, method = "POST", signal = undefined) {
+    const options = body === undefined ? { signal } : { method, headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) };
     return (await this.api(path, options)).json();
   }
 
@@ -192,6 +193,7 @@ class App {
       filters.append(check(name, true, (on) => { groups.forEach((g) => (on ? this.stage.muted.delete(g) : this.stage.muted.add(g))); this.stage.draw(); }));
     }
     filters.append(this.volumeSlider());
+    this.gameRow();
 
     // tabs
     for (const name of TABS) $("tabs").append(button(name, () => this.showTab(name), { role: "tab", dataset: { tab: name } }));
@@ -230,6 +232,47 @@ class App {
     input.addEventListener("input", () => { this.player.setVolume(input.value / 100); show(); });
     show();
     return el("label", { class: "tool volume", title: "Only what you hear here; the preset does not change" }, el("span", { text: "Volume" }), input, label);
+  }
+
+  // ---------- following the game ----------
+  gameRow() {
+    this.game = new Game(this);
+    this.gameCheck = check("Studio Test", false, (on) => this.setGame(on), { title: "The track plays here together with Music sync in Roblox Studio" });
+    this.gameStatus = el("span", { class: "game-status", role: "status" });
+    const offset = el("input", { type: "number", min: -1000, max: 1000, step: 10, value: 0, title: "Positive: the sound comes earlier. Negative: later." });
+    offset.addEventListener("input", () => { this.game.offset = Math.max(-1000, Math.min(1000, Number(offset.value) || 0)); });
+    $("filters").append(this.gameCheck);
+    $("game").append(button("Copy Lua", () => this.copyLua(), { title: "Paste it once in the Command Bar, Server view, during Play" }),
+      el("label", { class: "tool" }, offset, el("span", { text: "ms" })), this.gameStatus);
+  }
+
+  setGame(on) {
+    $("game").hidden = !on;
+    this.gameCheck.querySelector("input").checked = on;
+    for (const node of $("transport").querySelectorAll("button, select, input")) node.disabled = on;
+    if (on) {
+      this.game.start();
+      this.showGame(this.map ? "Waiting for Studio" : "Open the track of the preset first");
+    } else this.game.stop();
+    this.redraw();
+  }
+
+  showGame(text) {
+    setText(this.gameStatus, text);
+    this.gameStatus.classList.toggle("good", text === "Ready" || text === "Playing");
+  }
+
+  async copyLua() {
+    let code;
+    try { code = await this.game.command(); } catch (error) { return this.problem(error); }
+    try {
+      await navigator.clipboard.writeText(code);
+      this.status("Copied. In Studio press Play, switch to Server, paste it into the Command Bar and press Enter.");
+    } catch {
+      const box = el("textarea", { readOnly: true, value: code });
+      setTimeout(() => box.select(), 50);
+      await dialog({ title: "Copy this text (Ctrl+C) into the Command Bar in Studio", className: "report", content: box, buttons: [{ text: "Close", value: true, primary: true }] });
+    }
   }
 
   splitter(handle, onMove) {
@@ -573,7 +616,7 @@ class App {
     this.api(this.session("/ready"), { method: "POST" }).catch(() => {});
     this.status(ready.status);
     const body = [...ready.lines];
-    const buttons = [["Close", () => this.overlay.dismiss(), false], ["Play the show  (Space)", () => { this.overlay.dismiss(); this.player.play(); }, true]];
+    const buttons = [["Close", () => this.overlay.dismiss(), false], ["Play the show  (Space)", () => { this.overlay.dismiss(); if (!this.game.on) this.player.play(); }, true]];
     if (!ready.restored) {
       body.push(el("p", {}, "Show energy: ", el("b", { text: ready.energy }), ". Change it at the top under Energy."));
       if (ready.suggestions) {
@@ -672,13 +715,13 @@ class App {
 
   // ---------- transport ----------
   toggle() {
-    if (this.busy()) return;
+    if (this.busy() || this.game.on) return;
     this.player.playing ? this.player.pause() : this.player.play();
   }
 
-  stop() { this.player.stop(); this.redraw(); }
-  restart() { this.player.stop(); this.player.play(); }
-  seek(ms) { this.player.seek(ms); this.redraw(); }
+  stop() { if (!this.game.on) this.player.stop(); this.redraw(); }
+  restart() { if (!this.game.on) { this.player.stop(); this.player.play(); } }
+  seek(ms) { if (!this.game.on) this.player.seek(ms); this.redraw(); }
 
   redraw() {
     this.clock.textContent = fmt(this.player.positionMs());
@@ -698,7 +741,7 @@ class App {
         this.loop = s ? [s.start, s.end] : null;
       }
     }
-    this.player.loop = this.loop;
+    this.player.loop = this.game.on ? null : this.loop;
     this.timeline.draw();
   }
 

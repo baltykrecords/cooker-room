@@ -20,7 +20,26 @@ Klub musi mieć skrypty, które znają figury i kolor konfetti (Music, Shared, C
 
 Preset zawiera uderzenia piosenki, więc ruch idzie za zmianami tempa. Gdy nie mieszczą się w limicie 200 000 znaków, gra korzysta z BPM.
 
-## Studio Test (Windows)
+## Studio Test
+Klikasz **Play** w Music sync w Roblox Studio, a utwór rusza na Twoim komputerze w tym samym momencie. Pauza, przewijanie
+i Stop też działają.
+
+### W przeglądarce
+Raz dla klubu: w Roblox Studio **Game Settings → Security → Allow HTTP Requests**, potem zapisz. Bez tego Studio nie może nic wysłać.
+
+1. W analizatorze otwórz utwór, z którego jest preset, i zaznacz **Studio Test** pod podglądem.
+2. Kliknij **Kopiuj Lua** (Copy Lua).
+3. W Studio włącz **Play**, przełącz widok na **Server**, wklej kod w **Command Bar** i naciśnij Enter.
+4. Wróć do **Client** i wczytaj preset w Music sync. Gdy analizator pokaże **Gotowe**, kliknij **Play** w grze.
+
+Kod wklejasz raz na sesję Play. W Twojej przeglądarce jest zawsze ten sam, więc następnym razem wystarczy strzałka w górę
+w Command Bar. Analizator musi być otwarty, ale może być pod oknem Studio. Traktuj kod jak hasło: kto go ma, może sterować
+Twoim dźwiękiem. Gdy dźwięk jest spóźniony, spróbuj +30 ms, a gdy za wcześnie, −30 ms. Jeśli nic nie dochodzi, **Output**
+w Studio napisze dlaczego.
+
+Na nasz serwer idą tylko nazwa utworu, jego długość i pozycja, bez presetu. Ostatni stan jest trzymany w pamięci.
+
+### W programie na Windows
 1. Otwórz MP3 w programie, poczekaj na analizę i zamknij podsumowanie przyciskiem Close.
 2. Zaznacz Studio Test. W Roblox Studio uruchom lokalny Play w Cooker Room.
 3. Kliknij Copy Lua. Przełącz widok Studio na Server, wklej skopiowany kod do Command Bar i naciśnij Enter. Wykonaj to raz na sesję Play. Nie dodawaj skryptu do projektu.

@@ -73,9 +73,9 @@ Tested: earlier versions were used on Windows. On Linux a clean install and the 
 Arch commands were not tried). On macOS only the library versions were checked; nobody has run the program there.
 
 ## Web version
-The same program in a browser, for a team server: see [deploy/README.md](../../deploy/README.md) (in Polish).
+The same program in a browser, on our server. How to set it up: [deploy/README.md](../../deploy/README.md) (in Polish).
 Differences from the desktop app: the track is sent to the server and deleted from it within an hour, saving a project
-downloads a file, **Studio Test** is only in the desktop app (a browser cannot read the Studio log), one track is analyzed at a time and tracks are limited to 10 minutes by default. It needs a team password.
+downloads a file, **[Studio Test](game.md#studio-test)** needs one setting in Roblox Studio, one track is analyzed at a time and tracks are limited to 10 minutes by default. It needs a password.
 The window is in Polish, English and Brazilian Portuguese (PL | EN | PT), and people who wait see their place in the queue.
 The club's public page is in [site/](../../site/README.md) (in Polish).
 

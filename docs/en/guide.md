@@ -56,7 +56,7 @@ The club seen from above, with the lights where they are in the game.
 | **Pin A**, **View A** | Pin A remembers the show as it is now. After a change, **View A** plays the remembered one from the same moment; **View edit** returns to the current one. Export always uses the current one. |
 | **Expand** (F11) | A large preview; **Restore** or F11 brings the window back. |
 | Line over the preview | Tempo at this moment, the beat within the bar and the current laser figure. |
-| **Studio Test**, **Copy Lua** | Windows app only: the sound follows the game in Roblox Studio. See [In the game](game.md#studio-test-windows). |
+| **Studio Test**, **Copy Lua** | The track plays together with the game in Roblox Studio (in the browser, and in the Windows app). See [Studio Test](game.md#studio-test). |
 | **Calm preview** | A quieter preview without flashing (for you only; the show is unchanged). |
 | **Floor, Ceiling, Movers, Tubes, Lasers, Effects** | Hides or shows groups in the preview (the show is unchanged). |
 
