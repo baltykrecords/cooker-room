@@ -4,6 +4,13 @@
 
 Dopóki klub nie jest wydany, wersje mają numery 0.x. Wcześniejsze miały te same numery bez zera na początku: 3.9 to teraz 0.3.9. Stary program nadal pokazuje swój stary numer. Format presetu ma własny numer i zostaje przy 4.
 
+## 0.5.2
+2 stycznia 2027
+
+- Na stronie: przed każdą aktualizacją pojawia się ostrzeżenie z odliczaniem i przyciskiem zapisu projektu
+- Niezapisana praca sama zapisuje się do pliku tuż przed aktualizacją, a strona po niej sama wraca
+- `deploy/update.sh` aktualizuje serwer i najpierw wszystkich uprzedza
+
 ## 0.5.1
 2 stycznia 2027
 

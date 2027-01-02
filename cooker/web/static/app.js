@@ -5,6 +5,7 @@ import { baltykUrl, chooseFile, download, el, fmt, parseTime } from "./util.js";
 import { alert, button, check, confirm, dialog, select } from "./widgets.js";
 import { PANELS, TABS, paletteEditor } from "./panels.js";
 import { About } from "./about.js";
+import { Notice } from "./notice.js";
 import { Overlay, Tutorial, lineWords } from "./overlay.js";
 import { Player } from "./player.js";
 import { beatPeriod } from "./playback.js";
@@ -44,6 +45,8 @@ class App {
     this.job = null;
     this.chain = Promise.resolve();
     this.drawn = "";
+    this.inFile = false; // the show was saved to a file or opened from one
+    this.warning = ""; // time left to an update, for the title of the tab
   }
 
   // ---------- server ----------
@@ -87,6 +90,7 @@ class App {
     this.stage = new Stage($("stage"), this);
     this.timeline = new Timeline($("timeline-area"), $("timeline-scroll"), this);
     this.build();
+    this.notice = new Notice(this);
     const previous = stored.get("cooker.session");
     let state = null;
     if (previous) {
@@ -111,6 +115,7 @@ class App {
     }
     this.tick();
     this.watchLine();
+    Notice.greet(this);
     onLanguage(() => this.translated());
   }
 
@@ -127,16 +132,18 @@ class App {
 
   // how many people are being served and waiting, refreshed for everybody
   async watchLine() {
-    for (;;) {
-      if (!document.hidden) {
+    for (let round = 0; ; round++) {
+      // a hidden page asks less often, but still hears about an update
+      if (!document.hidden || round % 4 === 0) {
         try {
-          this.line = await this.json("api/queue");
+          this.line = await this.json("api/queue", undefined, "GET", AbortSignal.timeout(8000));
           const words = lineWords(this.line);
           setText(this.queueNote, lineWords(this.line, true));
           put(this.queueNote, "title", `${words}. Tracks are analyzed one at a time, in the order they arrive.`);
           this.queueNote.classList.toggle("busy", !!(this.line.running || this.line.waiting));
           for (const node of document.querySelectorAll(".queueline")) setText(node, words);
-        } catch { /* the next round tries again */ }
+          this.notice.heard(this.line);
+        } catch { this.notice.lost(); }
       }
       await new Promise((r) => setTimeout(r, 5000));
     }
@@ -383,7 +390,7 @@ class App {
   }
 
   title() {
-    const name = this.map ? `${this.map.track.name}${this.view.dirty ? " •" : ""} · ` : "";
+    const name = `${this.warning || ""}${this.map ? `${this.map.track.name}${this.view.dirty ? " •" : ""} · ` : ""}`;
     const place = this.job && this.overlay.job?.waiting && this.overlay.job.position;
     if (place) {
       document.title = tr(`${place}. in the queue · Cooker Room Song Analyzer`);
@@ -592,6 +599,7 @@ class App {
       this.audioFile = this.pending.file;
       this.player.load(this.audioFile);
     } else if (state.audio.on_server) this.player.load(this.session("/audio"));
+    this.inFile = !!this.pending?.project;
     this.pending = null;
     this.apply(state);
     this.timeline.setView(0, Math.min(90000, this.map.track.duration_ms));
@@ -754,12 +762,16 @@ class App {
     download(match ? decodeURIComponent(match[1]) : `${what}.json`, await response.text());
   }
 
+  // the show as it is now can be opened again from a file
+  keptInFile() { return !!this.inFile && !this.view.dirty; }
+
   async saveProject() {
     if (!this.map || this.busy()) return;
     try {
       await this.chain;
       await this.fetchDownload("project");
       this.apply(await this.json(this.session(`?rev=${this.rev}`)));
+      this.inFile = true;
       this.status("Project saved.", 8000);
     } catch (error) { await this.problem(error); }
   }

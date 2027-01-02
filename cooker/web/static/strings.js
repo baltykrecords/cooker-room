@@ -33,6 +33,12 @@ export const WORDS = {
   
   
   
+  "The app is being updated now. This page will come back by itself.": ["Trwa aktualizacja aplikacji. Ta strona sama wróci.", "O app está sendo atualizado agora. Esta página volta sozinha."],
+  "The app is being updated": ["Trwa aktualizacja aplikacji", "O app está sendo atualizado"],
+  "It takes a minute or two. This page will come back by itself.": ["To potrwa minutę lub dwie. Ta strona sama wróci.", "Leva um ou dois minutos. Esta página volta sozinha."],
+  "The app is back": ["Aplikacja znowu działa", "O app está de volta"],
+  "If you had a show open, press Open project and choose the file you saved. Click the version number in the corner to see what changed.": ["Jeśli miałeś otwarte show, naciśnij Otwórz projekt i wybierz zapisany plik. Kliknij numer wersji w rogu, żeby zobaczyć, co się zmieniło.", "Se você tinha um show aberto, clique em Abrir projeto e escolha o arquivo salvo. Clique no número da versão no canto para ver o que mudou."],
+  "The app is about to be updated. Open the track again in a few minutes.": ["Aplikacja zaraz zostanie zaktualizowana. Otwórz utwór jeszcze raz za kilka minut.", "O app está prestes a ser atualizado. Abra a música de novo em alguns minutos."],
   "Help and info": ["Pomoc i informacje", "Ajuda e informações"],
   "How to use the app, the tutorial, what changed in each version (F1)": ["Jak używać programu, samouczek, co się zmieniło w każdej wersji (F1)", "Como usar o app, o tutorial, o que mudou em cada versão (F1)"],
   "See what changed in each version": ["Zobacz, co się zmieniło w każdej wersji", "Veja o que mudou em cada versão"],
@@ -334,6 +340,11 @@ WORDS["Photosensitivity warning. Strobes and flashing lights can trigger seizure
 const TIME = "\\d\\d:\\d\\d:\\d\\d\\.\\d{3}";
 // [pattern, Polish, Portuguese]; the marks in braces are explained in i18n.js
 export const PATTERNS = [
+  // an update is coming
+  ["The app will be updated in ([\\d:]+)\\. Come back a few minutes later\\.", "Aktualizacja aplikacji za {1!}. Wróć kilka minut później.", "O app será atualizado em {1!}. Volte alguns minutos depois."],
+  ["The app will be updated in ([\\d:]+)\\. Your project is saved\\. Come back a few minutes later and open it\\.", "Aktualizacja aplikacji za {1!}. Twój projekt jest zapisany. Wróć kilka minut później i go otwórz.", "O app será atualizado em {1!}. O seu projeto está salvo. Volte alguns minutos depois e abra-o."],
+  ["The app will be updated in ([\\d:]+)\\. Save your project now, and come back a few minutes later\\.", "Aktualizacja aplikacji za {1!}. Zapisz teraz projekt i wróć kilka minut później.", "O app será atualizado em {1!}. Salve o seu projeto agora e volte alguns minutos depois."],
+  ["The app is now version (.+)", "Aplikacja ma teraz wersję {1!}", "O app agora está na versão {1!}"],
   // the queue and progress
   ["Queue: analyzing (\\d+)", "Kolejka: w toku {1}", "Fila: analisando {1}"],
   ["Queue: analyzing (\\d+), waiting (\\d+)", "Kolejka: w toku {1}, czeka {2}", "Fila: analisando {1}, esperando {2}"],

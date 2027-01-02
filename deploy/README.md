@@ -154,11 +154,14 @@ traci miejsce po `COOKER_AWAY_SECONDS`.
 
 ```sh
 cd /home/opc/cooker-room          # podmień pliki (git pull albo nowa paczka), deploy/.env zostaje
-docker compose -f deploy/docker-compose.yml up -d --build
+sh deploy/update.sh               # buduje, uprzedza wszystkich 10 minut wcześniej i dopiero wtedy podmienia (sh deploy/update.sh 3: 3 minuty)
 docker image prune -f             # stary obraz, żeby nie zapełniał dysku
 docker compose -f deploy/docker-compose.yml logs --tail 100     # dziennik
 docker compose -f deploy/docker-compose.yml down                # wyłączenie; wolumen zostaje
 ```
+
+Samo ostrzeżenie (np. przed restartem serwera): `docker exec cooker_web python -m cooker.web.notice 10`, odwołanie: `... notice off`.
+W ostatnich 2 minutach nie da się zacząć nowej analizy. Skrypt zostawia poprzedni obraz jako `cooker-room-cooker_web:previous`.
 
 ## Ustawienia (`deploy/.env`)
 

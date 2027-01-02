@@ -4,6 +4,13 @@
 
 Until the club is released, versions are numbered 0.x. Earlier ones had the same numbers without the leading zero: 3.9 is now 0.3.9. The old program still shows its old number. The preset format has its own number and stays at 4.
 
+## 0.5.2
+2 Jan 2027
+
+- In the browser: a warning with a countdown before every update, with a button that saves the project
+- Work nobody saved is saved as a file shortly before the update, and the page comes back by itself afterwards
+- `deploy/update.sh` updates the server and warns everybody first
+
 ## 0.5.1
 2 Jan 2027
 

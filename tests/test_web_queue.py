@@ -85,7 +85,9 @@ class QueueTest(unittest.TestCase):
         reply = self.client.post("/login", json={"password": "queue-test-password"}, headers={"X-Cooker": "1"})
         self.assertIn("Path=/narzedzia/analizator/;", reply.headers["set-cookie"])
         self.client.cookies.set("cooker_session", reply.cookies["cooker_session"])  # the test client has no sub-path
-        self.assertEqual(self.client.get("/api/queue").json(), {"running": 0, "waiting": 0, "wait": 0, "full": False})
+        line = self.client.get("/api/queue").json()
+        self.assertTrue(line.pop("boot"))
+        self.assertEqual(line, {"running": 0, "waiting": 0, "wait": 0, "full": False, "update": None})
 
         discarded = []
         first = self.enter("first", discarded)

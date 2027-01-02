@@ -36,6 +36,7 @@ from fastapi.staticfiles import StaticFiles
 
 from .. import __version__, about, chorus, design, ml, models, pipeline, stagefx, structure
 from .. import editing
+from . import notice
 from .session import Editor, Refused, beat_grid_fits
 
 log = logging.getLogger("cooker.web")
@@ -566,6 +567,8 @@ def create_app(config=None):
     # changing the password signs everyone out
     key = hashlib.sha256((secret_file.read_text(encoding="ascii") + "\0" + config.password).encode()).digest()
     links = Links(key)
+    notice.after_start(config.data)
+    boot = secrets.token_hex(8)  # tells an open page that the server was started again
     failures, failures_lock = [], threading.Lock()
 
     app = FastAPI(title="Cooker Room Song Analyzer", docs_url=None, redoc_url=None, openapi_url=None)
@@ -694,7 +697,7 @@ def create_app(config=None):
 
     @app.get("/api/queue")
     def get_queue():
-        return store.line()
+        return {**store.line(), "update": notice.left(config.data), "boot": boot}
 
     def state(session, rev=None, extra=None):
         with session.editor.lock:
@@ -760,6 +763,9 @@ def create_app(config=None):
         too_big = HTTPException(413, f"The file is larger than {config.max_bytes // 1048576} MB.")
         if int(request.headers.get("content-length") or 0) > config.max_bytes:
             raise too_big
+        soon = notice.left(config.data)
+        if not restore and soon is not None and soon < notice.LAST_CALL:
+            raise HTTPException(503, "The app is about to be updated. Open the track again in a few minutes.")
         if not restore and store.line()["full"]:
             raise HTTPException(429, f"The queue is full: {config.max_queue} analyses are already waiting. Try again in a few minutes.")
         if await run_in_threadpool(store.stored_bytes) > STORAGE_LIMIT:

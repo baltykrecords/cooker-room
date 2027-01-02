@@ -93,6 +93,14 @@ HELP = [
 
 # version, day, what changed. The newest first.
 HISTORY = [
+    ("0.5.2", "2027-01-02", [
+        ("In the browser: a countdown before every update, so you can save your project in time",
+         "Na stronie: odliczanie przed każdą aktualizacją, żeby zdążyć zapisać projekt",
+         "No navegador: contagem regressiva antes de cada atualização, para dar tempo de salvar o projeto"),
+        ("Work you did not save is saved as a file just before the update, and the page comes back by itself",
+         "Niezapisana praca sama zapisuje się do pliku tuż przed aktualizacją, a strona sama wraca",
+         "O trabalho não salvo é salvo em um arquivo pouco antes da atualização, e a página volta sozinha"),
+    ]),
     ("0.5.1", "2027-01-02", [
         ("One window with help, the version history and information about the app",
          "Jedno okno z pomocą, historią wersji i informacjami o aplikacji",
