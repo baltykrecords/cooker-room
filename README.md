@@ -2,7 +2,7 @@
 
 # Cooker Room Song Analyzer
 
-**English** · [Polski](README.pl.md) · version 0.5.0 · [what changed](CHANGELOG.md)
+**English** · [Polski](README.pl.md) · version 0.5.1 · [what changed](CHANGELOG.md)
 
 Open a song and get a light show for Cooker Room, a club in Roblox. The program finds the beats, instruments and parts
 of the song and builds the lights, lasers, fire and confetti around them. Watch it from above, change what you like and

@@ -1,4 +1,4 @@
-"""A short tour for first-time users. It can be skipped, and opened again with the Tutorial button.
+"""A short tour for first-time users. It can be skipped, and opened again from Help and info.
 
 Each step frames the part of the window it talks about."""
 import json
@@ -24,16 +24,19 @@ STEPS = [
      "This is the club seen from above. Press <b>Space</b> to play or pause. Click the timeline to jump.", "stage", None),
     ("4. Choose the big moments",
      "<b>Special effects</b> lists where the app wants fire, confetti, sparks, the full-screen strobe and so on. "
-     "Untick what you do not want, double-click a row to watch it.", "tabs", "Special effects"),
+     "Untick what you do not want, rainbow lasers too. Click a colour to change it, double-click a row to watch it.", "tabs", "Special effects"),
     ("5. Change the look",
      "At the top: palette, density and energy. In the tabs: <b>Design</b> (how lights move), <b>Effects</b> (which machines "
      "may be used) and <b>Colours</b>.", "tabs", "Design"),
     ("6. Fine-tune on the timeline",
      "Every block is one command for the lights. Click it to edit it in the <b>Inspector</b>, drag it to move it, "
-     "or add your own with <b>Add event</b>. Your own changes are kept when the show is rebuilt. Ctrl+Z undoes.", "timeline_box", "Inspector"),
+     "or add your own with <b>Add event</b>. When blocks overlap, click again to take the next one. Your own changes are kept when the show is rebuilt. Ctrl+Z undoes.", "timeline_box", "Inspector"),
     ("7. Send it to the game",
      "Press <b>Export preset</b>, then <b>Copy for the game</b>. In the game open the Control panel → <b>Music sync</b>, "
      "paste, press Import preset, start the song yourself and press Play at the same moment.", "export_button", None),
+    ("8. Save your work",
+     "<b>Save project</b> keeps the show and your changes in a file. <b>Help and info</b> at the top has shortcuts, answers to "
+     "common problems and what changed in each version.", "save_button", None),
     ("Before you show it to people",
      "Strobes and flashing lights can trigger seizures. The app never flashes more than 3 times a second, but that does not "
      "make them safe for everyone. Warn visitors; in game they can turn <b>Reduce Flash</b> on.", None, None),
@@ -122,7 +125,7 @@ class Tutorial(QDialog):
         if self.step < 0:
             self.title.setText("First time here?")
             self.text.setText("A one-minute tour shows what each part of the window is for and how to get a show into the game. "
-                              "You can open it later with the <b>Tutorial</b> button at the top.")
+                              "You can open it later from <b>Help and info</b> at the top.")
             self.count.setText("")
             self.skip.setText("Skip")
             self.next.setText("Show me")

@@ -16,6 +16,7 @@ from PySide6.QtWidgets import (QAbstractItemView, QApplication, QCheckBox, QComb
 from .. import __version__, chorus, design, instruments, ml, models, palettes, pipeline, preset, quality, structure, timing
 from ..editing import FLASH_WARNING, FX_NAMES, FX_TYPES, QUALITY_LABELS, TEMPLATES, compose, parse_list, signature
 from .common import STYLE, load_fonts, ColorButton, chip, TimeEdit, fmt, parse_time
+from .about import About
 from .player import Player
 from .. import studio
 from .insight import Activation
@@ -99,11 +100,10 @@ class Window(QMainWindow):
         self.cancel_button = button("Cancel", self.cancel, tip="Stop the analysis (Esc). Nothing is changed.")
         self.cancel_action = bar.actions()[-1]
         self.open_buttons.append(button("Open project", self.open_project, tip="Reopen saved work"))
-        button("Save project", self.save_project, tip="Save the analysis and your edits (Ctrl+S)", needs=True)
+        self.save_button = button("Save project", self.save_project, tip="Save the analysis and your edits (Ctrl+S)", needs=True)
         button("Import preset", self.import_preset, tip="Load a preset made earlier, to edit it", needs=True)
         self.export_button = button("Export preset", self.export_preset, True, "Check the show and copy it for the game (Ctrl+E)", needs=True)
-        button("Help", self.show_help, tip="Keyboard shortcuts and how to use the app (F1)")
-        button("Tutorial", self.show_tutorial, tip="A short tour of the window and of how to get a show into the game")
+        button("Help and info", self.show_help, tip="How to use the app, the tutorial, what changed in each version (F1)")
         bar.addSeparator()
 
         def combo(label, items, key):
@@ -1148,11 +1148,7 @@ class Window(QMainWindow):
                 self.add_peak_effects()
 
     def show_help(self):
-        QMessageBox.information(self, "How to use", "<b>Work order:</b> open a track → check the sections → play → adjust → export.<br><br>"
-                                "Ctrl+O open track &nbsp; Ctrl+S save &nbsp; Ctrl+E export<br>Space play or pause &nbsp; Esc cancel analysis<br>"
-                                "Ctrl+C / Ctrl+V copy and paste events &nbsp; Del delete &nbsp; Ctrl+Z undo<br><br>"
-                                "Timeline: click to select, Shift-click for several, drag to move, mouse wheel to zoom, Shift+wheel to scroll. "
-                                "Click an instrument bar to see why it was detected.")
+        About(self).open()
 
     def reinterpret(self, **changes):
         """Redo drums, bass, vocals and structure from cached stems and beats. No model runs."""

@@ -34,7 +34,7 @@ from fastapi.middleware.gzip import GZipMiddleware
 from fastapi.responses import FileResponse, JSONResponse, Response
 from fastapi.staticfiles import StaticFiles
 
-from .. import __version__, chorus, design, ml, models, pipeline, stagefx, structure
+from .. import __version__, about, chorus, design, ml, models, pipeline, stagefx, structure
 from .. import editing
 from .session import Editor, Refused, beat_grid_fits
 
@@ -544,7 +544,7 @@ def meta(config):
         "lane_order": editing.LANE_ORDER, "lane_names": editing.LANE_NAMES, "lane_colors": editing.LANE_COLORS, "light_lanes": editing.LIGHT_LANES,
         "section_colors": editing.SECTION_COLORS, "effect_types": sorted(editing.EFFECT_TYPES), "snaps": editing.SNAPS,
         "steps": [label for _key, label, _names, _share in editing.STEPS], "palette_slots": editing.PALETTE_SLOTS,
-        "fixtures": editing.FIXTURES,
+        "fixtures": editing.FIXTURES, "about": about.content(about.WEB),
     }
 
 

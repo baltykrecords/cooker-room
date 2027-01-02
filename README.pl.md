@@ -2,7 +2,7 @@
 
 # Cooker Room Song Analyzer
 
-[English](README.md) · **Polski** · wersja 0.5.0 · [historia wersji](CHANGELOG.pl.md)
+[English](README.md) · **Polski** · wersja 0.5.1 · [historia wersji](CHANGELOG.pl.md)
 
 Wczytujesz piosenkę i dostajesz pokaz świateł dla Cooker Roomu, klubu w Robloxie. Program znajduje rytm, instrumenty
 i części utworu, a potem układa do nich światła, lasery, ogień i konfetti. Oglądasz pokaz z góry, poprawiasz, co chcesz,

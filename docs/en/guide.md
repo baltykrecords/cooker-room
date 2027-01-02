@@ -12,8 +12,8 @@ Tabs on the right have their own page: [Tabs](tabs.md).
 5. **[Special effects](tabs.md#special-effects)** tab: untick what you do not want.
 6. **Export preset** → **Copy for the game** → in the game **Control → Music sync**.
 
-On the first start the program offers a short **tutorial**. You can **Skip** it and open it later with the
-**Tutorial** button. The program starts maximised.
+On the first start the program offers a short **tutorial**. You can **Skip** it and open it later from
+**Help and info**. The program starts maximised.
 
 ### The "Your show is ready" card
 | Button | What it does |
@@ -32,8 +32,8 @@ On the first start the program offers a short **tutorial**. You can **Skip** it 
 | **Save project** | Saves the analysis, the show, the settings and your changes. |
 | **Import preset** | Loads a finished preset (versions 1–4) for editing. Open the same song first. Switches to Manual assisted. |
 | **Export preset** | Shows a validation report, then **Copy for the game** (clipboard) or **Save to file**. Any ERROR blocks the export. |
-| **Help** | Shortcuts and the order of work. |
-| **Tutorial** | The tutorial. |
+| **Help and info** | Three pages: **How to use** (shortcuts and answers to common problems), **What changed** (every version) and **About the app**. The tutorial starts from here, too. |
+| Version number | In the browser, in the top right corner. A dot means there is something new; click it to read what. |
 | **Mode** | **Professional** (default) and **Automatic** (almost the same, a slightly calmer ceiling and tubes): the program builds the whole show. **Manual assisted**: the program only suggests; suggestions do not reach the game until you accept them (**Keep suggestion** / **Keep all**). |
 | **Palette** | The song's main colours (the choruses wear them). **Auto (per song)** picks them for the track. |
 | **+** | Makes your own palette: a name and 6 colours (Main, Second, Accent, Highlight, Deep, Flash). Saved on this computer; in the browser it is kept on our server and everyone sees it. |
@@ -100,6 +100,6 @@ Amber markers show unusual gaps between beats: listen there and correct the rhyt
 | Ctrl+Z | undo |
 | Esc | cancel analysis / close a card |
 | F11 | large preview |
-| F1 | help |
+| F1 | help and info |
 
 (On macOS usually Cmd instead of Ctrl.)

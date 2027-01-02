@@ -4,6 +4,7 @@ import { languageSwitch, onLanguage, put, setText, tr } from "./i18n.js";
 import { baltykUrl, chooseFile, download, el, fmt, parseTime } from "./util.js";
 import { alert, button, check, confirm, dialog, select } from "./widgets.js";
 import { PANELS, TABS, paletteEditor } from "./panels.js";
+import { About } from "./about.js";
 import { Overlay, Tutorial, lineWords } from "./overlay.js";
 import { Player } from "./player.js";
 import { beatPeriod } from "./playback.js";
@@ -82,6 +83,7 @@ class App {
     this.player = new Player(() => (this.map ? this.map.track.duration_ms : 0));
     this.overlay = new Overlay($("overlay"), this);
     this.tutorial = new Tutorial(this);
+    this.about = new About(this);
     this.stage = new Stage($("stage"), this);
     this.timeline = new Timeline($("timeline-area"), $("timeline-scroll"), this);
     this.build();
@@ -159,16 +161,15 @@ class App {
     this.settingBoxes = [this.modeBox, this.paletteBox, this.densityBox, this.energyBox];
     const labelled = (text, ...nodes) => el("label", { class: "tool" }, el("span", { text }), ...nodes);
     bar.append(this.openButton, this.cancelButton, this.openProjectButton,
-      needs(button("Save project", () => this.saveProject(), { title: "Save the analysis and your edits (Ctrl+S)" })),
+      needs(button("Save project", () => this.saveProject(), { title: "Save the analysis and your edits (Ctrl+S)", dataset: { tour: "save" } })),
       needs(button("Import preset", () => this.importPreset(), { title: "Load a preset made earlier, to edit it" })),
       this.exportButton,
-      button("Help", () => this.help(), { title: "Keyboard shortcuts and how to use the app (F1)" }),
-      button("Tutorial", () => this.tutorial.open(), { title: "A short tour of the window and of how to get a show into the game" }),
+      button("Help and info", () => this.about.open("help"), { title: "How to use the app, the tutorial, what changed in each version (F1)" }),
       el("span", { class: "separator" }),
       labelled("Mode", this.modeBox), labelled("Palette", this.paletteStrip, this.paletteBox), button("+", () => this.newPalette(), { title: "New palette: your own colours" }),
       labelled("Density", this.densityBox), labelled("Energy", this.energyBox),
       el("span", { class: "tail" }, (this.queueNote = el("span", { class: "queue-note", title: "Tracks are analyzed one at a time, in the order they arrive" })),
-      button("Sign out", () => this.signOut()), languageSwitch(),
+      this.about.badge(), button("Sign out", () => this.signOut()), languageSwitch(),
       (this.baltyk = el("a", { class: "baltyk", href: baltykUrl(), target: "_blank", rel: "noopener noreferrer", title: "Bałtyk Records (opens in a new tab, your work stays here)" },
         el("img", { src: "static/baltyk.webp", alt: "Bałtyk Records" })))));
 
@@ -818,12 +819,6 @@ class App {
     if (file) await this.op("compare_map", { text: await file.text() });
   }
 
-  help() {
-    const lines = ["Ctrl+O open track   Ctrl+S save   Ctrl+E export", "Space play or pause   Esc cancel analysis", "Ctrl+C / Ctrl+V copy and paste events   Del delete   Ctrl+Z undo",
-      "Timeline: click to select, Shift-click for several, drag to move, mouse wheel to zoom, Shift+wheel to scroll. Click an instrument bar to see why it was detected."];
-    dialog({ title: "How to use", content: [el("p", {}, el("b", { text: "Work order:" }), " open a track → check the sections → play → adjust → export."), ...lines.map((text) => el("p", { text }))], buttons: [{ text: "OK", value: true, primary: true }] });
-  }
-
   async signOut() {
     if (!(await this.confirmDiscard())) return;
     this.leaving = true;
@@ -845,7 +840,7 @@ class App {
       if (command && key === "o") return run(() => this.openTrack());
       if (command && key === "s") return run(() => this.saveProject());
       if (command && key === "e") return run(() => this.exportPreset());
-      if (ev.key === "F1") return run(() => this.help());
+      if (ev.key === "F1") return run(() => this.about.open("help"));
       if (ev.key === "F11") return run(() => this.expand());
       if (ev.key === "Escape") {
         if (this.tutorial.box) return run(() => this.tutorial.close());

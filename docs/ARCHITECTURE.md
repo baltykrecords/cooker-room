@@ -14,6 +14,7 @@
       design.py       Musical Map -> lighting events (never sees audio)
       chorus.py       eight choreographies for choruses, the palette picked for the song
       follow.py       lights that answer notes and syllables
+      about.py        help, version history and "about", in three languages, for both apps
       moments.py      fire, confetti, strobe and the other big moments, each with its own switch and colour
       stagefx.py      the figures of lasers, moving heads and accents
       quality.py      evaluates and repairs a finished show

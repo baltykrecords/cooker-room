@@ -4,6 +4,13 @@
 
 Dopóki klub nie jest wydany, wersje mają numery 0.x. Wcześniejsze miały te same numery bez zera na początku: 3.9 to teraz 0.3.9. Stary program nadal pokazuje swój stary numer. Format presetu ma własny numer i zostaje przy 4.
 
+## 0.5.1
+2 stycznia 2027
+
+- **Help and info**: jedno okno z pomocą, tą historią wersji i informacjami o aplikacji, na stronie w trzech językach
+- Numer wersji jest na stronie w prawym górnym rogu, a kropka oznacza nowości, których jeszcze nie widziałeś
+- Pomoc i samouczek opisują to, co doszło w ostatnich wersjach
+
 ## 0.5.0
 2 stycznia 2027
 

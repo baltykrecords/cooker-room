@@ -4,6 +4,13 @@
 
 Until the club is released, versions are numbered 0.x. Earlier ones had the same numbers without the leading zero: 3.9 is now 0.3.9. The old program still shows its old number. The preset format has its own number and stays at 4.
 
+## 0.5.1
+2 Jan 2027
+
+- **Help and info**: one window with help, this version history and information about the app, in the browser in three languages
+- The version number is in the top right corner of the page; a dot marks news you have not seen
+- Help and the tutorial describe what the last versions added
+
 ## 0.5.0
 2 Jan 2027
 

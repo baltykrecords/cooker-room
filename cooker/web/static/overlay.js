@@ -133,10 +133,11 @@ const STEPS = [
   ["1. Open a track", "Press Open track, or drop an MP3, WAV, FLAC or OGG file on the window. The first analysis of a song takes about a minute or a few; a progress card shows what is happening and you can cancel it.", "open", null],
   ["2. Check the parts of the song", "The app marks intro, verses, choruses, bridge and so on. The show depends on them, so fix a wrong one first: pick another type in the Sections tab, or drag its edge on the timeline.", "tabs", "Sections"],
   ["3. Watch it", "This is the club seen from above. Press Space to play or pause. Click the timeline to jump.", "stage", null],
-  ["4. Choose the big moments", "Special effects lists where the app wants fire, confetti, sparks, the full-screen strobe and so on. Untick what you do not want, double-click a row to watch it.", "tabs", "Special effects"],
+  ["4. Choose the big moments", "Special effects lists where the app wants fire, confetti, sparks, the full-screen strobe and so on. Untick what you do not want, rainbow lasers too. Click a colour to change it, double-click a row to watch it.", "tabs", "Special effects"],
   ["5. Change the look", "At the top: palette, density and energy. In the tabs: Design (how lights move), Effects (which machines may be used) and Colours.", "tabs", "Design"],
-  ["6. Fine-tune on the timeline", "Every block is one command for the lights. Click it to edit it in the Inspector, drag it to move it, or add your own with Add event. Your own changes are kept when the show is rebuilt. Ctrl+Z undoes.", "lower", "Inspector"],
+  ["6. Fine-tune on the timeline", "Every block is one command for the lights. Click it to edit it in the Inspector, drag it to move it, or add your own with Add event. When blocks overlap, click again to take the next one. Your own changes are kept when the show is rebuilt. Ctrl+Z undoes.", "lower", "Inspector"],
   ["7. Send it to the game", "Press Export preset, then Copy for the game. In the game open the Control panel → Music sync, paste, press Import preset, start the song yourself and press Play at the same moment.", "export", null],
+  ["8. Save your work", "Save project downloads a file with the show and your changes. Without it the show is lost when you close this tab. Help and info at the top has shortcuts, answers to common problems and what changed in each version.", "save", null],
   ["Before you show it to people", "Strobes and flashing lights can trigger seizures. The app never flashes more than 3 times a second, but that does not make them safe for everyone. Warn visitors; in game they can turn Reduce Flash on.", null, null],
 ];
 
@@ -179,7 +180,7 @@ export class Tutorial {
   render() {
     const offer = this.step < 0;
     const [title, text, target, tab] = offer
-      ? ["First time here?", "A one-minute tour shows what each part of the window is for and how to get a show into the game. You can open it later with the Tutorial button at the top.", null, null]
+      ? ["First time here?", "A one-minute tour shows what each part of the window is for and how to get a show into the game. You can open it later from Help and info at the top.", null, null]
       : STEPS[this.step];
     const next = button(offer ? "Show me" : this.step === STEPS.length - 1 ? "Finish" : "Next", () => this.go(1), { primary: true });
     this.box.replaceChildren(el("h2", { text: title }), el("p", { text }),
@@ -189,19 +190,18 @@ export class Tutorial {
     const node = target && document.querySelector(`[data-tour="${target}"]`);
     if (!offer) this.app.overlay.dismiss(); // the welcome card would cover what is being pointed at
     this.frame.hidden = !node;
-    this.box.style.left = `${(innerWidth - 430) / 2}px`;
-    this.box.style.top = `${innerHeight / 2 - 110}px`;
+    const { offsetWidth: w, offsetHeight: h } = this.box;
+    let x = (innerWidth - w) / 2, y = (innerHeight - h) / 2; // beside the framed part, so it does not cover it
     if (node) {
       const r = node.getBoundingClientRect();
       Object.assign(this.frame.style, { left: `${r.left}px`, top: `${r.top}px`, width: `${r.width}px`, height: `${r.height}px` });
-      let x = (innerWidth - 430) / 2, y = innerHeight / 2 - 110; // beside the framed part, so it does not cover it
-      if (r.right + 450 <= innerWidth) [x, y] = [r.right + 12, r.top + 20];
-      else if (r.left - 450 >= 0) [x, y] = [r.left - 442, r.top + 20];
-      else if (r.top + r.height / 2 > innerHeight / 2) y = Math.max(0, r.top - this.box.offsetHeight - 10);
-      else y = Math.min(innerHeight - this.box.offsetHeight - 10, r.bottom + 40);
-      this.box.style.left = `${Math.max(0, x)}px`;
-      this.box.style.top = `${Math.max(0, y)}px`;
+      if (r.right + w + 20 <= innerWidth) [x, y] = [r.right + 12, r.top + 20];
+      else if (r.left - w - 20 >= 0) [x, y] = [r.left - w - 12, r.top + 20];
+      else if (r.top + r.height / 2 > innerHeight / 2) y = r.top - h - 10;
+      else y = r.bottom + 40;
     }
+    this.box.style.left = `${Math.max(8, Math.min(innerWidth - w - 8, x))}px`;
+    this.box.style.top = `${Math.max(8, Math.min(innerHeight - h - 8, y))}px`;
     next.focus();
   }
 }

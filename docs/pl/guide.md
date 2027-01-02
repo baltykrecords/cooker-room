@@ -13,7 +13,7 @@ Zakładki po prawej mają osobną stronę: [Zakładki](tabs.md).
 6. **Export preset** → **Copy for the game** → w grze **Control → Music sync**.
 
 Przy pierwszym uruchomieniu program proponuje krótki **samouczek**. Można go pominąć (**Skip**) i otworzyć później
-przyciskiem **Tutorial**. Program otwiera się od razu na całym ekranie.
+z **Help and info**. Program otwiera się od razu na całym ekranie.
 
 ### Karta „Your show is ready”
 | Przycisk | Co robi |
@@ -32,8 +32,8 @@ przyciskiem **Tutorial**. Program otwiera się od razu na całym ekranie.
 | **Save project** | Zapisuje analizę, pokaz, ustawienia i Twoje zmiany. |
 | **Import preset** | Wczytuje gotowy preset (wersje 1–4) do edycji. Najpierw otwórz tę samą piosenkę. Włącza tryb Manual assisted. |
 | **Export preset** | Pokazuje raport sprawdzenia, potem **Copy for the game** (do schowka) albo **Save to file**. Przy błędach (ERROR) eksport jest zablokowany. |
-| **Help** | Skróty i kolejność pracy. |
-| **Tutorial** | Samouczek. |
+| **Help and info** | Trzy strony: **How to use** (skróty i rozwiązania częstych problemów), **What changed** (każda wersja) i **About the app**. Stąd uruchomisz też samouczek. |
+| Numer wersji | Na stronie, w prawym górnym rogu. Kropka oznacza nowości; kliknij, żeby je przeczytać. |
 | **Mode** | **Professional** (domyślny) i **Automatic** (prawie to samo, trochę spokojniejszy sufit i tuby): program układa cały pokaz. **Manual assisted**: program tylko podpowiada, podpowiedzi nie trafiają do gry, dopóki ich nie zatwierdzisz (**Keep suggestion** / **Keep all**). |
 | **Palette** | Główne kolory piosenki (noszą je refreny). **Auto (per song)** dobiera je do utworu. |
 | **+** | Tworzy własną paletę: nazwa i 6 kolorów (Main, Second, Accent, Highlight, Deep, Flash). Zapisuje się na tym komputerze; na stronie trafia na nasz serwer i widzą ją wszyscy. |
@@ -100,6 +100,6 @@ Bursztynowe znaczniki pokazują nietypowe odstępy między uderzeniami: posłuch
 | Ctrl+Z | cofnij |
 | Esc | przerwij analizę / zamknij kartę |
 | F11 | duży podgląd |
-| F1 | pomoc |
+| F1 | pomoc i informacje |
 
 (Na macOS zamiast Ctrl zwykle Cmd.)

@@ -28,8 +28,10 @@ Instrukcja używa nazw angielskich, bo takie ma program na komputer i gra. Na st
 | Save project | Zapisz projekt |
 | Import preset | Importuj preset |
 | Export preset | Eksportuj preset |
-| Help | Pomoc |
-| Tutorial | Samouczek |
+| Help and info | Pomoc i informacje |
+| How to use | Jak używać |
+| What changed | Historia wersji |
+| About the app | O aplikacji |
 | Mode | Tryb |
 | Palette | Paleta |
 | Density | Gęstość |
