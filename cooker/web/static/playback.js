@@ -13,6 +13,12 @@ function pyround(v) {
   return Math.abs(v % 1) === 0.5 && r % 2 !== 0 ? r - 1 : r;
 }
 
+// flashing light is never red (design.safe_flash)
+export function safeFlash(color) {
+  const [r, g, b] = [1, 3, 5].map((i) => parseInt(color.slice(i, i + 2), 16));
+  return r > 1.6 * Math.max(g, b) ? "#FFF4E8" : color;
+}
+
 function mix(a, b, k) {
   let out = "#";
   for (const i of [1, 3, 5]) {
@@ -86,7 +92,7 @@ export class Playback {
       groups[g] = { on: !dark, bright: dark ? 0.0 : 0.3, color: this.defaultColor, effect: "none", speed: 1.0 };
     }
     this.base = {
-      groups, move: { pattern: "none", speed: 1, range: 1 }, fan: "NORMAL", smoke: 1, laser: "off", laser_colors: null, laser_cue: {}, flame_mode: null, confetti_color: null, ball: 0, fog: 0.0,
+      groups, move: { pattern: "none", speed: 1, range: 1 }, fan: "NORMAL", smoke: 1, laser: "off", laser_colors: null, laser_cue: {}, flame_mode: null, confetti_color: null, flame_color: null, fire_color: null, ball_color: null, ball: 0, fog: 0.0,
       fire: ["", -1.0], at: { flame_burst: -99.0, co2: -99.0, confetti: -99.0 }, sparks_until: -1.0,
     };
     this.next = 0;
@@ -107,10 +113,10 @@ export class Playback {
     else if (kind === "smoke") state.smoke = e.value;
     else if (kind === "lasers") { state.laser_cue = e; state.laser = e.value; state.laser_colors = get(e, "colors", null); }
     else if (kind === "fog") state.fog = e.value;
-    else if (kind === "fire") state.fire = [e.value, e.time + get(FIRE_SECONDS, e.value, 2)];
-    else if (kind === "mirrorball") state.ball = e.value;
+    else if (kind === "fire") { state.fire = [e.value, e.time + get(FIRE_SECONDS, e.value, 2)]; state.fire_color = get(e, "color", null); }
+    else if (kind === "mirrorball") { state.ball = e.value; state.ball_color = get(e, "color", null); }
     else if (kind === "flame_burst" || kind === "co2" || kind === "confetti") {
-      if (kind === "flame_burst") state.flame_mode = e.value;
+      if (kind === "flame_burst") { state.flame_mode = e.value; state.flame_color = get(e, "color", null); }
       if (kind === "confetti") state.confetti_color = get(e, "color", null);
       state.at[kind] = e.time;
     }
@@ -175,7 +181,7 @@ export class Playback {
           x.on = x.bright > 0.005;
         } else if (e.type === "flash") Object.assign(x, { bright: get(e, "intensity", 1), on: true, effect: "none" });
         else Object.assign(x, { bright: get(e, "intensity", 0.6), on: true, effect: "strobe", speed: get(e, "rate", 2) / 2.5 });
-        if ("color" in e) x.color = e.color;
+        if ("color" in e) x.color = e.type === "strobe" ? safeFlash(e.color) : e.color;
       }
     }
     if (screen) { // the whole room and the screen switch between full and dark together
@@ -186,7 +192,7 @@ export class Playback {
     return {
       laser_cue: state.laser_cue, flame_mode: state.flame_mode, groups, patterns, move: state.move, fan: state.fan, smoke: state.smoke, laser: state.laser, laser_colors: state.laser_colors, fog: state.fog,
       screen, fire: t < fireUntil ? fireKind : "", ball: state.ball, flame: t - state.at.flame_burst, co2: t - state.at.co2,
-      confetti: t - state.at.confetti, confetti_color: state.confetti_color, sparks: state.sparks_until - t,
+      confetti: t - state.at.confetti, confetti_color: state.confetti_color, flame_color: state.flame_color, fire_color: state.fire_color, ball_color: state.ball_color, sparks: state.sparks_until - t,
     };
   }
 

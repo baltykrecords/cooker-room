@@ -96,14 +96,23 @@ legend { color: #ff4d00; padding: 0 6px; font-family: Michroma, system-ui, sans-
 .swatches button { width: 26px; height: 24px; padding: 0; margin-right: 3px; }
 button.small { padding: 4px 9px; }
 .tablewrap { overflow: auto; }
-/* stays in sight while the list of parts scrolls under it */
-.tools-top { position: sticky; top: -12px; z-index: 2; margin: -12px 0 8px; padding: 10px 0 8px; background: #000; }
+.page.fill > .tablewrap { flex: 1; min-height: 120px; overflow: scroll; }
+.chip { display: inline-block; width: 46px; height: 14px; border-radius: 7px; vertical-align: middle; margin: 0 6px; border: 1px solid #5a2008; }
+.dim { color: #8d7568; }
+.fxrow { display: flex; align-items: center; gap: 8px; min-height: 22px; }
+.fxrow .check { min-width: 230px; }
+.stack button > span + span + span { margin-left: 8px; opacity: .75; }
+.moment .colourbox button { width: 46px; }
+.stack button { display: inline-flex; align-items: center; }
+.stack .chip { width: 14px; margin: 0 6px 0 0; }
+.stack button.selected { border-color: #fff; }
 table { border-collapse: collapse; width: 100%; }
 th { text-align: left; font-weight: normal; color: #b59c8d; background: #120806; padding: 4px; position: sticky; top: 0; }
 td { padding: 2px 4px; border-bottom: 1px solid #241612; vertical-align: middle; }
 tr.selected td { background: #4a1a10; }
 td.pick { cursor: pointer; color: #b59c8d; text-align: center; min-width: 24px; }
 td.why { width: 100%; }
+th { z-index: 1; }
 .layer { display: flex; align-items: center; gap: 10px; }
 canvas.activation { display: block; width: 100%; height: 340px; }
 ul.list { margin: 0; padding: 3px; list-style: none; background: #120806; border: 1px solid #5a2008; border-radius: 3px; min-height: 90px; max-height: 260px; overflow: auto; }

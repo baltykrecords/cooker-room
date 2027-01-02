@@ -22,6 +22,19 @@ LASER_COLOURS = {"auto": "Solo / duo, rainbow finale", "rainbow": "Always rainbo
 # paper of the confetti cannons; a "#RRGGBB" of your own is allowed, too
 CONFETTI_COLOURS = {"multi": "Many colours", "song": "The song's main colour"}
 FIRES = ["jets", "columns", "rings", "finale"]
+# effects that may wear a colour of your own instead of their usual one: setting -> (what the app calls it, its events)
+TINT_COLOURS = {"usual": "Usual colour", "song": "The song's main colour"}
+TINTS = {"fire_colour": ("Fire colour", ("flame_burst", "fire")), "strobe_colour": ("Strobe colour", ("strobe", "screen_strobe")),
+         "ball_colour": ("Mirror ball colour", ("mirrorball",))}
+TINTED = ("confetti", *(kind for _, kinds in TINTS.values() for kind in kinds))
+# the beams of one part of the song; "" follows the Laser colours setting
+SECTION_LASERS = {"": "Auto", "single": "One colour", "palette": "Palette colours", "rainbow": "Rainbow"}
+
+
+def safe_flash(color):
+    """A flashing light is never red: that is the colour most likely to trigger seizures. The game does the same."""
+    r, g, b = (int(color[i:i + 2], 16) for i in (1, 3, 5))
+    return "#FFF4E8" if r > 1.6 * max(g, b) else color
 # colour slots: dominant, secondary, accent, highlight, deep, white
 PALETTES = {
     "Cooker Room": ["#FF6A00", "#C2410C", "#FFA000", "#FFC94D", "#8B0A0A", "#FFE8CC"],
@@ -50,7 +63,7 @@ MAPPING = {"kick": "DANCE_FLOOR", "bass": "DJ_BOOTH_LEDS", "snare": "SPOTLIGHTS"
            "lead": "MOVING_HEADS", "synth": "PIXEL_TUBES", "guitar": "TERRACE_LEDS", "strings": "WALL_LEDS"}
 AUTO = "Auto"  # palette: chosen for each song
 DEFAULTS = {"studio_fx": True, "mode": "professional", "palette": AUTO, "song_palette": "Cooker Room", "chorus_look": "auto", "density": "balanced", "intensity": 1.0, "movement": 1.0, "fade": 1.0,
-            "variation": 0.6, "variation_seed": 0, "max_major": 2, "blackout": True, "flashes": True, "auto_mirror": True, "laser_colours": "auto", "confetti_colour": "multi", "moments": {}, "quality_pass": True,
+            "variation": 0.6, "variation_seed": 0, "max_major": 2, "blackout": True, "flashes": True, "auto_mirror": True, "laser_colours": "auto", "confetti_colour": "multi", "fire_colour": "usual", "strobe_colour": "usual", "ball_colour": "usual", "moments": {}, "moment_colours": {}, "quality_pass": True,
             "follow": True, "rush": True, "calm_colours": "palette", "high_confidence": 0.6, "low_confidence": 0.4, "layers_off": [], "energy": "auto",
             "fx": {"smoke": True, "co2": True, "flames": True, "sparks": True, "confetti": True, "strobes": True, "screen_strobe": True, "fog": True,
                    "mirror": True, "blinders": True, "lasers": True},
@@ -654,11 +667,13 @@ def _compose(m, settings, only, stretch):
     _style_lasers(events, m, o, stretch)
     _harmonize(events, m, o)
     _full_floor(events, m, o)
-    paper = o.get("confetti_colour", "multi")
-    if paper != "multi":
-        for e in events:
-            if e["type"] == "confetti":
-                e["color"] = palette(o)[0] if paper == "song" else paper
+    for e in events:  # a colour chosen for one moment is already there and stays
+        key = next((k for k, (_, kinds) in TINTS.items() if e["type"] in kinds), "confetti_colour" if e["type"] == "confetti" else None)
+        wanted = o.get(key, "usual") if key and "color" not in e else "usual"
+        if wanted not in ("usual", "multi"):
+            e["color"] = palette(o)[0] if wanted == "song" else wanted
+        if "color" in e and e["type"] in TINTS["strobe_colour"][1]:
+            e["color"] = safe_flash(e["color"])
     from . import stagefx
     stagefx.arrange(events, m, o, stretch, palette(o)[0])
     stagefx.phrases(events, m, o)
@@ -667,6 +682,26 @@ def _compose(m, settings, only, stretch):
         for e in events:
             e["suggested"] = e["off"] = True
     return events
+
+
+def repaint_lasers(events, section, settings):
+    """Your own laser events of a part take the colours chosen for the part, too (the others are generated again)."""
+    mode = section.get("lasers")
+    for e in events:
+        if mode and e["type"] == "lasers" and e["value"] != "off" and section["start"] <= e["t"] < section["end"]:
+            if mode == "single":
+                e.pop("colors", None)
+            else:
+                e["colors"] = "rainbow" if mode == "rainbow" else list(dict.fromkeys(section_palette(section, settings)[:4]))
+
+
+def laser_look(events, section):
+    """The colours the beams have in a part: "rainbow", a list, [] for one colour, or None without lasers."""
+    found = [e.get("colors") for e in events if e["type"] == "lasers" and e["value"] != "off" and not e.get("off")
+             and section["start"] <= e["t"] < section["end"]]
+    if "rainbow" in found:
+        return "rainbow"
+    return next((c for c in found if c), []) if found else None
 
 
 CHORUS_LASERS = ["fan", "bloom", "cross", "circle", "tunnel", "wave"]
@@ -707,7 +742,6 @@ def _stage_cues(events, m):
 def _style_lasers(events, m, o, stretch=1):
     """Use the 3.6 peak rotation, timed to local bars rather than duplicate cues."""
     by_id = {s["id"]: s for s in m["sections"]}
-    mode = o.get("laser_colours", "auto")
     found = moments.blocks(m, o)
     final = found[-1] if found else None
     rotation = o.get("variation_seed", 0)
@@ -737,6 +771,7 @@ def _style_lasers(events, m, o, stretch=1):
         events.extend(seq[1:])
         pal = section_palette(s,o)
         colors = s.get("colors") or pal
+        mode = s.get("lasers") or o.get("laser_colours", "auto")
         shapes = (CHORUS_LASERS if big else ("sweep","fan","cross","tunnel") if build
                   else ("liquid","circle","wave") if calm else ("sweep","wave","cross","circle"))
         for cue in seq:
@@ -747,7 +782,7 @@ def _style_lasers(events, m, o, stretch=1):
             peak = big and final and final["start"]-60 <= cue["t"] < final["end"]
             finale = peak and (abs(cue["t"]-final["start"])<65 or
                                cue["t"] >= final["end"]-8*beat)
-            if mode == "rainbow" or (mode == "auto" and finale):
+            if mode == "rainbow" or (mode == "auto" and finale and moments.rainbow_allowed(final, o)):
                 cue["colors"] = "rainbow"
             elif mode == "palette" or (mode == "auto" and (big or build) and rotation%3):
                 pair = list(dict.fromkeys(colors[:4] if mode=="palette" else [colors[0],colors[2]]))

@@ -239,10 +239,10 @@ class Stage(QWidget):
                 p.setBrush(g)
                 p.drawEllipse(pt(x, z), radius * scale, radius * scale)
             if state["ball"] > 0:
-                p.setBrush(QColor("#cdd6e6"))
+                p.setBrush(QColor(state["ball_color"] or "#cdd6e6"))
                 p.drawEllipse(pt(0, 0), 2.6 * scale, 2.6 * scale)
-                for k in range(40):
-                    a, r = k * 2.4 + t * 0.5, 11 + (k * 13) % 46
+                for k in range(96):
+                    a, r = k * 2.4 + t * 0.5, 7 + (k * 13) % 53
                     p.drawEllipse(pt(math.cos(a) * r, math.sin(a) * r), 0.5 * scale, 0.5 * scale)
             if state["flame_mode"] in ("INWARD SWEEP","STAGE ECHO"):
                 points = [(-40,-40),(-40,-18),(-40,18),(-40,34),(-30,-64),(-25.4,-64),(-11,-11),(-11,11),
@@ -253,24 +253,24 @@ class Stage(QWidget):
                 for delay,duration,ids in seq:
                     if delay <= state["flame"] < delay+duration:
                         for idx in ids:
-                            glow(*points[idx-1],7,"#ffb030",1)
+                            glow(*points[idx-1],7,state["flame_color"] or "#ffb030",1)
             elif 0 <= state["flame"] < 1.6:
                 for x, z in ((-11, -11), (11, -11), (-11, 11), (11, 11), (-30, -64), (30, -64), (-40, -18), (40, -18), (-40, 18), (40, 18), (-40, 34), (40, 34)):
-                    glow(x, z, 7 * (1 - state["flame"] / 1.8), "#ffb030", 1)
+                    glow(x, z, 7 * (1 - state["flame"] / 1.8), state["flame_color"] or "#ffb030", 1)
             fire = state["fire"]
             if fire:
                 flicker = 0.8 + 0.2 * math.sin(t * 17)
                 if fire in ("jets", "finale") and (fire == "jets" or self.calm or int(t * 1.5) % 2 == 0):
                     for x in (-22, -14, 14, 22):
-                        glow(x, -18, 6 * flicker, "#ff9a20", 0.95)
+                        glow(x, -18, 6 * flicker, state["fire_color"] or "#ff9a20", 0.95)
                 if fire in ("columns", "finale"):
                     for x in (-34, 34):
                         for z in (-8, 20):
-                            glow(x, z, 8 * flicker, "#ff7a10", 0.95)
+                            glow(x, z, 8 * flicker, state["fire_color"] or "#ff7a10", 0.95)
                 if fire in ("rings", "finale"):
                     for x in (-24, 24):
                         for k in range(10):
-                            glow(x + 6 * math.cos(k * math.pi / 5), 26 + 9 * math.sin(k * math.pi / 5), 3 * flicker, "#ff8c18", 0.9)
+                            glow(x + 6 * math.cos(k * math.pi / 5), 26 + 9 * math.sin(k * math.pi / 5), 3 * flicker, state["fire_color"] or "#ff8c18", 0.9)
             if 0 <= state["co2"] < 1.5:
                 for x, z in ((-18, -12), (18, -12), (-26, 30), (26, 30)):
                     glow(x, z, 3 + 8 * state["co2"], "#e8f4ff", 1 - state["co2"] / 1.5)

@@ -7,7 +7,7 @@ import copy
 from collections import Counter
 
 from . import follow, rig, timing, preset as preset_mod
-from .design import GROUPS, palette, section_colors, section_palette, tune
+from .design import GROUPS, TINTED, palette, section_colors, section_palette, tune
 
 ROOM = [g for g in GROUPS if g not in ("STROBES", "BLINDERS", "COOLING_ZONE_LEDS", "AMBIENT")]
 SAMPLE = 0.125
@@ -145,7 +145,7 @@ def evaluate(data, music_map, settings=None):
         t += bar * 4
         bar = timing.period(music_map, t*1000) * music_map["tempo"].get("beats_per_bar",4) / 1000
     repeated = sum(a == b for a, b in zip(signatures, signatures[1:]))
-    colors = {e["color"].upper() for e in data["events"] if "color" in e and e["type"] != "confetti"}
+    colors = {e["color"].upper() for e in data["events"] if "color" in e and e["type"] not in TINTED}
     allowed = colors
     if settings:
         allowed = {c.upper() for c in palette(settings)} | {c.upper() for c in settings.get("group_colors", {}).values()}

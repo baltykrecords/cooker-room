@@ -28,6 +28,7 @@ Edycja tego, co klikniesz na osi czasu. Gdy nic nie jest zaznaczone: lista typó
 | Spread, Lift, Blend (beats) | lasery z figurą | Szerokość, wysokość i ile uderzeń trwa zmiana figury. |
 | Front, Side, Rear, Corners | lasery z figurą | Inna figura dla części laserów. |
 | Paper colour | confetti | Jeden kolor dla tego wystrzału. |
+| Fire, Strobe, Mirror ball colour | flame_burst, fire, strobe, screen_strobe, mirrorball | Własny kolor tego zdarzenia; **Usual colour** go cofa. |
 | Smoke (0-4) | smoke | Ilość dymu. |
 | Mirror ball (0-1) | mirrorball | 0 chowa kulę. |
 | Floor fog (0-1) | fog | Mgła na podłodze. |
@@ -62,6 +63,7 @@ wyraźnego śpiewu (typowe dla muzyki klubowej).
 | Palette | Osobna paleta dla tej części. |
 | Colours | Trzy kolory tej części; kliknij, żeby zmienić. |
 | Character | Opis brzmienia. |
+| Lasers | Kolory laserów w tej części: **Auto** idzie za **Design → Laser colours**. Próbka obok pokazuje, co lasery naprawdę robią, więc tęczę od razu widać; **One colour** ją wyłącza. |
 
 Przyciski nad tabelą: **Split at cursor** / **New at cursor** (dzieli w miejscu kursora), **Merge with next** (łączy z następną),
 **Duplicate** (kopiuje światła tej części na następną), **Delete**, **Regenerate selected** (układa od nowa tylko
@@ -75,6 +77,8 @@ Lista „dużych momentów”, które program proponuje dla tej piosenki: czas, 
 
 - Ptaszek przy czasie włącza lub wyłącza dany moment (pokaz od razu się przebudowuje).
 - Dwuklik na wierszu albo **▶ Watch selected**: odtwarza od 3 sekund przed momentem.
+- **Colour** pokazuje, jak efekt wygląda. Przy ogniu, konfetti, strobie na cały ekran i kuli kliknij próbkę, żeby wybrać inny kolor dla tego momentu; **×** przywraca zwykły.
+- **Rainbow lasers** to moment, w którym ostatni refren zaczyna się i kończy we wszystkich kolorach. Odznacz, a zostaną zwykłe kolory.
 - **Use all** / **Use none**: zaznacza lub odznacza wszystkie propozycje.
 - Pozycja wyszarzona: ten rodzaj efektu jest wyłączony w zakładce **Effects**.
 
@@ -126,6 +130,7 @@ Czego program może używać. Wyłączony efekt znika z pokazu, razem z Twoimi z
 | Flames and stage fire | Dysze na parkiecie i ogień sceniczny (jets, columns, rings, finale). |
 | Spark fountains | Fontanny iskier. |
 | Confetti | Armaty konfetti. **Confetti colour**: wiele kolorów, główny kolor piosenki albo jeden wybrany. |
+| Flames, Strobe lamps, Mirror ball | Wybór obok zaznaczenia: **Usual colour** (domyślnie), główny kolor piosenki albo własny. Kolor strobu dotyczy też strobu na cały ekran. Błyski nigdy nie są czerwone: czerwień zmienia się w ciepłą biel. |
 | Strobe lamps | Lampy stroboskopowe pod sufitem. |
 | Full-screen strobe | Cała sala i ekran gracza migają razem (kilka razy na piosenkę). |
 | Blinders | Mocne lampy na widownię. |

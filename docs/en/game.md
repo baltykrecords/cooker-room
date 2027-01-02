@@ -13,10 +13,10 @@
 
 Without a preset the game also has manual **Rainbow lasers** and **Screen strobe (2 s)** buttons.
 
-The confetti colour can also be set by hand in **Control → Fire**.
+The colours of confetti, fire and the mirror ball can also be set by hand in **Control → Fire**.
 
 ## What the place needs
-The place needs scripts that know the figures and the confetti colour (Music, Shared, CookerRoomMachines, CookerRoomLights). Cooker Room has them; an old copy of the place may reject a preset or ignore them. A preset is data: the game never runs it as code.
+The place needs scripts that know the figures and the colours of effects (Music, Shared, CookerRoomMachines, CookerRoomLights, CookerRoomFX, CookerRoomServer). Cooker Room has them; an old copy of the place may reject a preset or ignore them. A preset is data: the game never runs it as code.
 
 The preset carries the song's beats, so movement follows changes of tempo. If they do not fit in the limit of 200,000 characters, the game uses the BPM.
 

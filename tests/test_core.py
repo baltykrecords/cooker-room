@@ -358,6 +358,44 @@ class MomentTests(unittest.TestCase):
             if e["type"] in ("flame_burst", "fire"):
                 self.assertTrue(any(x["start"] - 100 <= e["t"] < x["end"] for x in hooks), e)
 
+    def test_effects_wear_a_colour_only_when_asked(self):
+        kinds = {"flame_burst", "fire", "strobe", "screen_strobe", "mirrorball"}
+        o = copy.deepcopy(design.DEFAULTS)
+        plain = design.generate(self.map, o)
+        self.assertFalse([e for e in plain if e["type"] in kinds and "color" in e])
+        o.update(fire_colour="#22D3EE", ball_colour="song", strobe_colour="#FF0000")
+        fire = next(x for x in moments.plan(self.map, o) if x["kind"] == "fire")
+        o["moment_colours"] = {fire["id"]: "#3DF58A"}
+        worn = {}
+        for e in design.generate(self.map, o):
+            if e["type"] in kinds:
+                worn.setdefault(e["type"], set()).add(e.get("color"))
+        self.assertEqual(worn["mirrorball"], {design.palette(o)[0]})
+        self.assertEqual(worn["screen_strobe"], {"#FFF4E8"}, "never a red flash")
+        self.assertTrue({"#3DF58A"} <= worn["flame_burst"] | worn["fire"] <= {"#3DF58A", "#22D3EE"})
+        self.assertEqual(moments.colour(fire, o, "#000000"), "#3DF58A")
+        errors, _ = preset.validate(preset.export(self.map, design.generate(self.map, o), o), o)
+        self.assertEqual(errors, [])
+
+    def test_rainbow_lasers_can_be_seen_and_refused(self):
+        m = copy.deepcopy(self.map)
+        o = copy.deepcopy(design.DEFAULTS)
+        rainbow = lambda: [e["t"] for e in design.generate(m, o) if e.get("colors") == "rainbow"]
+        row = next(x for x in moments.plan(m, o) if x["kind"] == "rainbow")
+        self.assertTrue(rainbow())
+        o["moments"] = {row["id"]: False}
+        self.assertEqual(rainbow(), [])
+        o["moments"] = {}
+        final = next(s for s in m["sections"] if s["start"] <= row["t"] < s["end"])
+        self.assertEqual(design.laser_look(design.generate(m, o), final), "rainbow")
+        final["lasers"] = "single"
+        self.assertEqual(rainbow(), [])
+        self.assertEqual(design.laser_look(design.generate(m, o), final), [])
+        first = m["sections"][0]
+        mine = [{"t": first["start"], "type": "lasers", "value": "fan", "colors": "rainbow"}]
+        design.repaint_lasers(mine, {**first, "lasers": "palette"}, o)
+        self.assertIsInstance(mine[0]["colors"], list)
+
     def test_confetti_is_shot_more_than_once(self):
         _, events = self.make()
         self.assertGreaterEqual(sum(e["type"] == "confetti" for e in events), 2)

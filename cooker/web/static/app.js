@@ -404,6 +404,7 @@ class App {
     }
     const panel = $("panel");
     const scroll = this.drawn === this.tab ? panel.scrollTop : 0;
+    const down = this.drawn === this.tab ? panel.querySelector(".tablewrap")?.scrollTop ?? 0 : 0;
     const inner = panel.querySelector(".tablewrap");
     const sideways = this.drawn === this.tab && inner ? inner.scrollLeft : 0;
     const page = el("div", { class: "page" });
@@ -411,7 +412,7 @@ class App {
     panel.replaceChildren(page);
     panel.scrollTop = scroll;
     const after = panel.querySelector(".tablewrap");
-    if (after) after.scrollLeft = sideways;
+    if (after) { after.scrollLeft = sideways; after.scrollTop = down; }
     this.drawn = this.tab;
   }
 

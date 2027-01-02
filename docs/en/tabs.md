@@ -28,6 +28,7 @@ Edits whatever you click on the timeline. With nothing selected: a list of types
 | Spread, Lift, Blend (beats) | lasers with a figure | Width, height, and how many beats the change of figure takes. |
 | Front, Side, Rear, Corners | lasers with a figure | Another figure for some of the lasers. |
 | Paper colour | confetti | One colour for this shot. |
+| Fire, Strobe, Mirror ball colour | flame_burst, fire, strobe, screen_strobe, mirrorball | A colour of its own for this event; **Usual colour** takes it back. |
 | Smoke (0-4) | smoke | Amount of smoke. |
 | Mirror ball (0-1) | mirrorball | 0 hides the ball. |
 | Floor fog (0-1) | fog | Fog on the floor. |
@@ -62,6 +63,7 @@ without clear singing (typical for club music).
 | Sure | How confident the program is; "yours" = set by you. |
 | Palette | A separate palette for this part. |
 | Colours | The three colours of this part; click to change. |
+| Lasers | Beam colours in this part: **Auto** follows **Design → Laser colours**. The sample next to it shows what the beams really do, so a rainbow is easy to spot; choose **One colour** to get rid of it. |
 | Character | A description of the sound. |
 
 Buttons over the table: **Split at cursor** / **New at cursor** (splits at the cursor), **Merge with next**, **Duplicate** (copies
@@ -72,10 +74,12 @@ also discarding your changes in them).
 program is sure of (by default from 60%) or that you set yourself.
 
 ## Special effects
-The "big moments" the program suggests for this song: time, effect and why there.
+The "big moments" the program suggests for this song: time, effect, its colour and why there.
 
 - The tick next to the time switches a moment on or off (the show rebuilds at once).
 - Double-click a row or **▶ Watch selected**: plays from 3 seconds before the moment.
+- **Colour** shows what the effect looks like. For fire, confetti, the full-screen strobe and the mirror ball click it to choose another colour for this moment; **×** gives the usual one back.
+- **Rainbow lasers** is the moment when the last chorus opens and closes in every colour. Untick it to keep the ordinary colours.
 - **Use all** / **Use none**: ticks or unticks every suggestion.
 - A greyed-out row: that kind of effect is switched off in the **Effects** tab.
 
@@ -128,6 +132,7 @@ What the program may use. A switched-off effect disappears from the show, includ
 | Flames and stage fire | Floor nozzles and stage fire (jets, columns, rings, finale). |
 | Spark fountains | Spark fountains. |
 | Confetti | Confetti cannons. **Confetti colour**: many colours, the song's main colour or one of your choice. |
+| Flames, Strobe lamps, Mirror ball | The choice next to the tick: **Usual colour** (default), the song's main colour or one of yours. The strobe colour covers the full-screen strobe, too. Flashes are never red: red turns warm white. |
 | Strobe lamps | Strobe lamps under the ceiling. |
 | Full-screen strobe | The whole room and the player's screen flash together (a few times a song). |
 | Blinders | Strong lamps facing the crowd. |

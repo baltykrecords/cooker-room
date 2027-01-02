@@ -4,6 +4,16 @@
 
 Until the club is released, versions are numbered 0.x. Earlier ones had the same numbers without the leading zero: 3.9 is now 0.3.9. The old program still shows its old number. The preset format has its own number and stays at 4.
 
+## 0.5.0
+2 Jan 2027
+
+- Fire, strobes and the mirror ball can have a colour of their own: for the whole show, one moment or one event (the usual look stays the default)
+- **Special effects** shows the colour of every effect; **Rainbow lasers** has its own tick
+- **Sections** shows which parts have rainbow lasers and lets you choose the beam colours per part
+- Overlapping effects lie in rows on the timeline, and a second click takes the next one
+- The scroll bar of the parts table is always in sight
+- In the club: three times more reflections from the mirror ball, colours of fire and the ball in **Control → Fire**
+
 ## 0.4.1
 1 Jan 2027
 

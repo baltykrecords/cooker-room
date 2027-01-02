@@ -108,6 +108,13 @@ export const WORDS = {
 
   "Volume": ["Głośność", "Volume"], "Only what you hear here; the preset does not change": ["Dotyczy tylko odsłuchu tutaj, preset się nie zmienia", "Só o que você ouve aqui; o preset não muda"],
   "Confetti colour": ["Kolor konfetti", "Cor do confete"], "Paper colour": ["Kolor papierków", "Cor do papel"], "Many colours": ["Wiele kolorów", "Várias cores"], "many colours": ["wiele kolorów", "várias cores"],
+  "Usual colour": ["Zwykły kolor", "Cor normal"], "usual colour": ["zwykły kolor", "cor normal"], "Fire colour": ["Kolor ognia", "Cor do fogo"],
+  "Strobe colour": ["Kolor stroboskopu", "Cor do estrobo"], "Mirror ball colour": ["Kolor kuli dyskotekowej", "Cor do globo espelhado"],
+  "Flashes are never red: a red strobe turns warm white.": ["Błyski nigdy nie są czerwone: czerwony stroboskop zmienia się w ciepłą biel.", "Os flashes nunca são vermelhos: um estrobo vermelho vira branco quente."],
+  "More than one thing happens here. Choose which one to edit (or click the same place again):": ["W tym miejscu dzieje się kilka rzeczy naraz. Wybierz, którą chcesz zmienić (albo kliknij jeszcze raz w to samo miejsce):", "Várias coisas acontecem aqui. Escolha qual editar (ou clique de novo no mesmo lugar):"],
+  "Colours of the laser beams in this part": ["Kolory laserów w tej części", "Cores dos lasers nesta parte"], "no lasers": [" bez laserów", " sem lasers"],
+  "Rainbow lasers here": ["Tu lasery są tęczowe", "Lasers arco-íris aqui"], "Colour of this effect. Click to choose another.": ["Kolor tego efektu. Kliknij, żeby wybrać inny.", "Cor deste efeito. Clique para escolher outra."],
+  "Rainbow lasers": ["Tęczowe lasery", "Lasers arco-íris"], "The last chorus opens and closes in every colour": ["Ostatni refren zaczyna się i kończy we wszystkich kolorach", "O último refrão abre e fecha em todas as cores"],
   "The song's main colour": ["Główny kolor utworu", "A cor principal da música"], "One colour of your choice": ["Jeden wybrany kolor", "Uma cor à sua escolha"],
 
   // inspector

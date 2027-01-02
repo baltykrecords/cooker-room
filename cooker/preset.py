@@ -5,7 +5,7 @@ import json
 import math
 import re
 
-from .design import (EFFECTS, FANS, FIRES, FLAMES, GROUPS, LASER_MODES, MOVES, PATTERNS, palette, tune)
+from .design import (EFFECTS, FANS, FIRES, FLAMES, GROUPS, LASER_MODES, MOVES, PATTERNS, palette, safe_flash, tune)
 
 FORMAT, VERSION = "COOKER_LIGHTING_PRESET", 4
 FIRE_SECONDS = {"jets": 2, "columns": 4, "rings": 8, "finale": 7}  # how long each stage fire lasts in the game
@@ -236,12 +236,13 @@ def _apply(state, e, t):
     elif kind == "fog":
         state["fog"] = e["value"]
     elif kind == "fire":
+        state["fire_color"] = e.get("color")
         state["fire"] = (e["value"], e["time"] + FIRE_SECONDS.get(e["value"], 2))
     elif kind == "mirrorball":
-        state["ball"] = e["value"]
+        state["ball"], state["ball_color"] = e["value"], e.get("color")
     elif kind in ("flame_burst", "co2", "confetti"):
         if kind == "flame_burst":
-            state["flame_mode"] = e["value"]
+            state["flame_mode"], state["flame_color"] = e["value"], e.get("color")
         if kind == "confetti":
             state["confetti_color"] = e.get("color")
         state["at"][kind] = e["time"]
@@ -310,7 +311,7 @@ def _finish(state, transients, t):
             else:
                 x.update(bright=e.get("intensity", 0.6), on=True, effect="strobe", speed=e.get("rate", 2) / 2.5)
             if "color" in e:
-                x["color"] = e["color"]
+                x["color"] = safe_flash(e["color"]) if e["type"] == "strobe" else e["color"]
     if screen:  # the whole room and the screen switch between full and dark together
         for x in groups.values():
             x.update(bright=1.0 if screen["on"] else 0.0, on=screen["on"], color=screen["color"], effect="none")
@@ -319,6 +320,7 @@ def _finish(state, transients, t):
     return {"laser_cue":state.get("laser_cue",{}), "flame_mode":state.get("flame_mode"), "groups": groups, "patterns": patterns, "move": state["move"], "fan": state["fan"], "smoke": state["smoke"], "laser": state["laser"],
             "laser_colors": state["laser_colors"], "fog": state["fog"], "screen": screen, "fire": fire_kind if t < fire_until else "",
             "ball": state["ball"], "flame": t - state["at"]["flame_burst"], "co2": t - state["at"]["co2"], "confetti": t - state["at"]["confetti"], "confetti_color": state.get("confetti_color"),
+            "flame_color": state.get("flame_color"), "fire_color": state.get("fire_color"), "ball_color": state.get("ball_color"),
             "sparks": state["sparks_until"] - t}
 
 

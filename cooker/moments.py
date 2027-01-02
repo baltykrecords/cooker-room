@@ -12,10 +12,15 @@ FIRE_CYCLE = [("flame_burst", "ALTERNATING FLAMES"), ("fire", "columns"), ("flam
               ("flame_burst", "SINGLE BURST"), ("fire", "columns")]
 # which switch on the Effects page each kind of moment belongs to
 SWITCH = {"fire": "flames", "confetti": "confetti", "sparks": "sparks", "co2": "co2", "screen_strobe": "screen_strobe",
-          "fog": "fog", "mirrorball": "mirror"}
+          "fog": "fog", "mirrorball": "mirror", "rainbow": "lasers"}
+# the colour each effect has by itself, for the list in the app
+USUAL = {"fire": "#FFB030", "confetti": "multi", "sparks": "#FFF2C0", "co2": "#E8F4FF", "screen_strobe": "#FFFFFF", "fog": "#CFC6C4",
+         "mirrorball": "#CDD6E6", "rainbow": "rainbow"}
+COLOUR_SETTING = {"fire": "fire_colour", "confetti": "confetti_colour", "screen_strobe": "strobe_colour", "mirrorball": "ball_colour"}
 
 TITLES = {"fire": "Fire through the whole chorus", "confetti": "Confetti", "sparks": "Spark fountains", "co2": "CO2 jets",
-          "screen_strobe": "Full-screen strobe", "fog": "Thick floor fog", "mirrorball": "Mirror ball"}
+          "screen_strobe": "Full-screen strobe", "fog": "Thick floor fog", "mirrorball": "Mirror ball",
+          "rainbow": "Rainbow lasers"}
 
 
 def _trusted(section, settings):
@@ -131,6 +136,11 @@ def plan(m, settings):
     if found:
         _big_moments(m, found, burning, inside, moment, bar, beat)
 
+    # the beams in every colour: design._style_lasers does it, here it can be seen and switched off
+    trusted = blocks(m, settings)
+    if trusted and settings.get("laser_colours", "auto") == "auto" and not _section_at(m, trusted[-1]["start"]).get("lasers"):
+        moment("rainbow", trusted[-1]["start"], trusted[-1]["end"], "the last chorus opens and closes in every colour", [])
+
     # thick fog where the light can play in it
     foggy = [(s["start"], s["end"], s["type"]) for s in m["sections"] if s["type"] in QUIET]
     if final:
@@ -158,6 +168,18 @@ def plan(m, settings):
     return sorted(out, key=lambda x: (x["t"], x["kind"]))
 
 
+def rainbow_allowed(final, settings):
+    return settings.get("moments", {}).get(f"rainbow@{round(int(round(final['start'])) / 1000)}", True)
+
+
+def colour(moment, settings, main):
+    """What the moment looks like: "#RRGGBB", "multi" or "rainbow". `main` is the song's main colour."""
+    kind = moment["kind"]
+    chosen = settings.get("moment_colours", {}).get(moment["id"]) if kind in COLOUR_SETTING else None
+    chosen = chosen or settings.get(COLOUR_SETTING.get(kind), "usual")
+    return USUAL[kind] if chosen in ("usual", "multi") else main if chosen == "song" else chosen
+
+
 def enabled(moment, settings):
     if moment["kind"] == "mirrorball" and not settings.get("auto_mirror", True):
         return False
@@ -173,6 +195,7 @@ def apply(events, m, settings, only=None):
     for moment in plan(m, settings):
         if not enabled(moment, settings):
             continue
+        own = settings.get("moment_colours", {}).get(moment["id"]) if moment["kind"] in COLOUR_SETTING else None
         for e in moment["events"]:
             if e["t"] >= end or (only is not None and e["section"] not in only):
                 continue
@@ -181,5 +204,5 @@ def apply(events, m, settings, only=None):
             gap = {"co2": 2000, "sparks": 3000, "confetti": 3000, "flame_burst": 2300, "fire": 500}.get(e["type"])
             if gap and any(o["type"] == e["type"] and abs(o["t"] - e["t"]) < gap for o in events):
                 continue
-            events.append(dict(e))
+            events.append({**e, "color": own} if own else dict(e))
     return events

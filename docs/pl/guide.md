@@ -83,6 +83,9 @@ i ścieżki świateł (**Atmosphere, Floor, Booth/ceiling, Movers/spots, Pixel t
 | **Keep suggestion, Keep all** | Zatwierdza podpowiedzi w trybie Manual assisted. |
 | **Rebuild show** | Układa pokaz od nowa; Twoje zmiany zostają. |
 
+Efekty z tego samego momentu leżą w rzędach jeden pod drugim. Gdy coś się nakłada, kliknij jeszcze raz w to samo miejsce,
+żeby wziąć następne, albo wybierz je przyciskiem na górze **Inspectora**. Zdarzenia laserów mają na osi swoje kolory.
+
 Bursztynowe znaczniki pokazują nietypowe odstępy między uderzeniami: posłuchaj tych miejsc i w razie potrzeby popraw rytm w **Music**.
 
 ## Skróty klawiszowe

@@ -3,7 +3,8 @@ import { tr } from "./i18n.js";
 import { sectionName } from "./panels.js";
 import { el, fitCanvas, rgba } from "./util.js";
 
-const LEFT = 104, RULER = 16, SECTION = 34, WAVE = 66, ANALYSIS_H = 14, LIGHT_H = 23;
+const LEFT = 104, RULER = 16, SECTION = 34, WAVE = 66, ANALYSIS_H = 14, LIGHT_H = 23, EFFECTS = 6, EFFECTS_H = 50; // the last lane is taller: its events lie in up to three rows
+const RAINBOW = ["#ff3030", "#ffb000", "#ffee30", "#30e060", "#30c8ff", "#5060ff", "#d050ff"];
 const inside = (x, a, b) => Math.min(Math.max(x, a), b);
 
 export class Timeline {
@@ -42,7 +43,7 @@ export class Timeline {
     return this.hidden.has("harmony") ? out : [...out, "harmony"];
   }
 
-  minHeight() { return RULER + SECTION + WAVE + ANALYSIS_H * this.lanes().length + LIGHT_H * this.meta.light_lanes.length + 4; }
+  minHeight() { return RULER + SECTION + WAVE + ANALYSIS_H * this.lanes().length + LIGHT_H * (this.meta.light_lanes.length - 1) + EFFECTS_H + 4; }
 
   // ----- coordinates -----
   width() { return this.canvas.clientWidth; }
@@ -99,6 +100,38 @@ export class Timeline {
     if (groups.includes("MOVING_HEADS") || groups.includes("SPOTLIGHTS")) return 3;
     if (groups.includes("PIXEL_TUBES")) return 4;
     return 2;
+  }
+
+  colourOf(e) {
+    return (e.type === "lasers" && e.value !== "off" && e.colors) || e.color || (this.meta.effect_types.includes(e.type) ? "#c0602c" : "#8a6a52");
+  }
+
+  laneAt(y) { return Math.min(EFFECTS, Math.floor((y - this.lightsTop()) / LIGHT_H)); }
+
+  // Effects that would cover each other get rows of their own: Map id -> [row, rows]
+  rows() {
+    const out = new Map(), lane = this.app.events.filter((e) => this.laneOf(e) === EFFECTS).sort((a, b) => a.t - b.t || a.id - b.id);
+    let cluster = [], ends = [], far = -Infinity;
+    const close = () => { for (const [id, row] of cluster) out.set(id, [row, ends.length]); cluster = []; ends = []; far = -Infinity; };
+    for (const e of lane) {
+      const a = this.x(e.t), b = Math.max(a + 6, this.x(this.endOf(e)));
+      if (a >= far) close();
+      let row = ends.findIndex((end) => end <= a);
+      if (row < 0) row = ends.length < 3 ? ends.length : ends.indexOf(Math.min(...ends));
+      ends[row] = Math.max(ends[row] ?? -Infinity, b);
+      cluster.push([e.id, row]);
+      far = Math.max(far, b);
+    }
+    close();
+    return out;
+  }
+
+  // where an event is drawn: [x, y, width, height]
+  box(e, rows) {
+    const x = this.x(e.t), width = Math.max(5, this.x(this.endOf(e)) - x), lane = this.laneOf(e), top = this.lightsTop() + lane * LIGHT_H + 3;
+    if (lane !== EFFECTS) return [x, top, width, LIGHT_H - 7];
+    const [row, count] = rows.get(e.id) || [0, 1], h = (EFFECTS_H - 7) / count;
+    return [x, top + row * h, width, h - (count > 1 ? 2 : 0)];
   }
 
   endOf(e) { return e.t + (e.dur || (e.times && e.times.length ? e.times[e.times.length - 1] + 200 : 0)); }
@@ -224,28 +257,29 @@ export class Timeline {
     p.beginPath();
     p.rect(LEFT, lights, w - LEFT, h - lights);
     p.clip();
-    for (const e of this.app.events) {
-      const end = this.endOf(e);
-      if (!visible(e.t, end)) continue;
-      const topE = lights + this.laneOf(e) * LIGHT_H + 3;
-      const x = this.x(e.t), ew = Math.max(5, this.x(end) - this.x(e.t));
-      const colour = e.color || (this.meta.effect_types.includes(e.type) ? "#c0602c" : "#8a6a52");
+    const rows = this.rows(), chosen = (e) => this.app.selected.has(e.id);
+    for (const e of [...this.app.events.filter((q) => !chosen(q)), ...this.app.events.filter(chosen)]) { // the selected ones on top
+      if (!visible(e.t, this.endOf(e))) continue;
+      const [x, topE, ew, eh] = this.box(e, rows);
+      const look = this.colourOf(e), many = look === "rainbow" ? RAINBOW : Array.isArray(look) ? look : null;
+      const colour = many ? many[0] : look;
       const alpha = e.off ? 0.22 : 1;
       if (e.times && e.times.length) {
-        fill(x, topE, ew, LIGHT_H - 7, rgba(colour, 0.25 * alpha));
+        fill(x, topE, ew, eh, rgba(colour, 0.25 * alpha));
         for (const off of e.times) {
           const px = this.x(e.t + off);
-          if (px >= LEFT && px <= w) fill(px, topE, 2, LIGHT_H - 7, rgba(colour, alpha));
+          if (px >= LEFT && px <= w) fill(px, topE, 2, eh, rgba(colour, alpha));
         }
       } else {
-        fill(x, topE, ew - 1, LIGHT_H - 7, rgba(colour, 0.65 * alpha));
-        fill(x, topE, 3, LIGHT_H - 7, rgba(colour, alpha));
+        fill(x, topE, ew - 1, eh, rgba(colour, 0.65 * alpha));
+        fill(x, topE, 3, eh, rgba(colour, alpha));
+        if (many) many.forEach((c, i) => fill(x, topE + (i * eh) / many.length, Math.max(3, ew - 1), eh / many.length + 0.3, rgba(c, 0.85 * alpha)));
       }
-      if (ew > 46) boxed(tr(e.pattern || e.value || e.type), x + 6, topE, ew - 8, LIGHT_H - 7, "#ffffff");
-      if (this.app.selected.has(e.id)) {
+      if (ew > 46 && eh > 9) boxed(tr(e.pattern || e.value || e.type), x + 6, topE, ew - 8, eh, "#ffffff");
+      if (chosen(e)) {
         p.strokeStyle = "#ffffff";
         p.lineWidth = 2;
-        p.strokeRect(x, topE - 1, Math.max(6, ew - 1), LIGHT_H - 5);
+        p.strokeRect(x, topE - 1, Math.max(6, ew - 1), eh + 2);
         p.lineWidth = 1;
       }
     }
@@ -261,15 +295,22 @@ export class Timeline {
     return [ev.clientX - box.left, ev.clientY - box.top];
   }
 
-  eventAt(x, y) {
-    const lane = Math.floor((y - this.lightsTop()) / LIGHT_H);
-    let best = null;
+  // every event under the pointer, the best match first
+  eventsAt(x, y) {
+    const lane = this.laneAt(y), rows = this.rows(), found = [];
+    if (lane < 0) return found;
     for (const e of this.app.events) {
       if (this.laneOf(e) !== lane) continue;
-      const a = this.x(e.t) - 3;
-      if (a <= x && x <= Math.max(a + 9, this.x(this.endOf(e))) && (!best || Math.abs(x - a) < Math.abs(x - this.x(best.t)))) best = e;
+      const [a, top, width, height] = this.box(e, rows);
+      if (x >= a - 3 && x <= a + Math.max(6, width)) found.push([y >= top - 1 && y <= top + height + 1 ? 0 : 1, Math.abs(x - a), e]);
     }
-    return best;
+    return found.sort((p, q) => p[0] - q[0] || p[1] - q[1]).map((f) => f[2]);
+  }
+
+  // the events that lay under the last click, if `e` is one of them
+  neighbours(e) {
+    const here = (this.stack || []).map((id) => this.app.events.find((q) => q.id === id)).filter(Boolean);
+    return here.some((q) => q.id === e.id) ? here.sort((a, b) => a.t - b.t || a.id - b.id).slice(0, 12) : [];
   }
 
   press(ev) {
@@ -302,12 +343,15 @@ export class Timeline {
       this.drag = { kind: "scrub" };
       return;
     }
-    const e = this.eventAt(x, y);
+    const here = this.eventsAt(x, y), only = this.app.selected.size === 1 && here.findIndex((q) => this.app.selected.has(q.id));
+    const again = !ev.shiftKey && typeof only === "number" && only >= 0 && here.length > 1;
+    const e = again ? here[only] : here[0]; // a selected event can be dragged; a second click takes the next one under it
+    if (!again || here.length !== this.stack?.length || here.some((q) => !this.stack.includes(q.id))) this.stack = here.map((q) => q.id);
     this.app.picked = null;
     if (e) {
       if (ev.shiftKey) this.app.selected.has(e.id) ? this.app.selected.delete(e.id) : this.app.selected.add(e.id);
       else if (!this.app.selected.has(e.id)) this.app.selected = new Set([e.id]);
-      this.drag = { kind: "move", x0: x, moved: false, lead: e.t, items: this.app.events.filter((q) => this.app.selected.has(q.id)).map((q) => [q, q.t]) };
+      this.drag = { kind: "move", x0: x, moved: false, next: again ? this.stack[(this.stack.indexOf(e.id) + 1) % this.stack.length] : null, lead: e.t, items: this.app.events.filter((q) => this.app.selected.has(q.id)).map((q) => [q, q.t]) };
     } else {
       if (!ev.shiftKey) this.app.selected = new Set();
       this.drag = { kind: "pan", x0: x, start: this.start };
@@ -345,7 +389,11 @@ export class Timeline {
     this.drag = null;
     if (!drag) return;
     if (drag.kind === "edge" && drag.value !== drag.before) this.app.op("drag_boundary", { i: drag.i, ms: drag.value });
-    else if (drag.kind === "move" && drag.moved) this.app.op("move_events", { times: Object.fromEntries(drag.items.map(([q]) => [q.id, q.t])) });
+    else if (drag.kind === "move" && !drag.moved && drag.next) {
+      this.app.selected = new Set([drag.next]);
+      this.app.selectionChanged();
+      this.draw();
+    } else if (drag.kind === "move" && drag.moved) this.app.op("move_events", { times: Object.fromEntries(drag.items.map(([q]) => [q.id, q.t])) });
   }
 
   wheel(ev) {

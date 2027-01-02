@@ -48,6 +48,7 @@ SETTING_CHECKS = {
     "density": lambda v: one_of(v, design.DENSITY), "energy": lambda v: one_of(v, design.ENERGY),
     "chorus_look": lambda v: one_of(v, ("auto", *chorus.LOOKS)), "laser_colours": lambda v: one_of(v, design.LASER_COLOURS),
     "confetti_colour": lambda v: v if v in design.CONFETTI_COLOURS else colour(v),
+    **{key: lambda v: v if v in design.TINT_COLOURS else colour(v) for key in design.TINTS},
     "intensity": lambda v: number(v, 0.4, 1.3), "movement": lambda v: number(v, 0.4, 1.8), "fade": lambda v: number(v, 0.25, 3),
     "variation": lambda v: number(v, 0, 1), "max_major": lambda v: int(number(v, 1, 3)),
     "high_confidence": lambda v: number(v, 0.2, 0.9), "low_confidence": lambda v: number(v, 0.2, 0.9),
@@ -501,9 +502,10 @@ class Editor:
         if field == "intensity":
             return set_("intensity", number(value, 0, 100) / 100)
         if field == "color":
-            if value is None and all(e["type"] == "confetti" for e in chosen):  # back to many colours
+            if value is None and all(e["type"] in design.TINTED for e in chosen):  # back to many colours, or the usual one
                 return edit(lambda x: x.pop("color", None))
-            return set_("color", colour(value))
+            value = colour(value)
+            return edit(lambda x: x.__setitem__("color", design.safe_flash(value) if x["type"] in ("strobe", "screen_strobe") else value))
         e = chosen[0]
         if field == "type":
             kind = one_of(value, TEMPLATES)
@@ -676,6 +678,17 @@ class Editor:
             s.pop("palette", None)
         self.sections_changed()
 
+    def set_section_lasers(self, i, mode):
+        s = self._section(i)
+        one_of(mode, design.SECTION_LASERS)
+        self.snapshot()
+        if mode:
+            s["lasers"] = mode
+            design.repaint_lasers(self.events, s, self.settings)
+        else:
+            s.pop("lasers", None)
+        self.sections_changed()
+
     def set_section_color(self, i, k, color):
         s = self._section(i)
         colors = list(design.section_colors(s, self.settings))
@@ -743,6 +756,8 @@ class Editor:
         target.update(type=source["type"], colors=source.get("colors"), user=True, name=source["name"])
         if source.get("palette"):
             target["palette"] = source["palette"]
+        if source.get("lasers"):
+            target["lasers"] = source["lasers"]
         self.changed(), self.map_changed()
 
     def regenerate_sections(self, rows, t):
@@ -846,6 +861,18 @@ class Editor:
         self.settings["moments"] = {**self.settings.get("moments", {}), **{str(k)[:60]: bool(v) for k, v in chosen.items()}}
         self.auto_rebuild()
 
+    def set_moment_colour(self, id, color=None):
+        """One suggested moment in a colour of its own; None gives it its usual one back."""
+        kind = str(id).split("@")[0]
+        one_of(kind, moments.COLOUR_SETTING)
+        chosen = {k: v for k, v in self.settings.get("moment_colours", {}).items() if k != id}
+        if color is not None:
+            color = colour(color)
+            chosen[str(id)[:60]] = design.safe_flash(color) if kind == "screen_strobe" else color
+        self.snapshot()
+        self.settings["moment_colours"] = chosen
+        self.auto_rebuild()
+
     def remove_strobes(self):
         self.snapshot()
         for key in ("strobes", "screen_strobe"):
@@ -932,15 +959,17 @@ class Editor:
         return {"names": names, "custom": o["palette"] in o["custom_palettes"], "current": design.palette_name(o), "colors": design.palette(o),
                 "picked": f"Auto: {design.palette_name(o)}" if o["palette"] == design.AUTO else o["palette"],
                 "part_auto": {part: design.part_palette_name(part, {**o, "part_palettes": {}}) for part in design.PARTS},
-                "sections": [{"auto": design.part_palette_name(design.PART_OF.get(s["type"], "verse"), o), "colors": design.section_colors(s, o)}
+                "sections": [{"auto": design.part_palette_name(design.PART_OF.get(s["type"], "verse"), o), "colors": design.section_colors(s, o),
+                              "lasers": design.laser_look(self.events, s)}
                              for s in self.map["sections"]] if self.map else []}
 
     def view(self, known_rev=None):
-        rows = []
+        rows, main = [], design.palette(self.settings)[0]
         for m in self.rows:
             available = bool(self.settings["fx"].get(m["switch"])) and (m["kind"] != "mirrorball" or self.settings.get("auto_mirror", True))
             why = m["why"][0].upper() + m["why"][1:] + ("" if available else " (switched off on the Effects tab)")
-            rows.append({"id": m["id"], "t": m["t"], "title": m["title"], "why": why, "available": available, "on": moments.enabled(m, self.settings)})
+            rows.append({"colour": moments.colour(m, self.settings, main), "own": m["id"] in self.settings.get("moment_colours", {}), "can_colour": m["kind"] in moments.COLOUR_SETTING,
+                         "id": m["id"], "t": m["t"], "title": m["title"], "why": why, "available": available, "on": moments.enabled(m, self.settings)})
         out = {"rev": self.rev, "events": self.events, "preview": self.preview_events(), "settings": self.settings,
                "analysis_settings": self.analysis_settings, "corrections": self.corrections, "suggestions": rows, "palette": self.palette_view(),
                "chorus_info": self.chorus_info, "map_text": self.map_text, "uncertain": self.uncertain, "grid_flags": self.grid_flags,

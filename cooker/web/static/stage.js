@@ -244,31 +244,31 @@ export class Stage {
       oval(at, r);
     };
     if (state.ball > 0) {
-      p.fillStyle = "#cdd6e6";
+      p.fillStyle = state.ball_color || "#cdd6e6";
       oval(pt(0, 0), 2.6 * scale);
-      for (let k = 0; k < 40; k++) {
-        const a = k * 2.4 + t * 0.5, r = 11 + ((k * 13) % 46);
+      for (let k = 0; k < 96; k++) {
+        const a = k * 2.4 + t * 0.5, r = 7 + ((k * 13) % 53);
         oval(pt(Math.cos(a) * r, Math.sin(a) * r), 0.5 * scale);
       }
     }
     if (FLAME_ORDER[state.flame_mode]) {
       for (const [delay, duration, ids] of FLAME_ORDER[state.flame_mode]) {
-        if (delay <= state.flame && state.flame < delay + duration) for (const id of ids) glow(...FLAME_POINTS[id - 1], 7, "#ffb030", 1);
+        if (delay <= state.flame && state.flame < delay + duration) for (const id of ids) glow(...FLAME_POINTS[id - 1], 7, state.flame_color || "#ffb030", 1);
       }
     } else if (state.flame >= 0 && state.flame < 1.6) {
       for (const [x, z] of [[-11, -11], [11, -11], [-11, 11], [11, 11], [-30, -64], [30, -64], [-40, -18], [40, -18], [-40, 18], [40, 18], [-40, 34], [40, 34]]) {
-        glow(x, z, 7 * (1 - state.flame / 1.8), "#ffb030", 1);
+        glow(x, z, 7 * (1 - state.flame / 1.8), state.flame_color || "#ffb030", 1);
       }
     }
     const fire = state.fire;
     if (fire) {
       const flicker = 0.8 + 0.2 * Math.sin(t * 17);
       if ((fire === "jets" || fire === "finale") && (fire === "jets" || this.calm || Math.trunc(t * 1.5) % 2 === 0)) {
-        for (const x of [-22, -14, 14, 22]) glow(x, -18, 6 * flicker, "#ff9a20", 0.95);
+        for (const x of [-22, -14, 14, 22]) glow(x, -18, 6 * flicker, state.fire_color || "#ff9a20", 0.95);
       }
-      if (fire === "columns" || fire === "finale") for (const x of [-34, 34]) for (const z of [-8, 20]) glow(x, z, 8 * flicker, "#ff7a10", 0.95);
+      if (fire === "columns" || fire === "finale") for (const x of [-34, 34]) for (const z of [-8, 20]) glow(x, z, 8 * flicker, state.fire_color || "#ff7a10", 0.95);
       if (fire === "rings" || fire === "finale") {
-        for (const x of [-24, 24]) for (let k = 0; k < 10; k++) glow(x + 6 * Math.cos((k * Math.PI) / 5), 26 + 9 * Math.sin((k * Math.PI) / 5), 3 * flicker, "#ff8c18", 0.9);
+        for (const x of [-24, 24]) for (let k = 0; k < 10; k++) glow(x + 6 * Math.cos((k * Math.PI) / 5), 26 + 9 * Math.sin((k * Math.PI) / 5), 3 * flicker, state.fire_color || "#ff8c18", 0.9);
       }
     }
     if (state.co2 >= 0 && state.co2 < 1.5) {

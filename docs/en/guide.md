@@ -83,6 +83,9 @@ light tracks (**Atmosphere, Floor, Booth/ceiling, Movers/spots, Pixel tubes, Las
 | **Keep suggestion, Keep all** | Accepts suggestions in Manual assisted mode. |
 | **Rebuild show** | Builds the show again; your changes stay. |
 
+Effects that happen together lie in rows under each other. When things overlap, click the same place again to take the next
+one, or pick it from the buttons at the top of the **Inspector**. Laser events show their own colours.
+
 Amber markers show unusual gaps between beats: listen there and correct the rhythm in **Music** if needed.
 
 ## Keyboard shortcuts

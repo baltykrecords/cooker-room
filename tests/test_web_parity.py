@@ -278,6 +278,24 @@ class Parity(unittest.TestCase):
             self.op("set_setting", key="confetti_colour", value=value)
             self.assertEqual({e.get("color") for e in w.events if e["type"] == "confetti" and not e.get("manual")} <= ({None} if value == "multi" else {value} if value[0] == "#" else {design.palette(w.settings)[0]}), True)
             self.same(f"confetti {value}")
+        for key, box in w.tint_boxes.items():
+            for index, value in ((1, "song"), (2, "#22D3EE"), (0, "usual")):
+                box = w.tint_boxes[key]
+                box.setCurrentIndex(index)
+                box.activated.emit(index)
+                self.op("set_setting", key=key, value=value)
+                self.same(f"{key} {value}")
+        for kind in ("fire", "confetti"):
+            moment = next((r["id"] for r in w.suggestions.rows if r["kind"] == kind), None)
+            if moment:
+                for color in ("#3DF58A", None):
+                    w.set_moment_colour(moment, color)
+                    self.op("set_moment_colour", id=moment, color=color)
+                    self.same(f"{kind} moment {color}")
+        for mode in ("rainbow", "single", "palette", ""):
+            w.set_section_lasers(1, mode)
+            self.op("set_section_lasers", i=1, mode=mode)
+            self.same(f"section lasers {mode}")
         d.slider(w.effects_area, "Intensity", 0.5, 0.05)
         self.op("set_strobe", key="intensity", value=0.5)
         self.same("strobe intensity")
@@ -441,6 +459,17 @@ class Parity(unittest.TestCase):
         self.select(pattern)
         d.button(w.inspector_area.widget(), "Many colours").click()
         inspect("color", None)
+
+        for kind, label in (("fire", "Fire colour"), ("screen_strobe", "Strobe colour"), ("mirrorball", "Mirror ball colour")):
+            self.select(pattern)
+            d.choose("Type", kind)
+            inspect("type", kind)
+            self.select(pattern)
+            d.colour(d.inspector(label), "#FF2010")
+            inspect("color", "#FF2010")
+            self.select(pattern)
+            d.button(w.inspector_area.widget(), "Usual colour").click()
+            inspect("color", None)
 
         # single lights of a pattern, and "fixed delay" on a pattern that follows musical hits
         self.select(pattern)

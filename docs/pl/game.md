@@ -13,10 +13,10 @@
 
 Ręcznie, bez presetu, w grze są też przyciski **Rainbow lasers** i **Screen strobe (2 s)**.
 
-Kolor konfetti można też ustawić ręcznie w **Control → Fire**.
+Kolory konfetti, ognia i kuli można też ustawić ręcznie w **Control → Fire**.
 
 ## Czego potrzebuje klub
-Klub musi mieć skrypty, które znają figury i kolor konfetti (Music, Shared, CookerRoomMachines, CookerRoomLights). Cooker Room je ma; stara kopia miejsca może odrzucić preset albo je pominąć. Preset to dane: gra nigdy nie uruchamia go jako kodu.
+Klub musi mieć skrypty, które znają figury i kolory efektów (Music, Shared, CookerRoomMachines, CookerRoomLights, CookerRoomFX, CookerRoomServer). Cooker Room je ma; stara kopia miejsca może odrzucić preset albo je pominąć. Preset to dane: gra nigdy nie uruchamia go jako kodu.
 
 Preset zawiera uderzenia piosenki, więc ruch idzie za zmianami tempa. Gdy nie mieszczą się w limicie 200 000 znaków, gra korzysta z BPM.
 

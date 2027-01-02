@@ -15,7 +15,7 @@ from PySide6.QtWidgets import (QAbstractItemView, QApplication, QCheckBox, QComb
 
 from .. import __version__, chorus, design, instruments, ml, models, palettes, pipeline, preset, quality, structure, timing
 from ..editing import FLASH_WARNING, FX_NAMES, FX_TYPES, QUALITY_LABELS, TEMPLATES, compose, parse_list, signature
-from .common import STYLE, load_fonts, ColorButton, TimeEdit, fmt, parse_time
+from .common import STYLE, load_fonts, ColorButton, chip, TimeEdit, fmt, parse_time
 from .player import Player
 from .. import studio
 from .insight import Activation
@@ -231,8 +231,8 @@ class Window(QMainWindow):
         self.tabs = QTabWidget()
         self.inspector_area, self.design_area, self.music_area, self.effects_area, self.palette_area, self.performance_area = (self._scroll() for _ in range(6))
         self.layers_area = self._scroll()
-        self.sections_table = QTableWidget(0, 8)
-        self.sections_table.setHorizontalHeaderLabels(["Name", "Type", "Start", "End", "Sure", "Palette", "Colours", "Character"])
+        self.sections_table = QTableWidget(0, 9)
+        self.sections_table.setHorizontalHeaderLabels(["Name", "Type", "Start", "End", "Sure", "Palette", "Colours", "Lasers", "Character"])
         self.sections_table.horizontalHeader().setSectionResizeMode(QHeaderView.ResizeMode.ResizeToContents)
         self.sections_table.setSelectionBehavior(QAbstractItemView.SelectionBehavior.SelectRows)
         sections = QWidget()
@@ -498,6 +498,26 @@ class Window(QMainWindow):
             self.set_setting("confetti_colour", self.paper_color.color if value == "own" else value)
         self.paper_box.activated.connect(choose_paper)
         page.addLayout(paper)
+        self.tint_boxes = {}
+        for key, (text, _kinds) in design.TINTS.items():
+            line, box, now = QHBoxLayout(), QComboBox(), o.get(key, "usual")
+            own = now not in design.TINT_COLOURS
+            for value, name in (*design.TINT_COLOURS.items(), ("own", "One colour of your choice")):
+                box.addItem(name, value)
+            box.setCurrentIndex(box.findData("own" if own else now))
+            color = ColorButton(now if own else None, lambda c, k=key: self.set_setting(k, c), "choose")
+            color.setEnabled(own)
+
+            def choose(_n, k=key, box=box, color=color):
+                value = box.currentData()
+                color.setEnabled(value == "own")
+                color.set_color((color.color or "#22D3EE") if value == "own" else None)
+                self.set_setting(k, color.color if value == "own" else value)
+            box.activated.connect(choose)
+            line.addWidget(QLabel(text)), line.addWidget(box, 1), line.addWidget(color)
+            self.tint_boxes[key] = box
+            page.addLayout(line)
+        page.addWidget(QLabel("Flashes are never red: a red strobe turns warm white."))
         page.addWidget(check("Let the show deploy the mirror ball by itself", o["auto_mirror"], lambda v: self.set_setting("auto_mirror", v)))
         box = QGroupBox("Strobe")
         form = QFormLayout(box)
@@ -1089,6 +1109,15 @@ class Window(QMainWindow):
         self.settings["moments"] = {**self.settings.get("moments", {}), **chosen}
         with_busy(self, "Rebuilding the show…", self.auto_rebuild)
 
+    def set_moment_colour(self, moment, color=None):
+        """One suggested moment in a colour of its own; None gives it its usual one back."""
+        chosen = {k: v for k, v in self.settings.get("moment_colours", {}).items() if k != moment}
+        if color is not None:
+            chosen[moment] = design.safe_flash(color) if moment.startswith("screen_strobe") else color
+        self.snapshot()
+        self.settings["moment_colours"] = chosen
+        with_busy(self, "Rebuilding the show…", self.auto_rebuild)
+
     def show_tutorial(self, offer=False):
         if self.tutorial is not None and self.tutorial.isVisible():
             return
@@ -1214,6 +1243,7 @@ class Window(QMainWindow):
         self._preview = None
         if self.map:
             self.suggestions.refresh()
+            self.show_beams()
         self.timeline.update()
         self.show_inspector()
 
@@ -1377,6 +1407,15 @@ class Window(QMainWindow):
             page.addStretch()
             return
         e = chosen[0]
+        near = self.timeline.neighbours(e)  # what lies on top of each other on the timeline
+        if len(near) > 1:
+            form.addRow(QLabel("More than one thing happens here. Choose which one to edit\n(or click the same place again):"))
+            for q in near:
+                b = QPushButton(f"{q['type']}  {fmt(q['t'])[4:10]}")
+                b.setCheckable(True)
+                b.setChecked(q["id"] == e["id"])
+                b.clicked.connect(lambda _on, i=q["id"]: (setattr(self, "selected", {i}), self.timeline.update(), QTimer.singleShot(0, self.show_inspector)))
+                form.addRow(b)
 
         def set_(key, value):
             self.edit(lambda x: x.__setitem__(key, value))
@@ -1435,10 +1474,13 @@ class Window(QMainWindow):
             form.addRow("Intensity (%)", spin(e.get("intensity", 1) * 100, 0, 100, 5, lambda v: set_("intensity", v / 100), 0))
         if "groups" in e and e["type"] not in ("strobe", "effect", "set_intensity"):
             form.addRow("Colour", ColorButton(e.get("color"), lambda c: set_("color", c), "section colour"))
-        if e["type"] == "confetti":
-            form.addRow("Paper colour", ColorButton(e.get("color"), lambda c: set_("color", c), "many colours"))
+        if e["type"] in design.TINTED:  # confetti, fire, strobes and the mirror ball may wear a colour of their own
+            paper = e["type"] == "confetti"
+            label = "Paper colour" if paper else next(text for text, kinds in design.TINTS.values() if e["type"] in kinds)
+            safe = design.safe_flash if "strobe" in e["type"] else lambda c: c
+            form.addRow(label, ColorButton(e.get("color"), lambda c: set_("color", safe(c)), "many colours" if paper else "usual colour"))
             if e.get("color"):
-                many = QPushButton("Many colours")
+                many = QPushButton("Many colours" if paper else "Usual colour")
                 many.clicked.connect(lambda: self.edit(lambda x: x.pop("color", None)))
                 form.addRow("", many)
         if e["type"] == "pattern":
@@ -1539,7 +1581,20 @@ class Window(QMainWindow):
                 b.setFixedWidth(26)
                 row.addWidget(b)
             table.setCellWidget(i, 6, colors)
-            table.setItem(i, 7, QTableWidgetItem(f"{s['character']} · {', '.join(s['elements'])}"))
+            lasers = QWidget()
+            line = QHBoxLayout(lasers)
+            line.setContentsMargins(0, 0, 0, 0)
+            beams = QComboBox()
+            beams.setToolTip("Colours of the laser beams in this part")
+            for key, text in design.SECTION_LASERS.items():
+                beams.addItem(text, key)
+            beams.setCurrentIndex(max(0, beams.findData(s.get("lasers", ""))))
+            beams.activated.connect(lambda _n, i=i, w=beams: self.set_section_lasers(i, w.currentData()))
+            line.addWidget(beams)
+            line.addStretch()
+            table.setCellWidget(i, 7, lasers)
+            table.setItem(i, 8, QTableWidgetItem(f"{s['character']} · {', '.join(s['elements'])}"))
+        self.show_beams()
         counts = {}
         for h in m["drums"]:
             counts[h["type"]] = counts.get(h["type"], 0) + 1
@@ -1573,6 +1628,17 @@ class Window(QMainWindow):
             self.uncertain.addItem(f"{fmt(t_ms)}   {what}   {int(conf * 100)}%")
             self.uncertain.item(self.uncertain.count() - 1).setData(Qt.ItemDataRole.UserRole, t_ms)
         self.timeline.update()
+
+    def show_beams(self):
+        """What colours the lasers really have in every part, next to the choice."""
+        for i, s in enumerate(self.map["sections"]):
+            cell = self.sections_table.cellWidget(i, 7)
+            if cell is None:
+                continue
+            if cell.layout().count() == 3:
+                cell.layout().takeAt(1).widget().deleteLater()
+            look = design.laser_look(self.events, s)
+            cell.layout().insertWidget(1, chip(look) if look else QLabel("no lasers" if look is None else ""))
 
     def sections_changed(self):
         for n, s in enumerate(self.map["sections"]):
@@ -1613,6 +1679,16 @@ class Window(QMainWindow):
             s["palette"] = name
         else:
             s.pop("palette", None)
+        self.sections_changed()
+
+    def set_section_lasers(self, i, mode):
+        self.snapshot()
+        s = self.map["sections"][i]
+        if mode:
+            s["lasers"] = mode
+            design.repaint_lasers(self.events, s, self.settings)
+        else:
+            s.pop("lasers", None)
         self.sections_changed()
 
     def set_section_color(self, i, k, color):
@@ -1683,6 +1759,8 @@ class Window(QMainWindow):
         target.update(type=source["type"], colors=source.get("colors"), user=True, name=source["name"])
         if source.get("palette"):
             target["palette"] = source["palette"]
+        if source.get("lasers"):
+            target["lasers"] = source["lasers"]
         self.changed(), self.map_changed()
 
     def regenerate_sections(self):

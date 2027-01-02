@@ -1,7 +1,7 @@
 # What has been measured, what has only been observed, and what is untested
 
 ## Measured
-**Layer detection** on an arrangement assembled from real recordings (`python -m tests.real_arrangement`):
+**Layer detection** (version 0.3.2, 29 December 2026) on an arrangement assembled from real recordings (`python -m tests.real_arrangement`):
 
 | Layer | Precision | Recall | F1 |
 |---|---|---|---|
@@ -14,7 +14,7 @@
 A piano faded in over 8 s was reported as a gradual entrance over 5.5 s. This test is small and easier than a commercial
 mix, because clean sources separate well.
 
-**Beats and kicks** on synthetic tracks (`python -m tests.evaluate`): F1 about 0.99 for both; tempo within 0.5 BPM on 7 of 8
+**Beats and kicks** (measured again with 0.5.0 on 2 January 2027, the same result) on synthetic tracks (`python -m tests.evaluate`): F1 about 0.99 for both; tempo within 0.5 BPM on 7 of 8
 (the eighth changes tempo).
 
 ## Observed on real recordings (no annotations, judged from their descriptions)
@@ -28,4 +28,9 @@ mix, because clean sources separate well.
   therefore **unverified**.
 - Telling a synth melody from a piano melody, a synth lead from a pad, or a vocal from a synth layer: not measured.
 - Chord and key estimates: not checked against any reference.
-- Windows, audio output, GPU, and playback of a 3.1 show inside Roblox.
+- GPU, and how accurately the lights meet the music inside a published game.
+
+## Checked by running it
+- The desktop window and the web version give the same show, step by step (automatic tests).
+- In Roblox Studio on Windows: presets load and play without errors, all eight laser figures move, colours of fire and the mirror ball.
+- Studio Test in the browser against a simulated game: the sound stayed within about 30 ms.

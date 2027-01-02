@@ -9,21 +9,26 @@ Every event has `time` and `type`.
 |---|---|
 | fade | groups, duration ≤30, color?, intensity? |
 | set_color / set_intensity | groups, color / intensity |
-| pulse, flash (≤0.5 s), strobe (≤3 s, rate 1-3) | groups, duration, intensity, color? |
+| pulse, flash (≤0.5 s), strobe (≤3 s, rate 1-3) | groups, duration, intensity, color? (a red strobe turns warm white) |
 | hits | groups, duration, intensity, times[] (seconds after `time`, rising, ≤300) |
 | pattern | groups, pattern, duration ≤240, hold, intensity, color?, step or times[], fixtures? (1-based) |
 | effect | groups, effect, speed |
 | movement | pattern, speed, range |
 | lasers | value (off, fan, cross, sweep, tunnel, wave, circle, bloom, liquid), colors? ("rainbow" or 2-8 of "#RRGGBB") |
-| fan_speed, flame_burst | value |
-| fire | value: jets (2 s), columns (4 s), rings (8 s), finale (7 s) |
+| fan_speed | value |
+| flame_burst | value, color? |
+| fire | value: jets (2 s), columns (4 s), rings (8 s), finale (7 s); color? |
 | fog | value 0-1 (floor fog above the room's resting level) |
 | screen_strobe | duration 0.05-3, rate? 1-3 (default 3), color?; starts at least 8 s apart |
-| smoke (0-4), mirrorball (0-1) | value |
+| smoke (0-4) | value |
+| mirrorball (0-1) | value, color? (of the reflections) |
 | sparks | duration ≤6 |
 | confetti | color? (one colour of paper; many colours without it) |
 | co2, reset | none |
 | group_enable / group_disable | groups |
+
+Fire, strobes, confetti and the mirror ball keep their usual look without `color`. A place with older scripts ignores the colour
+of fire and the mirror ball.
 
 Versions 1 to 3 still import. Unknown commands are rejected.
 

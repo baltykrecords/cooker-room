@@ -1,6 +1,6 @@
 # Cooker Room Song Analyzer
 
-**English** · [Polski](README.pl.md) · version 0.4.1 · [what changed](CHANGELOG.md)
+**English** · [Polski](README.pl.md) · version 0.5.0 · [what changed](CHANGELOG.md)
 
 Open a song and get a light show for Cooker Room, a club in Roblox. The program finds the beats, instruments and parts
 of the song and builds the lights, lasers, fire and confetti around them. Watch it from above, change what you like and
@@ -34,7 +34,7 @@ paste the result into the game. It runs on your computer, where your music stays
 | [What changed](CHANGELOG.md) | Version history and older versions |
 
 ## For developers
-[Architecture](docs/ARCHITECTURE.md) · [Preset format](docs/PRESET_FORMAT.md) · [What was measured](docs/VALIDATION.md) · [Audit of version 2.0](docs/AUDIT.md) · [Server](deploy/README.md) (Polish) · [Club page](site/README.md) (Polish) · [Licences](THIRD_PARTY_LICENSES.md)
+[Architecture](docs/ARCHITECTURE.md) · [Preset format](docs/PRESET_FORMAT.md) · [What was measured](docs/VALIDATION.md) · [Server](deploy/README.md) (Polish) · [Club page](site/README.md) (Polish) · [Licences](THIRD_PARTY_LICENSES.md)
 
     python -m unittest discover -s tests -t .    # all tests
     python -m tests.evaluate                     # accuracy on synthetic tracks

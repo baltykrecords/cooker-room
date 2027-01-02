@@ -4,6 +4,16 @@
 
 Dopóki klub nie jest wydany, wersje mają numery 0.x. Wcześniejsze miały te same numery bez zera na początku: 3.9 to teraz 0.3.9. Stary program nadal pokazuje swój stary numer. Format presetu ma własny numer i zostaje przy 4.
 
+## 0.5.0
+2 stycznia 2027
+
+- Ogień, stroboskopy i kula mogą mieć własny kolor: w całym pokazie, w jednym momencie albo w jednym zdarzeniu (domyślnie wyglądają jak dotąd)
+- **Special effects** pokazuje kolor każdego efektu, a **Rainbow lasers** ma własne zaznaczenie
+- **Sections** pokazuje, w których częściach lasery są tęczowe, i pozwala wybrać kolory laserów dla części
+- Nakładające się efekty leżą na osi czasu w rzędach, a drugie kliknięcie bierze następny
+- Pasek przewijania tabeli części jest zawsze widoczny
+- W klubie: trzy razy więcej refleksów kuli oraz kolory ognia i kuli w **Control → Fire**
+
 ## 0.4.1
 1 stycznia 2027
 

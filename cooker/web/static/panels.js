@@ -5,6 +5,14 @@ import { button, check, colorButton, confirm, dialog, form, group, note, number,
 
 export const TABS = ["Inspector", "Sections", "Special effects", "Layers", "Show quality", "Design", "Effects", "Colours", "Music", "Analysis", "Performance"];
 
+// how the colour of an effect is shown: one colour, several, or the whole rainbow
+const RAINBOW = "linear-gradient(90deg, #ff3030, #ffb000, #ffee30, #30e060, #30c8ff, #5060ff, #d050ff)";
+export const paint = (c) => (c === "rainbow" ? RAINBOW : c === "multi" ? "conic-gradient(#ff3b6b 0 20%, #ffe838 0 40%, #3df58a 0 60%, #4f7bff 0 80%, #b45cff 0)"
+  : Array.isArray(c) ? `linear-gradient(90deg, ${c.map((x, i) => `${x} ${(i * 100) / c.length}% ${((i + 1) * 100) / c.length}%`).join(", ")})` : c);
+const chip = (c, title) => el("span", { class: "chip", title, style: `background:${paint(c)}` });
+const USUAL_NAMES = { confetti: ["Paper colour", "many colours", "Many colours"], flame_burst: ["Fire colour"], fire: ["Fire colour"], strobe: ["Strobe colour"],
+  screen_strobe: ["Strobe colour"], mirrorball: ["Mirror ball colour"] };
+
 // ---------- inspector ----------
 function segmentInspector(page, app) {
   const [name, k] = app.picked;
@@ -59,6 +67,15 @@ function inspector(page, app) {
     return;
   }
   const e = chosen[0], rows = [];
+  const near = app.timeline.neighbours(e); // what lies on top of each other on the timeline
+  if (near.length > 1) {
+    page.append(el("p", { class: "note", text: "More than one thing happens here. Choose which one to edit (or click the same place again):" }),
+      el("div", { class: "row stack" }, near.map((q) => button("", () => { app.selected = new Set([q.id]); app.picked = null; app.selectionChanged(); app.timeline.draw(); },
+        { class: q.id === e.id ? "selected" : "" }, )).map((b, i) => {
+        b.append(chip(app.timeline.colourOf(near[i])), el("span", { text: near[i].type }), el("span", { raw: ` ${fmt(near[i].t).slice(4, 10)}` }));
+        return b;
+      })));
+  }
   rows.push(["Type", combo([...meta.templates, ...(e.type === "hits" ? ["hits"] : [])], e.type, (v) => inspect("type", v))]);
   const figures = figuresFor(e, meta);
   if (figures.length) {
@@ -85,9 +102,10 @@ function inspector(page, app) {
   if (["fade", "set_color", "set_intensity"].includes(e.type)) rows.push(["Transition (s, 0 is instant)", number((e.dur || 0) / 1000, 0, 30, 0.1, 3, (v) => inspect("transition", v))]);
   if ("intensity" in e || ["fade", "pattern", "pulse", "flash"].includes(e.type)) rows.push(["Intensity (%)", number((e.intensity ?? 1) * 100, 0, 100, 5, 0, (v) => inspect("intensity", v))]);
   if ("groups" in e && !["strobe", "effect", "set_intensity"].includes(e.type)) rows.push(["Colour", colorButton(e.color, (c) => inspect("color", c), "section colour")]);
-  if (e.type === "confetti") {
-    rows.push(["Paper colour", colorButton(e.color, (c) => inspect("color", c), "many colours")]);
-    if (e.color) rows.push(["", button("Many colours", () => inspect("color", null))]);
+  if (USUAL_NAMES[e.type]) { // confetti, fire, strobes and the mirror ball may wear a colour of their own
+    const [label, empty = "usual colour", back = "Usual colour"] = USUAL_NAMES[e.type];
+    rows.push([label, colorButton(e.color, (c) => inspect("color", c), empty)]);
+    if (e.color) rows.push(["", button(back, () => inspect("color", null))]);
   }
   if (e.type === "pattern") {
     rows.push(["Pattern and direction", combo(meta.patterns, e.pattern, (v) => inspect("pattern", v))]);
@@ -137,7 +155,7 @@ export const sectionName = (s) => (s.name === s.type ? tr(s.name) : s.name);
 
 function sections(page, app) {
   const meta = app.meta, m = app.map, palette = app.view.palette;
-  const head = el("tr", {}, ["", "Name", "Type", "Start", "End", "Sure", "Palette", "Colours", "Character"].map((t) => el("th", { text: t })));
+  const head = el("tr", {}, ["", "Name", "Type", "Start", "End", "Sure", "Palette", "Colours", "Lasers", "Character"].map((t) => el("th", { text: t })));
   const body = (m?.sections || []).map((s, i) => {
     const view = palette.sections[i] || { auto: "", colors: [] };
     const name = el("input", { type: "text", value: sectionName(s), maxLength: 16, class: "name" });
@@ -151,6 +169,8 @@ function sections(page, app) {
       el("td", { text: s.user ? "yours" : `${Math.trunc(s.confidence * 100)}%` }),
       el("td", {}, select([["", `Auto: ${view.auto}`], ...palette.names.map((p) => [p.name, p.name, true])], s.palette || "", (value) => app.op("set_section_palette", { i, name: value }))),
       el("td", { class: "swatches" }, view.colors.map((c, k) => colorButton(c, (color) => app.op("set_section_color", { i, k, color }), "", { blank: true }))),
+      el("td", { class: "nowrap" }, select(Object.entries(meta.section_lasers), s.lasers || "", (mode) => app.op("set_section_lasers", { i, mode }), { title: "Colours of the laser beams in this part" }),
+        view.lasers === null || view.lasers === undefined ? el("span", { class: "dim", text: "no lasers" }) : view.lasers.length ? chip(view.lasers, view.lasers === "rainbow" ? "Rainbow lasers here" : "Beam colours") : null),
       el("td", { class: "nowrap", raw: `${tr(s.character)} · ${s.elements.map(tr).join(", ")}` }));
     line.addEventListener("pointerdown", (ev) => {
       if (["INPUT", "SELECT", "BUTTON"].includes(ev.target.tagName)) return;
@@ -165,12 +185,15 @@ function sections(page, app) {
   });
   const act = (op) => () => app.op(op, { rows: [...app.rows], t: app.player.positionMs() });
   const split = () => app.op("split_section", { t: app.timeline.snapped(app.player.positionMs()) });
-  page.append(el("div", { class: "row tools-top" }, button("Split at cursor", split), button("Merge with next", act("merge_section")), button("Duplicate", act("duplicate_section")),
+  page.classList.add("fill"); // the table scrolls inside, so both of its scroll bars stay in sight
+  page.append(el("div", { class: "row" }, button("Split at cursor", split), button("Merge with next", act("merge_section")), button("Duplicate", act("duplicate_section")),
       button("New at cursor", split), button("Delete", act("delete_section")), button("Regenerate selected", act("regenerate_sections"))),
     el("div", { class: "tablewrap" }, el("table", {}, el("thead", {}, head), el("tbody", {}, body))));
 }
 
 // ---------- special effects ----------
+const painted = (box, colour) => { box.querySelector("button").style.background = paint(colour); return box; };
+
 function suggestions(page, app) {
   const rows = app.view.suggestions;
   const play = (s) => { if (s) { app.seek(Math.max(0, s.t - 3000)); app.player.play(); } };
@@ -179,7 +202,11 @@ function suggestions(page, app) {
     box.addEventListener("change", () => app.op("set_moments", { chosen: { [s.id]: box.checked } }));
     const line = el("tr", { class: app.suggestion === s.id ? "selected" : "", ondblclick: () => play(s) },
       el("td", { class: "nowrap" }, el("label", { class: "check" }, box, el("span", { text: fmt(s.t).slice(3, 8) }))),
-      el("td", { class: "nowrap", text: s.title }), el("td", { class: "why", text: s.why }));
+      el("td", { class: "nowrap", text: s.title }),
+      el("td", { class: "swatches nowrap moment" }, s.can_colour
+        ? [painted(colorButton(s.own ? s.colour : null, (color) => app.op("set_moment_colour", { id: s.id, color }), "", { blank: true, title: "Colour of this effect. Click to choose another." }), s.colour),
+          s.own ? button("×", () => app.op("set_moment_colour", { id: s.id, color: null }), { class: "small", title: "Usual colour" }) : null]
+        : chip(s.colour)), el("td", { class: "why", text: s.why }));
     line.addEventListener("click", () => {
       app.suggestion = s.id;
       for (const other of line.parentNode.children) other.classList.toggle("selected", other === line);
@@ -188,7 +215,7 @@ function suggestions(page, app) {
   });
   const all = (on) => () => rows.length && app.op("set_moments", { chosen: Object.fromEntries(rows.map((s) => [s.id, on])) });
   page.append(note("Moments this song is made for. Untick one to leave it out. Double-click a row to watch it in the preview."),
-    el("div", { class: "tablewrap" }, el("table", {}, el("thead", {}, el("tr", {}, ["Time", "Effect", "Why here"].map((t) => el("th", { text: t })))), el("tbody", {}, body))),
+    el("div", { class: "tablewrap" }, el("table", {}, el("thead", {}, el("tr", {}, ["Time", "Effect", "Colour", "Why here"].map((t) => el("th", { text: t })))), el("tbody", {}, body))),
     row(button("▶ Watch selected", () => play(rows.find((s) => s.id === app.suggestion)), { title: "Plays the preview from just before this moment" }),
       button("Use all", all(true), { title: "Tick every suggestion" }), button("Use none", all(false), { title: "Untick every suggestion" })));
 }
@@ -301,20 +328,24 @@ function design(page, app) {
 function effects(page, app) {
   const meta = app.meta, o = app.view.settings;
   page.append(el("p", { text: "The generator only uses what is ticked." }));
+  // effects that may wear a colour of their own have the choice right next to them
+  const tint = (key, title, choices) => {
+    const now = o[key] || "usual", own = !(now in choices), set = (value) => app.op("set_setting", { key, value });
+    return [select([...Object.entries(choices), ["own", "One colour of your choice"]], own ? "own" : now, (v) => set(v === "own" ? (key === "confetti_colour" ? "#FF4D00" : "#22D3EE") : v), { title }),
+      own ? colorButton(now, set) : null];
+  };
+  const tints = { confetti: ["confetti_colour", "Confetti colour", meta.confetti_colours], flames: ["fire_colour", "Fire colour", meta.tint_colours],
+    strobes: ["strobe_colour", "Strobe colour", meta.tint_colours], mirror: ["ball_colour", "Mirror ball colour", meta.tint_colours] };
   for (const [key, text] of Object.entries(meta.fx_names)) {
-    page.append(check(text, o.fx[key], async (on, box) => {
+    page.append(el("div", { class: "fxrow" }, check(text, o.fx[key], async (on, box) => {
       if (on && (key === "strobes" || key === "screen_strobe")) {
         const yes = await confirm("Strobes", [el("p", { class: "warn", text: app.plainWarning() }), el("p", { text: "Switch strobes on?" })], "Yes", "No", true);
         if (!yes) { box.checked = false; return; }
       }
       app.op("set_effect", { key, value: on }, "Rebuilding the show…");
-    }));
+    }), tints[key] ? tint(...tints[key]) : null));
   }
-  const paper = o.confetti_colour || "multi", own = !(paper in meta.confetti_colours);
-  const setPaper = (value) => app.op("set_setting", { key: "confetti_colour", value });
-  page.append(form([["Confetti colour", el("div", { class: "row tight" },
-    select([...Object.entries(meta.confetti_colours), ["own", "One colour of your choice"]], own ? "own" : paper, (v) => setPaper(v === "own" ? "#FF4D00" : v)),
-    own ? colorButton(paper, setPaper) : null)]]));
+  page.append(note("Flashes are never red: a red strobe turns warm white."));
   page.append(check("Let the show deploy the mirror ball by itself", o.auto_mirror, (v) => app.op("set_setting", { key: "auto_mirror", value: v })));
   const strobe = [["rate", "Flashes per second", 1, 3, 0.5], ["duration", "Seconds", 0.1, 3, 0.1], ["intensity", "Intensity", 0.05, 1, 0.05]]
     .map(([key, text, lo, hi, step]) => [text, slider(o.strobe[key], lo, hi, step, (value) => app.op("set_strobe", { key, value }))]);

@@ -10,6 +10,8 @@ from ..editing import EFFECT_TYPES, LANE_COLORS, LANE_NAMES, LANE_ORDER, LIGHT_L
 LEFT = 104
 RULER, SECTION, WAVE = 16, 34, 66
 ANALYSIS_H, LIGHT_H = 14, 23
+EFFECTS, EFFECTS_H = 6, 50  # the last lane is taller: its events lie in up to three rows
+RAINBOW = ["#ff3030", "#ffb000", "#ffee30", "#30e060", "#30c8ff", "#5060ff", "#d050ff"]
 
 
 def lane_of(e):
@@ -32,6 +34,11 @@ def lane_of(e):
     return 2
 
 
+def colour_of(e):
+    """"rainbow", a list of colours, or one colour."""
+    return (e["type"] == "lasers" and e["value"] != "off" and e.get("colors")) or e.get("color") or ("#c0602c" if e["type"] in EFFECT_TYPES else "#8a6a52")
+
+
 def end_of(e):
     return e["t"] + (e.get("dur") or (e["times"][-1] + 200 if e.get("times") else 0))
 
@@ -52,6 +59,7 @@ class Timeline(QWidget):
         self.drag = None
         self.hidden = set()
         self.picked = None  # (layer name, segment index)
+        self.stack, self.next = [], None  # the events under the last click, and the one a second click takes
         self.fit_height()
         self.setMouseTracking(True)
         self.setFocusPolicy(Qt.FocusPolicy.StrongFocus)
@@ -63,7 +71,7 @@ class Timeline(QWidget):
         return out + ([] if "harmony" in self.hidden else ["harmony"])
 
     def fit_height(self):
-        self.setMinimumHeight(RULER + SECTION + WAVE + ANALYSIS_H * len(self.lanes()) + LIGHT_H * len(LIGHT_LANES) + 4)
+        self.setMinimumHeight(RULER + SECTION + WAVE + ANALYSIS_H * len(self.lanes()) + LIGHT_H * (len(LIGHT_LANES) - 1) + EFFECTS_H + 4)
 
     # ----- coordinates -----
     def x(self, ms):
@@ -206,33 +214,38 @@ class Timeline(QWidget):
             p.setPen(dim)
             p.drawText(4, y + i * LIGHT_H + 18, name)
         p.setClipRect(LEFT, y, w - LEFT, h - y)
-        for e in self.app.events:
-            end = end_of(e)
-            if not visible(e["t"], end):
+        rows = self.rows()
+        for e in sorted(self.app.events, key=lambda e: e["id"] in self.app.selected):  # the selected ones on top
+            if not visible(e["t"], end_of(e)):
                 continue
-            top_e = y + lane_of(e) * LIGHT_H + 3
-            x, width = self.x(e["t"]), max(5.0, self.x(end) - self.x(e["t"]))
-            colour = QColor(e.get("color") or ("#c0602c" if e["type"] in EFFECT_TYPES else "#8a6a52"))
+            x, top_e, width, high = self.box(e, rows)
+            look = colour_of(e)
+            many = RAINBOW if look == "rainbow" else look if isinstance(look, list) else None
+            colour = QColor(many[0] if many else look)
             alpha = 0.22 if e.get("off") else 1.0
             if e.get("times"):
                 colour.setAlphaF(0.25 * alpha)
-                p.fillRect(QRectF(x, top_e, width, LIGHT_H - 7), colour)
+                p.fillRect(QRectF(x, top_e, width, high), colour)
                 colour.setAlphaF(alpha)
                 for off in e["times"]:
                     px = self.x(e["t"] + off)
                     if LEFT <= px <= w:
-                        p.fillRect(QRectF(px, top_e, 2, LIGHT_H - 7), colour)
+                        p.fillRect(QRectF(px, top_e, 2, high), colour)
             else:
                 colour.setAlphaF(0.65 * alpha)
-                p.fillRect(QRectF(x, top_e, width - 1, LIGHT_H - 7), colour)
+                p.fillRect(QRectF(x, top_e, width - 1, high), colour)
                 colour.setAlphaF(alpha)
-                p.fillRect(QRectF(x, top_e, 3, LIGHT_H - 7), colour)
-            if width > 46:
+                p.fillRect(QRectF(x, top_e, 3, high), colour)
+                for n, c in enumerate(many or []):
+                    colour = QColor(c)
+                    colour.setAlphaF(0.85 * alpha)
+                    p.fillRect(QRectF(x, top_e + n * high / len(many), max(3.0, width - 1), high / len(many) + 0.3), colour)
+            if width > 46 and high > 9:
                 p.setPen(QColor("#ffffff"))
-                p.drawText(QRectF(x + 6, top_e, width - 8, LIGHT_H - 7), Qt.AlignmentFlag.AlignVCenter, str(e.get("pattern") or e.get("value") or e["type"]))
+                p.drawText(QRectF(x + 6, top_e, width - 8, high), Qt.AlignmentFlag.AlignVCenter, str(e.get("pattern") or e.get("value") or e["type"]))
             if e["id"] in self.app.selected:
                 p.setPen(QPen(QColor("#ffffff"), 2))
-                p.drawRect(QRectF(x, top_e - 1, max(6.0, width - 1), LIGHT_H - 5))
+                p.drawRect(QRectF(x, top_e - 1, max(6.0, width - 1), high + 2))
         p.setClipping(False)
         if self.app.loop:
             a, b = self.app.loop
@@ -242,16 +255,54 @@ class Timeline(QWidget):
             p.fillRect(QRectF(px - 1, 0, 2, h), QColor("#ffffff"))
 
     # ----- interaction -----
-    def event_at(self, x, y):
-        lane = int((y - self.lights_top()) // LIGHT_H)
-        best = None
+    def rows(self):
+        """Effects that would cover each other get rows of their own: {id: (row, rows)}."""
+        out, cluster, ends, far = {}, [], [], float("-inf")
+
+        def close():
+            out.update({i: (row, len(ends)) for i, row in cluster})
+        for e in sorted((e for e in self.app.events if lane_of(e) == EFFECTS), key=lambda e: (e["t"], e["id"])):
+            a = self.x(e["t"])
+            b = max(a + 6, self.x(end_of(e)))
+            if a >= far:
+                close()
+                cluster, ends, far = [], [], float("-inf")
+            row = next((n for n, end in enumerate(ends) if end <= a), None)
+            if row is None:
+                row = len(ends) if len(ends) < 3 else ends.index(min(ends))
+            if row == len(ends):
+                ends.append(b)
+            ends[row] = max(ends[row], b)
+            cluster.append((e["id"], row))
+            far = max(far, b)
+        close()
+        return out
+
+    def box(self, e, rows):
+        """Where an event is drawn: x, y, width, height."""
+        lane, x = lane_of(e), self.x(e["t"])
+        width, top = max(5.0, self.x(end_of(e)) - x), self.lights_top() + lane * LIGHT_H + 3
+        if lane != EFFECTS:
+            return x, top, width, LIGHT_H - 7
+        row, count = rows.get(e["id"], (0, 1))
+        high = (EFFECTS_H - 7) / count
+        return x, top + row * high, width, high - (2 if count > 1 else 0)
+
+    def events_at(self, x, y):
+        """Every event under the pointer, the best match first."""
+        lane, rows, found = min(EFFECTS, int((y - self.lights_top()) // LIGHT_H)), self.rows(), []
         for e in self.app.events:
-            if lane_of(e) != lane:
-                continue
-            a = self.x(e["t"]) - 3
-            if a <= x <= max(a + 9, self.x(end_of(e))) and (best is None or abs(x - a) < abs(x - self.x(best["t"]))):
-                best = e
-        return best
+            if lane_of(e) == lane:
+                a, top, width, high = self.box(e, rows)
+                if a - 3 <= x <= a + max(6, width):
+                    found.append((not top - 1 <= y <= top + high + 1, abs(x - a), e))
+        return [e for _, _, e in sorted(found, key=lambda f: f[:2])]
+
+    def neighbours(self, e):
+        """The events that lay under the last click, if `e` is one of them."""
+        if e["id"] not in self.stack:
+            return []
+        return sorted((q for q in self.app.events if q["id"] in self.stack), key=lambda q: (q["t"], q["id"]))[:12]
 
     def mousePressEvent(self, ev):
         m = self.app.map
@@ -277,9 +328,14 @@ class Timeline(QWidget):
             self.seek.emit(int(max(0, self.ms(x))))
             self.drag = ("scrub",)
             return
-        e = self.event_at(x, y)
         self.picked = None
         shift = ev.modifiers() & Qt.KeyboardModifier.ShiftModifier
+        here = self.events_at(x, y)
+        again = len(here) > 1 and not shift and len(self.app.selected) == 1 and next((q for q in here if q["id"] in self.app.selected), None)
+        e = again or (here[0] if here else None)  # a selected event can be dragged; a second click takes the next one under it
+        if not again or {q["id"] for q in here} != set(self.stack):
+            self.stack = [q["id"] for q in here]
+        self.next = self.stack[(self.stack.index(e["id"]) + 1) % len(self.stack)] if again else None
         if e:
             if shift:
                 self.app.selected ^= {e["id"]}
@@ -332,6 +388,10 @@ class Timeline(QWidget):
             self.boundary_moved.emit()
         elif drag[0] == "move" and drag[2]:
             self.events_moved.emit()
+        elif drag[0] == "move" and self.next:
+            self.app.selected, self.next = {self.next}, None
+            self.selection_changed.emit()
+            self.update()
 
     def wheelEvent(self, ev):
         if not self.app.map:

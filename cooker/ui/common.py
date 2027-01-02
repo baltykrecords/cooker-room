@@ -4,7 +4,7 @@ from pathlib import Path
 
 from PySide6.QtCore import Qt
 from PySide6.QtGui import QColor, QFontDatabase
-from PySide6.QtWidgets import QColorDialog, QLineEdit, QPushButton
+from PySide6.QtWidgets import QColorDialog, QLabel, QLineEdit, QPushButton
 
 from ..editing import fmt, parse_time
 
@@ -43,6 +43,25 @@ class ColorButton(QPushButton):
         if chosen.isValid():
             self.set_color(chosen.name().upper())
             self.on_change(self.color)
+
+
+RAINBOW = ["#ff3030", "#ffb000", "#ffee30", "#30e060", "#30c8ff", "#5060ff", "#d050ff"]
+
+
+def paint(look):
+    """A style sheet background for one colour, several, "multi" or "rainbow"."""
+    many = RAINBOW if look == "rainbow" else ["#ff3b6b", "#ffe838", "#3df58a", "#4f7bff", "#b45cff"] if look == "multi" else look if isinstance(look, list) else None
+    if not many:
+        return look
+    last = max(1, len(many) - 1)
+    return "qlineargradient(x1:0,y1:0,x2:1,y2:0," + ",".join(f"stop:{i / last:.3f} {c}" for i, c in enumerate(many)) + ")"
+
+
+def chip(look):
+    label = QLabel()
+    label.setFixedSize(46, 16)
+    label.setStyleSheet(f"background:{paint(look)};border:1px solid #5a2008;border-radius:7px;")
+    return label
 
 
 def load_fonts():
