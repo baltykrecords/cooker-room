@@ -13,7 +13,7 @@ Python 3.12–3.14 is best. On 3.15 the program runs, but without the AI models 
 
 ## Ready-made programs (no Python needed)
 Version 0.3.7 (named 3.7 at the time): [Windows and Linux](https://github.com/baltykrecords/cooker-room/actions/runs/52943773428), [macOS Intel](https://github.com/baltykrecords/cooker-room/actions/runs/52978367398). The file is at the bottom of the page, under **Artifacts**
-(you have to be signed in to GitHub; GitHub keeps them for 90 days). Older code: [CHANGELOG](../../CHANGELOG.md). Newer programs: **Actions → Build apps**, the latest run.
+(you have to be signed in to GitHub; GitHub keeps them for 90 days). Older code: [CHANGELOG](../../CHANGELOG.md). These programs do not have what came later (figures, Studio Test, colours of effects); for that run the program [from the source](#from-the-source-all-systems) or use the browser. Somebody with access to the repository can build new ones: **Actions → Build apps → Run workflow**.
 
 **There is no ready-made program for Apple Silicon Macs (M1 and newer)**, because GitHub gave no machine to build it on.
 It runs there from the source: [instructions for macOS](#macos).
@@ -74,9 +74,17 @@ Arch commands were not tried). On macOS only the library versions were checked; 
 
 ## Web version
 The same program in a browser, on our server. How to set it up: [deploy/README.md](../../deploy/README.md) (in Polish).
-Differences from the desktop app: the track is sent to the server and deleted from it within an hour, saving a project
-downloads a file, **[Studio Test](game.md#studio-test)** needs one setting in Roblox Studio, one track is analyzed at a time and tracks are limited to 10 minutes by default. It needs a password.
-The window is in Polish, English and Brazilian Portuguese (PL | EN | PT), and people who wait see their place in the queue.
+| | In the browser |
+|---|---|
+| Access | A password; **Sign out** is in the top right corner. |
+| Language | PL, EN, PT, in the top right corner. |
+| Tracks | Up to 10 minutes and 100 MB, unless the server is set up differently. |
+| Queue | One track is analyzed at a time. You see your place in the line; up to 8 people can wait. |
+| Your music | Sent to the server and deleted from it within an hour, or when you open another track. |
+| Your work | **Save project** downloads a file. Save before you close or refresh the page, and before the server is updated: an unsaved show is lost. |
+| Your own palettes | Shared with everyone who uses the server. |
+| [Studio Test](game.md#studio-test) | Needs one setting in Roblox Studio. |
+
 The club's public page is in [site/](../../site/README.md) (in Polish).
 
 To try it on your own computer:

@@ -13,7 +13,7 @@ Najlepiej Python 3.12–3.14. Na 3.15 program działa, ale bez modeli AI (ONNX R
 
 ## Gotowe programy (bez instalowania Pythona)
 Wersja 0.3.7 (wtedy nazywała się 3.7): [Windows i Linux](https://github.com/baltykrecords/cooker-room/actions/runs/52943773428), [macOS Intel](https://github.com/baltykrecords/cooker-room/actions/runs/52978367398). Plik jest na dole strony, w sekcji **Artifacts**
-(trzeba być zalogowanym na GitHubie; pliki są trzymane 90 dni). Starszy kod: [historia wersji](../../CHANGELOG.pl.md). Nowsze programy: **Actions → Build apps**, najnowszy przebieg.
+(trzeba być zalogowanym na GitHubie; pliki są trzymane 90 dni). Starszy kod: [historia wersji](../../CHANGELOG.pl.md). Nie mają tego, co doszło później (figury, Studio Test, kolory efektów); do tego uruchom program [ze źródeł](#ze-źródeł-każdy-system) albo użyj strony. Nowe może zbudować osoba z dostępem do repozytorium: **Actions → Build apps → Run workflow**.
 
 **Na Maki z Apple Silicon (M1 i nowsze) gotowego programu nie ma**, bo GitHub nie przydzielił maszyny do jego zbudowania.
 Program działa tam ze źródeł: [instrukcja dla macOS](#macos).
@@ -74,9 +74,19 @@ dla Fedory i Archa nie były sprawdzane). Na macOS sprawdzono tylko wersje bibli
 
 ## Wersja przez przeglądarkę
 Ten sam program w przeglądarce, na naszym serwerze. Jak go postawić: [deploy/README.md](../../deploy/README.md).
-Różnice względem programu na komputer: utwór jest wysyłany na serwer i znika z niego najpóźniej po godzinie, zapis
-projektu to pobranie pliku, **[Studio Test](game.md#studio-test)** wymaga jednego ustawienia w Roblox Studio, analizowany jest jeden utwór naraz, a domyślny limit to 10 minut. Wymaga hasła.
-Okno jest po polsku, angielsku i portugalsku (PL | EN | PT). Czekający widzą swoje miejsce w kolejce.
+| | Na stronie |
+|---|---|
+| Dostęp | Hasło; **Wyloguj** jest w prawym górnym rogu. |
+| Język | PL, EN, PT, w prawym górnym rogu. |
+| Utwory | Do 10 minut i 100 MB, chyba że serwer ustawiono inaczej. |
+| Kolejka | Analizowany jest jeden utwór naraz. Widzisz swoje miejsce; czekać może do 8 osób. |
+| Twoja muzyka | Trafia na serwer i znika z niego najpóźniej po godzinie albo gdy otworzysz następny utwór. |
+| Twoja praca | **Zapisz projekt** pobiera plik. Zapisz, zanim zamkniesz lub odświeżysz stronę i przed aktualizacją serwera: niezapisany pokaz przepada. |
+| Własne palety | Widzą je wszyscy, którzy korzystają z serwera. |
+| [Studio Test](game.md#studio-test) | Wymaga jednego ustawienia w Roblox Studio. |
+
+Nazwy przycisków po polsku: [lista](names.md).
+
 Strona klubu leży w [site/](../../site/README.md).
 
 Na własnym komputerze (macOS i Linux):

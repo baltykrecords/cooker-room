@@ -36,9 +36,9 @@ przyciskiem **Tutorial**. Program otwiera się od razu na całym ekranie.
 | **Tutorial** | Samouczek. |
 | **Mode** | **Professional** (domyślny) i **Automatic** (prawie to samo, trochę spokojniejszy sufit i tuby): program układa cały pokaz. **Manual assisted**: program tylko podpowiada, podpowiedzi nie trafiają do gry, dopóki ich nie zatwierdzisz (**Keep suggestion** / **Keep all**). |
 | **Palette** | Główne kolory piosenki (noszą je refreny). **Auto (per song)** dobiera je do utworu. |
-| **+** | Tworzy własną paletę: nazwa i 6 kolorów (Main, Second, Accent, Highlight, Deep, Flash). Zapisuje się na tym komputerze. |
+| **+** | Tworzy własną paletę: nazwa i 6 kolorów (Main, Second, Accent, Highlight, Deep, Flash). Zapisuje się na tym komputerze; na stronie trafia na nasz serwer i widzą ją wszyscy. |
 | **Density** | Ile dzieje się naraz: **Minimal**, **Balanced**, **Dynamic**, **Intense**. |
-| **Energy** | Jak mocno bije pokaz: **Match the track** (z głośności, perkusji i tempa), **Relaxed**, **Club**, **Peak** (cała sala na stopę). |
+| **Energy** | Jak mocno bije pokaz: **Match the track** (z głośności, perkusji i tempa), **Relaxed**, **Club**, **Peak** (cała sala na stopę; gdy stroby są wyłączone, proponuje je dodać). |
 
 Jeśli okno jest wąskie, reszta paska chowa się pod strzałką `»`.
 
@@ -96,7 +96,7 @@ Bursztynowe znaczniki pokazują nietypowe odstępy między uderzeniami: posłuch
 | Ctrl+S | zapisz projekt |
 | Ctrl+E | eksportuj preset |
 | Ctrl+C / Ctrl+V | kopiuj / wklej zdarzenia |
-| Delete | usuń zdarzenia |
+| Delete, Backspace | usuń zdarzenia (Backspace tylko na stronie) |
 | Ctrl+Z | cofnij |
 | Esc | przerwij analizę / zamknij kartę |
 | F11 | duży podgląd |

@@ -5,7 +5,7 @@
 Tabs on the right have their own page: [Tabs](tabs.md).
 
 ## Quick start
-1. **Open track** (or drop a file on the window). MP3, WAV, FLAC or OGG, up to 15 minutes.
+1. **Open track** (or drop a file on the window). MP3, WAV, FLAC or OGG, up to 15 minutes (10 in the browser).
 2. Wait for the **Your show is ready** card. The first analysis of a song usually takes from under a minute to a few minutes.
 3. Check the parts of the song in the **Sections** tab. Fix a wrong one in the **Type** column.
 4. **Space**: play and watch.
@@ -36,9 +36,9 @@ On the first start the program offers a short **tutorial**. You can **Skip** it 
 | **Tutorial** | The tutorial. |
 | **Mode** | **Professional** (default) and **Automatic** (almost the same, a slightly calmer ceiling and tubes): the program builds the whole show. **Manual assisted**: the program only suggests; suggestions do not reach the game until you accept them (**Keep suggestion** / **Keep all**). |
 | **Palette** | The song's main colours (the choruses wear them). **Auto (per song)** picks them for the track. |
-| **+** | Makes your own palette: a name and 6 colours (Main, Second, Accent, Highlight, Deep, Flash). Saved on this computer. |
+| **+** | Makes your own palette: a name and 6 colours (Main, Second, Accent, Highlight, Deep, Flash). Saved on this computer; in the browser it is kept on our server and everyone sees it. |
 | **Density** | How much happens at once: **Minimal**, **Balanced**, **Dynamic**, **Intense**. |
-| **Energy** | How hard the show hits: **Match the track** (from loudness, drums and tempo), **Relaxed**, **Club**, **Peak** (the whole room on the kick). |
+| **Energy** | How hard the show hits: **Match the track** (from loudness, drums and tempo), **Relaxed**, **Club**, **Peak** (the whole room on the kick; if strobes are off, it offers to add them). |
 
 In a narrow window the rest of the bar hides behind the `»` arrow.
 
@@ -96,7 +96,7 @@ Amber markers show unusual gaps between beats: listen there and correct the rhyt
 | Ctrl+S | save the project |
 | Ctrl+E | export the preset |
 | Ctrl+C / Ctrl+V | copy / paste events |
-| Delete | delete events |
+| Delete, Backspace | delete events (Backspace only in the browser) |
 | Ctrl+Z | undo |
 | Esc | cancel analysis / close a card |
 | F11 | large preview |

@@ -83,7 +83,7 @@ The "big moments" the program suggests for this song: time, effect, its colour a
 - **Use all** / **Use none**: ticks or unticks every suggestion.
 - A greyed-out row: that kind of effect is switched off in the **Effects** tab.
 
-This list covers the big moments. Ordinary accents (a single flame as a chorus opens, or CO2) are part of the show;
+This list covers the big moments. Ordinary accents (a single flame as a chorus opens, or an extra shot of CO2) are part of the show;
 to get rid of them completely, switch the effect off in **Effects**.
 
 ## Layers
@@ -129,15 +129,18 @@ What the program may use. A switched-off effect disappears from the show, includ
 | Smoke | Stage smoke. |
 | Floor fog | Thick low fog at chosen moments. |
 | CO2 jets | CO2 bursts. |
-| Flames and stage fire | Floor nozzles and stage fire (jets, columns, rings, finale). |
+| Flames and stage fire | Floor nozzles and stage fire (jets, columns, rings, finale). **Fire colour**. |
 | Spark fountains | Spark fountains. |
 | Confetti | Confetti cannons. **Confetti colour**: many colours, the song's main colour or one of your choice. |
-| Flames, Strobe lamps, Mirror ball | The choice next to the tick: **Usual colour** (default), the song's main colour or one of yours. The strobe colour covers the full-screen strobe, too. Flashes are never red: red turns warm white. |
-| Strobe lamps | Strobe lamps under the ceiling. |
+| Strobe lamps | Strobe lamps under the ceiling. **Strobe colour** covers the full-screen strobe, too. |
 | Full-screen strobe | The whole room and the player's screen flash together (a few times a song). |
 | Blinders | Strong lamps facing the crowd. |
 | Lasers | Lasers. |
-| Mirror ball | Mirror ball. **Let the show deploy the mirror ball by itself** lets the program lower it on its own. |
+| Mirror ball | Mirror ball. **Mirror ball colour**. **Let the show deploy the mirror ball by itself** lets the program lower it on its own. |
+
+Fire, strobes and the mirror ball keep their **Usual colour** unless you choose the song's main colour or one of your own. In the browser
+the choice is next to the tick, in the desktop app under the list. Flashes are never red: red turns warm white. Switching strobes on
+asks for a confirmation.
 
 The **Strobe** box (for the strobe lamps): **Flashes per second** (1–3), **Seconds**, **Intensity**, **Lights**.
 
@@ -162,7 +165,7 @@ Corrections for when the program counted the rhythm wrong. The models do not run
 | **Beats −10 ms / +10 ms** | Lights slightly late or early. |
 | **Time signature** | 4/4 or 3/4. |
 | **Undo corrections** | Reverts the corrections. |
-| **detection** sliders | Sensitivity for drums, bass, vocals, melody, sections, builds and drops. |
+| **detection** sliders | How easily the program accepts what it heard: drums, bass, vocals, melody, sections, build-ups and drops. Raise one when it misses something, lower it when it hears too much. |
 
 ## Analysis
 What the program heard: tempo, key, instruments, chords and arrangement. The **Uncertain predictions** list:

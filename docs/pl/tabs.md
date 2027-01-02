@@ -82,7 +82,7 @@ Lista „dużych momentów”, które program proponuje dla tej piosenki: czas, 
 - **Use all** / **Use none**: zaznacza lub odznacza wszystkie propozycje.
 - Pozycja wyszarzona: ten rodzaj efektu jest wyłączony w zakładce **Effects**.
 
-Ta lista dotyczy dużych momentów. Zwykłe akcenty (np. pojedynczy płomień na wejściu refrenu albo CO2) są częścią pokazu;
+Ta lista dotyczy dużych momentów. Zwykłe akcenty (np. pojedynczy płomień na wejściu refrenu albo dodatkowy strzał CO2) są częścią pokazu;
 żeby pozbyć się ich całkiem, wyłącz dany efekt w **Effects**.
 
 ## Layers
@@ -127,15 +127,18 @@ Czego program może używać. Wyłączony efekt znika z pokazu, razem z Twoimi z
 | Smoke | Dym sceniczny. |
 | Floor fog | Gęsta mgła przy podłodze w wybranych momentach. |
 | CO2 jets | Strzały CO2. |
-| Flames and stage fire | Dysze na parkiecie i ogień sceniczny (jets, columns, rings, finale). |
+| Flames and stage fire | Dysze na parkiecie i ogień sceniczny (jets, columns, rings, finale). **Fire colour**: kolor ognia. |
 | Spark fountains | Fontanny iskier. |
 | Confetti | Armaty konfetti. **Confetti colour**: wiele kolorów, główny kolor piosenki albo jeden wybrany. |
-| Flames, Strobe lamps, Mirror ball | Wybór obok zaznaczenia: **Usual colour** (domyślnie), główny kolor piosenki albo własny. Kolor strobu dotyczy też strobu na cały ekran. Błyski nigdy nie są czerwone: czerwień zmienia się w ciepłą biel. |
-| Strobe lamps | Lampy stroboskopowe pod sufitem. |
+| Strobe lamps | Lampy stroboskopowe pod sufitem. **Strobe colour** dotyczy też strobu na cały ekran. |
 | Full-screen strobe | Cała sala i ekran gracza migają razem (kilka razy na piosenkę). |
 | Blinders | Mocne lampy na widownię. |
 | Lasers | Lasery. |
-| Mirror ball | Kula lustrzana. **Let the show deploy the mirror ball by itself** pozwala programowi samemu ją wysuwać. |
+| Mirror ball | Kula lustrzana. **Mirror ball colour**: kolor refleksów. **Let the show deploy the mirror ball by itself** pozwala programowi samemu ją wysuwać. |
+
+Ogień, stroby i kula mają **Usual colour** (zwykły kolor), dopóki nie wybierzesz głównego koloru piosenki albo własnego. Na stronie
+wybór jest obok zaznaczenia, w programie na komputer pod listą. Błyski nigdy nie są czerwone: czerwień zmienia się w ciepłą biel.
+Włączenie strobów wymaga potwierdzenia.
 
 Ramka **Strobe** (dla lamp stroboskopowych): **Flashes per second** (1–3), **Seconds**, **Intensity**, **Lights**.
 
@@ -159,7 +162,7 @@ Poprawki, gdy program źle policzył rytm. Modele nie liczą się od nowa, więc
 | **Beats −10 ms / +10 ms** | Światła odrobinę za późno lub za wcześnie. |
 | **Time signature** | 4/4 albo 3/4. |
 | **Undo corrections** | Cofa poprawki. |
-| Suwaki **detection** | Czułość wykrywania perkusji, basu, wokalu, melodii, części utworu, buildów i dropów. |
+| Suwaki **detection** | Jak łatwo program uznaje to, co usłyszał: perkusję, bas, wokal, melodię, części utworu, buildy i dropy. Podnieś, gdy czegoś nie łapie; obniż, gdy słyszy za dużo. |
 
 ## Analysis
 Co program usłyszał: tempo, tonacja, instrumenty, akordy i aranżacja. Lista **Uncertain predictions**: dwuklik, żeby

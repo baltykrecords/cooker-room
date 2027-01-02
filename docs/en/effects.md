@@ -8,10 +8,12 @@
 | Fire through a whole chorus | The last chorus and every second one before it: every two bars another nozzle layout or stage fire. The other choruses only get a hit as they open; verses get no fire. |
 | Confetti | The start of the last chorus, a second shot during it, and the first big chorus. |
 | Spark fountains | Choruses without the long fire. |
+| CO2 | As a chorus opens and then every eight bars of it, with single shots elsewhere. |
+| Smoke | Almost everywhere in small amounts, more in choruses; it makes the beams visible. |
 | Full-screen strobe | At most 3 times a song, at least 30 s apart (the game requires at least 8 s), about 2 s, on the beat, at most 3 flashes a second. |
 | Floor fog | Intro, breakdown, bridge and the last chorus. |
 | Mirror ball | Breakdown and bridge (without them, the longest verse). |
-| Lasers | Flowing shapes in calm parts (liquid, circle, wave), many shapes and figures in choruses. One or two colours at a time, rainbow only in the final chorus. |
+| Lasers | Flowing shapes in calm parts (liquid, circle, wave), many shapes and figures in choruses. One or two colours at a time, rainbow only in the final chorus (you can change it per part in [Sections](tabs.md#sections)). |
 | Floor tiles | Outside the calm parts they hit at full power. |
 | Verses with few drum hits | If the floor is calm, movement appears on the ceiling, walls or heaters. The floor never follows the voice. |
 

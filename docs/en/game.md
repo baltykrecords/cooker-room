@@ -6,10 +6,13 @@
 1. In the program: **Export preset** → **Copy for the game**.
 2. In the game: **Control** panel → **Music sync** (for roles with access to the lights).
 3. Paste into the box, **Validate**, then **Import preset**.
-4. Optionally **▶ Preview**: only you see it.
+4. Optionally **▶ Preview**: only you see it. **Hold** pauses it, **End preview** returns to the room.
 5. Have the same song ready in your own player and press **▶ Play** in the game at the same moment. The game only
    drives the lights; it plays no music. Below are **Pause, Resume, Stop, Restart**; clicking the bar jumps in time.
 6. **Save to 1–3** keeps the preset for later, **Load** brings it back.
+
+**Fine-tune events** at the bottom of Music sync moves an event by half a second, changes its colour or brightness, deletes it or
+adds a new one. It changes only the text in the box, so press **Import preset** again afterwards.
 
 Without a preset the game also has manual **Rainbow lasers** and **Screen strobe (2 s)** buttons.
 
@@ -35,6 +38,14 @@ Once for the place: in Roblox Studio **Game Settings → Security → Allow HTTP
 Paste the code once per Play session. It stays the same in your browser, so next time the up arrow in the Command Bar is
 enough. Keep the analyzer open; it may be behind Studio. Treat the code like a password: whoever has it can move your sound.
 If the sound is late, try +30 ms; if it is early, −30 ms. Studio's **Output** says what is wrong when nothing arrives.
+
+| Status | Meaning |
+|---|---|
+| **Waiting for Studio** | Nothing arrives: check **Allow HTTP Requests**, the **Server** view and run the code again. |
+| **Load preset in Studio** | The connection works; import the preset in Music sync. |
+| **Wrong preset** | The name or length of the song differs from the track open in the analyzer. |
+| **Ready**, **Paused** | Press **Play** in the game. |
+| **No sound** | The analyzer has no sound to play: open the track again. |
 
 Only the song's name, its length and the position go to our server, not the preset. The last state stays in memory.
 

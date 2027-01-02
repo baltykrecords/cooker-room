@@ -8,10 +8,12 @@
 | Ogień przez cały refren | Ostatni refren i co drugi przed nim: co dwa takty inny układ dysz albo ogień sceniczny. Pozostałe refreny mają tylko uderzenie na wejściu, zwrotki nie mają ognia. |
 | Konfetti | Wejście ostatniego refrenu, drugi strzał w jego trakcie i pierwszy duży refren. |
 | Fontanny iskier | Refreny bez długiego ognia. |
+| CO2 | Wejście refrenu i potem co osiem taktów, a poza tym pojedyncze strzały. |
+| Dym | Prawie wszędzie po trochu, więcej w refrenach; dzięki niemu widać promienie. |
 | Strob na cały ekran | Najwyżej 3 razy na piosenkę, co najmniej 30 s odstępu (w grze minimum 8 s), około 2 s, w rytmie, najwyżej 3 błyski na sekundę. |
 | Mgła na podłodze | Intro, breakdown, bridge i ostatni refren. |
 | Kula lustrzana | Breakdown i bridge (a gdy ich nie ma, najdłuższa zwrotka). |
-| Lasery | W spokojnych częściach płynne kształty (liquid, circle, wave), w refrenach wiele kształtów i figury. Jeden lub dwa kolory naraz, tęcza tylko w finałowym refrenie. |
+| Lasery | W spokojnych częściach płynne kształty (liquid, circle, wave), w refrenach wiele kształtów i figury. Jeden lub dwa kolory naraz, tęcza tylko w finałowym refrenie (zmienisz to dla każdej części w [Sections](tabs.md#sections)). |
 | Płytki na parkiecie | Poza spokojnymi częściami uderzają pełną mocą. |
 | Zwrotki z małą liczbą uderzeń | Gdy podłoga jest spokojna, ruch pojawia się na suficie, ścianach lub grzałkach. Podłoga nigdy nie reaguje na wokal. |
 

@@ -12,6 +12,9 @@
 | No fire or confetti | Check that **Sections** has a chorus/drop with high confidence (or set one yourself) and that the effect is on in **Effects**. |
 | Too much of everything | **Density: Minimal**, **Energy: Relaxed**, untick moments in **Special effects**. |
 | No strobes, please | **Remove strobes** on the card after analysis, or untick **Strobe lamps** and **Full-screen strobe**. |
+| No rainbow lasers, please | Untick **Rainbow lasers** in **Special effects**, or set **Lasers** of that part in **Sections** to **One colour**. |
+| An effect cannot be clicked because another covers it | Click the same place again, or pick it from the buttons at the top of the **Inspector**. |
+| Studio Test stays on **Waiting for Studio** | In the browser: turn on **Allow HTTP Requests**, paste the code in the **Server** view and look at Studio's **Output**. [Details](game.md#studio-test). |
 | Bottom of the window not visible | Maximise the window and drag the horizontal divider between preview and timeline. |
 | A project from an older version | It keeps the old effect settings. To get the new features, open the song with **Open track** (quick; results are cached). |
 

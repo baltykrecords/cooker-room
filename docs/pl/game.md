@@ -6,10 +6,13 @@
 1. W programie: **Export preset** → **Copy for the game**.
 2. W grze: panel **Control** → **Music sync** (dla ról z dostępem do świateł).
 3. Wklej w pole, **Validate**, potem **Import preset**.
-4. Opcjonalnie **▶ Preview**: widzisz tylko Ty.
+4. Opcjonalnie **▶ Preview**: widzisz tylko Ty. **Hold** wstrzymuje podgląd, **End preview** wraca do sali.
 5. Przygotuj tę samą piosenkę w swoim odtwarzaczu i naciśnij **▶ Play** w grze w tym samym momencie. Gra steruje tylko
    światłami, muzyki nie odtwarza. Pod spodem są **Pause, Resume, Stop, Restart**; klik w pasek przeskakuje w czasie.
 6. **Save to 1–3** zapisuje preset na później, **Load** go wczytuje.
+
+**Fine-tune events** na dole Music sync przesuwa zdarzenie o pół sekundy, zmienia jego kolor lub jasność, usuwa je albo dodaje
+nowe. Zmienia tylko tekst w polu, więc potem naciśnij jeszcze raz **Import preset**.
 
 Ręcznie, bez presetu, w grze są też przyciski **Rainbow lasers** i **Screen strobe (2 s)**.
 
@@ -37,6 +40,14 @@ w Command Bar. Analizator musi być otwarty, ale może być pod oknem Studio. Tr
 Twoim dźwiękiem. Gdy dźwięk jest spóźniony, spróbuj +30 ms, a gdy za wcześnie, −30 ms. Jeśli nic nie dochodzi, **Output**
 w Studio napisze dlaczego.
 
+| Status | Znaczenie |
+|---|---|
+| **Waiting for Studio** (Czekam na Studio) | Nic nie dochodzi: sprawdź **Allow HTTP Requests**, widok **Server** i uruchom kod jeszcze raz. |
+| **Load preset in Studio** (Wczytaj preset w Studio) | Połączenie działa; zaimportuj preset w Music sync. |
+| **Wrong preset** | Nazwa lub długość piosenki jest inna niż w utworze otwartym w analizatorze. |
+| **Ready**, **Paused** (Gotowe, Pauza) | Naciśnij **Play** w grze. |
+| **No sound** | Analizator nie ma czego odtworzyć: otwórz utwór jeszcze raz. |
+
 Na nasz serwer idą tylko nazwa utworu, jego długość i pozycja, bez presetu. Ostatni stan jest trzymany w pamięci.
 
 ### W programie na Windows
@@ -48,7 +59,14 @@ Na nasz serwer idą tylko nazwa utworu, jego długość i pozycja, bez presetu. 
 
 Jeśli dźwięk jest spóźniony, spróbuj +30 ms. Jeśli wyprzedza światła, zacznij od −30 ms. Zmiany działają w czasie odtwarzania. Przy starcie i przewijaniu może umknąć początek uderzenia. Żeby ocenić drop, zacznij sekundę wcześniej.
 
-Waiting for Studio oznacza brak świeżego sygnału. Sprawdź widok Server i ponownie uruchom kod. Wrong preset oznacza rozbieżność nazwy lub długości. No audio device oznacza, że działa tylko zegar. Przy kilku sesjach Studio uruchom kod w jednej. Skrypt wypisuje do Output czas i dane presetu po zmianie oraz co dwie sekundy. Program w trybie Studio Test filtruje lokalne dzienniki Studio w standardowym folderze Windows. Po pięciu sekundach bez sygnału wycisza odtwarzacz. Koniec Play usuwa skrypt. MP3 pozostaje na komputerze.
+| Status | Znaczenie |
+|---|---|
+| **Waiting for Studio** | Brak świeżego sygnału: sprawdź, czy jesteś w widoku Server, i uruchom kod jeszcze raz. |
+| **Wrong preset** | Inna nazwa lub długość piosenki. |
+| **No audio device** | Działa tylko zegar. |
+
+Przy kilku otwartych sesjach Studio uruchom kod w jednej. Program czyta dziennik Studio w jego zwykłym folderze Windows, po pięciu
+sekundach bez sygnału wycisza dźwięk, a MP3 zostaje na komputerze. Koniec Play usuwa kod.
 
 ## Ostrzeżenie dla gości (kopia miejsca)
 Cooker Room sam pokazuje ostrzeżenie (`CookerRoomUI`). W kopii miejsca bez niego dodaj LocalScript `CookerRoomWarning`
