@@ -7,10 +7,10 @@ Until the club is released, versions are numbered 0.x. Earlier ones had the same
 ## 0.5.2
 2 Jan 2027
 
-- In the browser: a warning with a countdown before every update, with a button that saves the project
+- In the browser: a warning with a countdown before an update while anybody has a track open, with a button that saves the project
 - Work nobody saved is saved as a file shortly before the update, and the page comes back by itself afterwards
 - If you still did not save, the page shows the code of your preset to copy, and can open the show again
-- The server itself waits before an update while somebody is using the app, whoever does the update and however
+- The server itself waits while somebody has a track open, whoever does the update and however; it goes on as soon as the last of them leaves
 
 ## 0.5.1
 2 Jan 2027
@@ -98,4 +98,31 @@ Until the club is released, versions are numbered 0.x. Earlier ones had the same
 ## 0.3.2
 29 Dec 2026 · named 3.2 · [code](https://github.com/baltykrecords/cooker-room/tree/12dbe8cf429c766acfcd5b3187d0e05ab5bcf151) · [ZIP](https://github.com/baltykrecords/cooker-room/archive/12dbe8cf429c766acfcd5b3187d0e05ab5bcf151.zip)
 
-- First version in this repository
+- Livelier shows: **Energy → Match the track**, up to Peak
+- **Show quality** finds empty and repetitive places; **Repair weak spots**, **New variation**
+- The oldest version with code in this repository
+
+## 0.3.1
+Named 3.1 · before this repository
+
+- Instruments over the whole song (piano, synths, guitar, strings) and when each comes in
+- Instrument lanes on the timeline; a click shows why something was recognised
+
+## 0.3
+Named 3.0 · before this repository
+
+- A desktop program instead of a web page
+- Beats from Beat This!, vocals, drums and bass separated with Spleeter
+- Project files; the preset format stayed the same
+
+## 0.2
+Named 2.0 · before this repository
+
+- One HTML page working in the browser
+- Kick, snare and hi-hats told apart; shows in four levels, from atmosphere to big moments
+- Palettes, density, timeline, editing by hand, preset format 3
+
+## 0.1
+The first analyzer · before this repository
+
+- A web page: tempo, loudness and low, middle and high sounds turned into a preset for the game

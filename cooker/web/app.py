@@ -572,7 +572,7 @@ def create_app(config=None):
     failures, failures_lock = [], threading.Lock()
 
     app = FastAPI(title="Cooker Room Song Analyzer", docs_url=None, redoc_url=None, openapi_url=None)
-    app.state.store, app.state.config, app.state.heard = store, config, -1e9
+    app.state.store, app.state.config, app.state.people = store, config, notice.Presence()
 
     def token(expires):
         return f"{expires}.{hmac.new(key, str(expires).encode(), hashlib.sha256).hexdigest()}"
@@ -696,9 +696,14 @@ def create_app(config=None):
         return meta(config)
 
     @app.get("/api/queue")
-    def get_queue():
-        app.state.heard = time.monotonic()  # somebody has the page open
+    def get_queue(page: str = "", work: bool = False):
+        app.state.people.heard(page[:40], work)
         return {**store.line(), "update": notice.left(config.data), "boot": boot}
+
+    @app.post("/api/leave")
+    def leave(page: str = ""):
+        app.state.people.left(page[:40])  # an update does not wait for somebody who has closed the page
+        return {"ok": True}
 
     def state(session, rev=None, extra=None):
         with session.editor.lock:

@@ -7,10 +7,10 @@ Dopóki klub nie jest wydany, wersje mają numery 0.x. Wcześniejsze miały te s
 ## 0.5.2
 2 stycznia 2027
 
-- Na stronie: przed każdą aktualizacją pojawia się ostrzeżenie z odliczaniem i przyciskiem zapisu projektu
+- Na stronie: gdy ktoś ma otwarty utwór, przed aktualizacją pojawia się ostrzeżenie z odliczaniem i przyciskiem zapisu projektu
 - Niezapisana praca sama zapisuje się do pliku tuż przed aktualizacją, a strona po niej sama wraca
 - Kto mimo to nie zapisał, zobaczy okno z kodem presetu do skopiowania i może otworzyć swoje show z powrotem
-- Serwer sam czeka z aktualizacją, gdy ktoś korzysta z aplikacji, niezależnie od tego, kto i jak ją robi
+- Serwer sam czeka z aktualizacją, gdy ktoś ma otwarty utwór, niezależnie od tego, kto i jak ją robi; rusza od razu, gdy ostatnia taka osoba wyjdzie
 
 ## 0.5.1
 2 stycznia 2027
@@ -98,4 +98,31 @@ Dopóki klub nie jest wydany, wersje mają numery 0.x. Wcześniejsze miały te s
 ## 0.3.2
 29 grudnia 2026 · wtedy 3.2 · [kod](https://github.com/baltykrecords/cooker-room/tree/12dbe8cf429c766acfcd5b3187d0e05ab5bcf151) · [ZIP](https://github.com/baltykrecords/cooker-room/archive/12dbe8cf429c766acfcd5b3187d0e05ab5bcf151.zip)
 
-- Pierwsza wersja w tym repozytorium
+- Żywsze show: **Energy → Match the track**, aż do Peak
+- **Show quality** znajduje puste i powtarzalne miejsca; **Repair weak spots**, **New variation**
+- Najstarsza wersja, której kod jest w tym repozytorium
+
+## 0.3.1
+Wtedy 3.1 · sprzed tego repozytorium
+
+- Instrumenty w całym utworze (pianino, syntezatory, gitara, smyczki) i kiedy które wchodzą
+- Ścieżki instrumentów na osi czasu; kliknięcie pokazuje, dlaczego coś zostało rozpoznane
+
+## 0.3
+Wtedy 3.0 · sprzed tego repozytorium
+
+- Program na komputer zamiast strony
+- Uderzenia z Beat This!, wokal, perkusja i bas rozdzielane przez Spleetera
+- Pliki projektów; format presetu bez zmian
+
+## 0.2
+Wtedy 2.0 · sprzed tego repozytorium
+
+- Jedna strona HTML działająca w przeglądarce
+- Rozróżnianie stopy, werbla i talerzy; show w czterech poziomach, od nastroju po duże momenty
+- Palety, gęstość, oś czasu, edycja ręczna, format presetu 3
+
+## 0.1
+Pierwszy analizator · sprzed tego repozytorium
+
+- Strona, która z tempa, głośności oraz niskich, średnich i wysokich dźwięków robiła preset do gry

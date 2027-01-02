@@ -162,9 +162,9 @@ docker compose -f deploy/docker-compose.yml down                # wyłączenie; 
 ```
 
 **Czekania nie da się pominąć przez nieuwagę.** Pilnuje go sama aplikacja, a nie skrypt: gdy Docker każe jej się wyłączyć
-(`up -d`, `restart`, `stop`, `down`) i ktoś ma otwartą stronę, aplikacja pokazuje mu odliczanie i działa dalej, aż czas minie.
-Polecenie w terminalu wygląda wtedy, jakby się zawiesiło: to normalne, nie przerywaj go. Gdy nikogo nie ma, wszystko dzieje się
-od razu. Domyślnie jest 10 minut (`COOKER_UPDATE_MINUTES`, od 5 do 30). Nie używaj `docker kill`, `docker rm -f` ani `-t 0`:
+(`up -d`, `restart`, `stop`, `down`) i ktoś ma otwarty utwór, aplikacja pokazuje mu odliczanie i działa dalej, aż czas minie albo ostatnia taka osoba zamknie stronę.
+Polecenie w terminalu wygląda wtedy, jakby się zawiesiło: to normalne, nie przerywaj go. Gdy nikt nie ma otwartego utworu
+(sama strona startowa się nie liczy), wszystko dzieje się od razu. Domyślnie jest 10 minut (`COOKER_UPDATE_MINUTES`, od 5 do 30). Nie używaj `docker kill`, `docker rm -f` ani `-t 0`:
 tylko one odcinają ludzi bez ostrzeżenia, tak samo jak restart całego serwera.
 
 Przed restartem całego serwera najpierw `docker compose -f deploy/docker-compose.yml stop`. Samo ostrzeżenie:

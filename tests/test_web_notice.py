@@ -86,7 +86,9 @@ class StopTest(unittest.TestCase):
         self.assertIsNone(notice.left(self.folder.name))  # the new server does not count down to an update that has been done
 
     def test_somebody_there(self):
-        self.app.state.heard = time.monotonic()
+        people = self.app.state.people
+        people.heard("a", True)
+        people.heard("b", False)
         pause = threading.Event().wait  # time.sleep is made short below, for everybody
         with mock.patch("cooker.web.notice.time.sleep", lambda s, real=time.sleep: real(0.01)):
             self.server.handle_exit(signal.SIGTERM, None)
@@ -97,10 +99,33 @@ class StopTest(unittest.TestCase):
             pause(0.3)
             self.assertFalse(self.server.should_exit)
             self.assertAlmostEqual(notice.left(self.folder.name), 600, delta=5)
-            self.app.state.heard = -1e9  # everybody has gone
+            people.heard("b", True)
+            people.left("a")
+            people.working["a"] -= people.REFRESH
+            pause(0.3)
+            self.assertFalse(self.server.should_exit)  # b still works
+            people.heard("b", False)  # only looks at the first screen
             pause(0.3)
             self.assertTrue(self.server.should_exit)
             self.assertIsNone(notice.left(self.folder.name))
+
+    def test_nothing_open(self):
+        self.app.state.people.heard("a", False)
+        with mock.patch("cooker.web.notice.time.sleep", lambda s, real=time.sleep: real(0.01)):
+            self.server.handle_exit(signal.SIGTERM, None)
+            threading.Event().wait(0.3)
+        self.assertTrue(self.server.should_exit)
+
+    def test_closing_and_refreshing(self):
+        people = self.app.state.people
+        people.heard("a", True)
+        people.left("a")
+        self.assertTrue(people.somebody_works())  # perhaps only a refresh
+        people.heard("new", True)
+        people.working["a"] -= people.REFRESH
+        self.assertTrue(people.somebody_works())
+        people.heard("new", False)
+        self.assertFalse(people.somebody_works())
 
     def test_time_cannot_be_set_too_short(self):
         for given, real in (("0", 5), ("1", 5), ("12", 12), ("500", 30), ("", 10)):

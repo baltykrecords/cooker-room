@@ -38,7 +38,7 @@ export class About {
     const first = this.data.history.findIndex((v) => v.version === this.data.first_web);
     return this.data.history.map(({ version, date, items }, i) => [
       i === first + 1 ? el("p", { class: "era", raw: say(this.data.before_web) }) : null,
-      el("section", {}, el("h3", {}, el("span", { raw: version }), i === 0 ? el("span", { class: "now", text: "this version" }) : null, el("small", { raw: day(date) })),
+      el("section", {}, el("h3", {}, el("span", { raw: version }), i === 0 ? el("span", { class: "now", text: "this version" }) : null, date ? el("small", { raw: day(date) }) : null),
         el("ul", {}, items.map((item) => el("li", { raw: say(item) })))),
     ]);
   }

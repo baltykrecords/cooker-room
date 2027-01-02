@@ -49,6 +49,7 @@ class App {
     this.inFile = false; // the show was saved to a file or opened from one
     this.savedForThem = false; // that file was saved by the page, not by the person
     this.rescue = new Rescue(this);
+    this.page = Math.random().toString(36).slice(2); // tells open pages apart
     this.warning = ""; // time left to an update, for the title of the tab
   }
 
@@ -139,7 +140,7 @@ class App {
       // a hidden page asks less often, but still hears about an update
       if (!document.hidden || round % 4 === 0) {
         try {
-          this.line = await this.json("api/queue", undefined, "GET", AbortSignal.timeout(8000));
+          this.line = await this.json(`api/queue?page=${this.page}&work=${this.map || this.busy() ? 1 : 0}`, undefined, "GET", AbortSignal.timeout(8000));
           const words = lineWords(this.line);
           setText(this.queueNote, lineWords(this.line, true));
           put(this.queueNote, "title", `${words}. Tracks are analyzed one at a time, in the order they arrive.`);
@@ -235,6 +236,8 @@ class App {
     addEventListener("beforeunload", (ev) => {
       if (!this.leaving && this.view?.dirty && this.map) ev.preventDefault();
     });
+    // an update need not wait for a closed page
+    addEventListener("pagehide", () => { fetch(`api/leave?page=${this.page}`, { method: "POST", keepalive: true, headers: { "X-Cooker": "1" } }).catch(() => {}); });
   }
 
   volumeSlider() {

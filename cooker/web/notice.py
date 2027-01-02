@@ -3,7 +3,7 @@
 python -m cooker.web.notice 10      the app will be updated in 10 minutes (5 to 30)
 python -m cooker.web.notice off     it will not
 
-Nobody has to remember it: whoever stops or replaces the server while people have the page open, the server gives the warning
+Nobody has to remember it: whoever stops or replaces the server while people have a track open, the server gives the warning
 itself and goes on working until the time is up (see Server below).
 
 The server and this command share one small file in the data folder, so nothing has to be restarted to warn people."""
@@ -59,22 +59,50 @@ def minutes():
     return max(SHORTEST, min(LONGEST, float(os.environ.get("COOKER_UPDATE_MINUTES") or 10)))
 
 
+class Presence:
+    """Which pages are open, and which of them have a track open or being analysed: only those are worth waiting for."""
+    SILENT = 150   # seconds without a word after which a page is gone; one in the background speaks once a minute
+    REFRESH = 20   # a page that is closing may only be reloading
+
+    def __init__(self):
+        self.seen, self.working = -1e9, {}
+        self.lock = threading.Lock()
+
+    def heard(self, page, work):
+        now = time.monotonic()
+        with self.lock:
+            self.seen = now
+            self.working = {k: until for k, until in self.working.items() if until > now and k != page}
+            if work and len(self.working) < 1000:
+                self.working[page] = now + self.SILENT
+
+    def left(self, page):
+        with self.lock:
+            if page in self.working:
+                self.working[page] = min(self.working[page], time.monotonic() + self.REFRESH)
+
+    def somebody_works(self):
+        now = time.monotonic()
+        with self.lock:
+            return any(until > now for until in self.working.values())
+
+    def somebody_looks(self):
+        return time.monotonic() - self.seen < self.SILENT
+
+
 class Server(uvicorn.Server):
     """Does not let anybody cut people off. Docker asks a container to stop (an update, a restart, "down") with SIGTERM and
-    waits for stop_grace_period. While somebody has the page open, that time is used for the countdown."""
-    OPEN = 150  # seconds without a word from any page after which nobody is there; a page in the background speaks once a minute
+    waits for stop_grace_period. While somebody has a track open, that time is used for the countdown. It ends as soon as
+    the last of them closes the page."""
 
     def __init__(self, config, app):
         super().__init__(config)
-        self.app, self.stopping = app, False
-
-    def somebody(self):
-        return time.monotonic() - self.app.state.heard < self.OPEN
+        self.app, self.people, self.stopping = app, app.state.people, False
 
     def handle_exit(self, sig, frame):
         if self.stopping and sig == signal.SIGTERM:
             return None  # asking again does not shorten the time
-        if sig != signal.SIGTERM or not self.somebody():  # Ctrl+C in a terminal stops at once
+        if sig != signal.SIGTERM or not self.people.somebody_looks():  # Ctrl+C in a terminal stops at once
             return self._leave(sig, frame)
         self.stopping = True
         threading.Thread(target=self._count_down, args=(sig, frame), daemon=True).start()
@@ -85,12 +113,13 @@ class Server(uvicorn.Server):
         if seconds is None:
             seconds = minutes() * 60
         end = time.time() + seconds
-        print(f"Somebody is using the app. It stops in {seconds / 60:.1f} minutes, and they have been told.", flush=True)
-        while self.somebody() and time.time() < end:
+        if self.people.somebody_works():
+            print(f"Somebody is using the app. It stops in {seconds / 60:.1f} minutes or when they leave.", flush=True)
+        while self.people.somebody_works() and time.time() < end:
             if left(data) is None:  # also after "off": a stop that Docker has asked for cannot be taken back
                 announce(data, (end - time.time()) / 60)
             time.sleep(0.5)
-        if self.somebody():
+        if self.people.somebody_looks():
             announce(data, 0)
             time.sleep(6)  # every open page hears that it is now
         self._leave(sig, frame)

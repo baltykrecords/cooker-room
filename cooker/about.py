@@ -91,12 +91,12 @@ HELP = [
     ]),
 ]
 
-# version, day, what changed. The newest first.
+# version, day ("" when nobody wrote it down), what changed. The newest first.
 HISTORY = [
     ("0.5.2", "2027-01-02", [
-        ("In the browser: a countdown before every update, so you can save your project in time",
-         "Na stronie: odliczanie przed każdą aktualizacją, żeby zdążyć zapisać projekt",
-         "No navegador: contagem regressiva antes de cada atualização, para dar tempo de salvar o projeto"),
+        ("In the browser: a countdown before an update while anybody has a track open, so you can save your project in time",
+         "Na stronie: odliczanie przed aktualizacją, gdy ktoś ma otwarty utwór, żeby zdążyć zapisać projekt",
+         "No navegador: contagem regressiva antes da atualização quando alguém tem uma música aberta, para dar tempo de salvar o projeto"),
         ("Work you did not save is saved as a file just before the update, and the page comes back by itself",
          "Niezapisana praca sama zapisuje się do pliku tuż przed aktualizacją, a strona sama wraca",
          "O trabalho não salvo é salvo em um arquivo pouco antes da atualização, e a página volta sozinha"),
@@ -157,9 +157,9 @@ HISTORY = [
         ("The lights follow songs that change tempo", "Światła nadążają za utworami, które zmieniają tempo", "As luzes acompanham músicas que mudam de andamento"),
     ]),
     ("0.3.7", "2026-12-31", [
-        ("The first version in the browser: Polish, English and Portuguese, with a queue",
-         "Pierwsza wersja w przeglądarce: po polsku, angielsku i portugalsku, z kolejką",
-         "A primeira versão no navegador: em polonês, inglês e português, com fila"),
+        ("Back in the browser, with nothing to install: on our server, in Polish, English and Portuguese, with a queue",
+         "Znowu w przeglądarce, bez instalowania: na naszym serwerze, po polsku, angielsku i portugalsku, z kolejką",
+         "De volta ao navegador, sem instalar nada: no nosso servidor, em polonês, inglês e português, com fila"),
         ("The pre-chorus is recognised", "Rozpoznawanie pre-chorusu", "O pré-refrão é reconhecido"),
     ]),
     ("0.3.6", "2026-12-31", [
@@ -184,15 +184,45 @@ HISTORY = [
          "As luzes seguem notas, sílabas cantadas, o baixo e as pausas"),
     ]),
     ("0.3.2", "2026-12-29", [
-        ("The oldest version we keep a description of: finding beats, instruments, chords and parts of the song, editing on a timeline, checking and repairing the show, export to the game",
-         "Najstarsza wersja, której opis mamy: wykrywanie rytmu, instrumentów, akordów i części utworu, edycja na osi czasu, sprawdzanie i naprawianie show, eksport do gry",
-         "A versão mais antiga de que temos a descrição: detecção de batidas, instrumentos, acordes e partes da música, edição na linha do tempo, verificação e reparo do show, exportação para o jogo"),
+        ("Livelier shows: the energy is matched to the song, up to Peak, when the whole room swings on the kick",
+         "Żywsze show: energia dopasowana do utworu, aż do Peak, gdy całe pomieszczenie buja się w rytm stopy",
+         "Shows mais vivos: a energia combina com a música, até o Peak, quando a sala inteira balança com o bumbo"),
+        ("Show quality finds empty and repetitive places and repairs them",
+         "Jakość show znajduje puste i powtarzalne miejsca i je naprawia",
+         "Qualidade do show encontra trechos vazios e repetitivos e os corrige"),
+    ]),
+    ("0.3.1", "", [
+        ("Instruments over the whole song: piano, synths, guitar, strings, and when each comes in",
+         "Instrumenty w całym utworze: pianino, syntezatory, gitara, smyczki, i kiedy które wchodzą",
+         "Instrumentos ao longo da música: piano, sintetizadores, guitarra, cordas, e quando cada um entra"),
+    ]),
+    ("0.3", "", [
+        ("A program for a computer instead of a web page",
+         "Program na komputer zamiast strony w przeglądarce",
+         "Um programa para computador em vez de uma página"),
+        ("Machine learning finds the beat and separates the vocals, drums and bass",
+         "Uczenie maszynowe znajduje rytm i oddziela wokal, perkusję i bas",
+         "Aprendizado de máquina encontra a batida e separa a voz, a bateria e o baixo"),
+        ("Projects can be saved and opened again", "Projekty można zapisać i otworzyć ponownie", "Projetos podem ser salvos e abertos de novo"),
+    ]),
+    ("0.2", "", [
+        ("Kick, snare and hi-hats are told apart, and calmer shows use palettes instead of random colours",
+         "Rozróżnianie stopy, werbla i talerzy, a spokojniejsze show trzyma się palety zamiast przypadkowych kolorów",
+         "Bumbo, caixa e chimbal são distinguidos, e shows mais calmos seguem paletas em vez de cores ao acaso"),
+        ("A timeline for editing parts, effects and colours by hand",
+         "Oś czasu do ręcznej edycji części, efektów i kolorów",
+         "Uma linha do tempo para editar partes, efeitos e cores à mão"),
+    ]),
+    ("0.1", "", [
+        ("The beginning: a simple web page that guessed the tempo and loudness of a song and made a preset to paste into the game",
+         "Początek: prosta strona, która szacowała tempo i głośność utworu i robiła z tego preset do wklejenia w grze",
+         "O começo: uma página simples que estimava o andamento e o volume da música e criava um preset para colar no jogo"),
     ]),
 ]
 FIRST_WEB = "0.3.7"  # older ones were only a program for a computer
 BEFORE_WEB = (
-    "Earlier: only a program for a computer. It already listened to songs, built the show and exported it to the game, but everyone had to install it.",
-    "Wcześniej: tylko program na komputer. Już wtedy słuchał utworów, układał show i eksportował je do gry, ale każdy musiał go sobie zainstalować.",
+    "Versions 0.3 to 0.3.6 were only a program for a computer, and everyone had to install it.",
+    "Wersje od 0.3 do 0.3.6 były tylko programem na komputer i każdy musiał go sobie zainstalować.",
     "Antes: só um programa para computador. Já ouvia as músicas, montava o show e o exportava para o jogo, mas cada pessoa precisava instalá-lo.")
 
 ABOUT = [
