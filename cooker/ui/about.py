@@ -17,9 +17,9 @@ def pages():
                     + "</table>" for part in data["help"])
     history = []
     for i, entry in enumerate(data["history"]):
-        day = date.fromisoformat(entry["date"]) if entry["date"] else None
+        day = date.fromisoformat(entry["date"])
         now = "  ·  this version" if i == 0 else ""
-        history.append(f"<h3>{entry['version']} <span class='day'>&nbsp; {f'{day.day} {day:%B %Y}' if day else ''}{now}</span></h3><ul>"
+        history.append(f"<h3>{entry['version']} <span class='day'>&nbsp; {day.day} {day:%B %Y}{now}</span></h3><ul>"
                        + "".join(f"<li>{text(item)}</li>" for item in entry["items"]) + "</ul>")
         if entry["version"] == data["first_web"]:
             history.append(f"<hr><p>{text(data['before_web'])}</p>")

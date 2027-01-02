@@ -103,26 +103,26 @@ Dopóki klub nie jest wydany, wersje mają numery 0.x. Wcześniejsze miały te s
 - Najstarsza wersja, której kod jest w tym repozytorium
 
 ## 0.3.1
-Wtedy 3.1 · sprzed tego repozytorium
+29 grudnia 2026 · wtedy 3.1 · sprzed tego repozytorium
 
 - Instrumenty w całym utworze (pianino, syntezatory, gitara, smyczki) i kiedy które wchodzą
 - Ścieżki instrumentów na osi czasu; kliknięcie pokazuje, dlaczego coś zostało rozpoznane
 
-## 0.3
-Wtedy 3.0 · sprzed tego repozytorium
+## 0.3.0
+29 grudnia 2026 · wtedy 3.0 · sprzed tego repozytorium
 
 - Program na komputer zamiast strony
 - Uderzenia z Beat This!, wokal, perkusja i bas rozdzielane przez Spleetera
 - Pliki projektów; format presetu bez zmian
 
-## 0.2
-Wtedy 2.0 · sprzed tego repozytorium
+## 0.2.0
+29 grudnia 2026 · wtedy 2.0 · sprzed tego repozytorium
 
 - Jedna strona HTML działająca w przeglądarce
 - Rozróżnianie stopy, werbla i talerzy; show w czterech poziomach, od nastroju po duże momenty
 - Palety, gęstość, oś czasu, edycja ręczna, format presetu 3
 
-## 0.1
-Pierwszy analizator · sprzed tego repozytorium
+## 0.1.0
+29 grudnia 2026 · pierwszy analizator · sprzed tego repozytorium
 
 - Strona, która z tempa, głośności oraz niskich, średnich i wysokich dźwięków robiła preset do gry

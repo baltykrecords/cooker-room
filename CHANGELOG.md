@@ -103,26 +103,26 @@ Until the club is released, versions are numbered 0.x. Earlier ones had the same
 - The oldest version with code in this repository
 
 ## 0.3.1
-Named 3.1 · before this repository
+29 Dec 2026 · named 3.1 · before this repository
 
 - Instruments over the whole song (piano, synths, guitar, strings) and when each comes in
 - Instrument lanes on the timeline; a click shows why something was recognised
 
-## 0.3
-Named 3.0 · before this repository
+## 0.3.0
+29 Dec 2026 · named 3.0 · before this repository
 
 - A desktop program instead of a web page
 - Beats from Beat This!, vocals, drums and bass separated with Spleeter
 - Project files; the preset format stayed the same
 
-## 0.2
-Named 2.0 · before this repository
+## 0.2.0
+29 Dec 2026 · named 2.0 · before this repository
 
 - One HTML page working in the browser
 - Kick, snare and hi-hats told apart; shows in four levels, from atmosphere to big moments
 - Palettes, density, timeline, editing by hand, preset format 3
 
-## 0.1
-The first analyzer · before this repository
+## 0.1.0
+29 Dec 2026 · the first analyzer · before this repository
 
 - A web page: tempo, loudness and low, middle and high sounds turned into a preset for the game

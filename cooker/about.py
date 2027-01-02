@@ -91,7 +91,7 @@ HELP = [
     ]),
 ]
 
-# version, day ("" when nobody wrote it down), what changed. The newest first.
+# version, day, what changed. The newest first.
 HISTORY = [
     ("0.5.2", "2027-01-02", [
         ("In the browser: a countdown before an update while anybody has a track open, so you can save your project in time",
@@ -191,12 +191,12 @@ HISTORY = [
          "Jakość show znajduje puste i powtarzalne miejsca i je naprawia",
          "Qualidade do show encontra trechos vazios e repetitivos e os corrige"),
     ]),
-    ("0.3.1", "", [
+    ("0.3.1", "2026-12-29", [
         ("Instruments over the whole song: piano, synths, guitar, strings, and when each comes in",
          "Instrumenty w całym utworze: pianino, syntezatory, gitara, smyczki, i kiedy które wchodzą",
          "Instrumentos ao longo da música: piano, sintetizadores, guitarra, cordas, e quando cada um entra"),
     ]),
-    ("0.3", "", [
+    ("0.3.0", "2026-12-29", [
         ("A program for a computer instead of a web page",
          "Program na komputer zamiast strony w przeglądarce",
          "Um programa para computador em vez de uma página"),
@@ -205,7 +205,7 @@ HISTORY = [
          "Aprendizado de máquina encontra a batida e separa a voz, a bateria e o baixo"),
         ("Projects can be saved and opened again", "Projekty można zapisać i otworzyć ponownie", "Projetos podem ser salvos e abertos de novo"),
     ]),
-    ("0.2", "", [
+    ("0.2.0", "2026-12-29", [
         ("Kick, snare and hi-hats are told apart, and calmer shows use palettes instead of random colours",
          "Rozróżnianie stopy, werbla i talerzy, a spokojniejsze show trzyma się palety zamiast przypadkowych kolorów",
          "Bumbo, caixa e chimbal são distinguidos, e shows mais calmos seguem paletas em vez de cores ao acaso"),
@@ -213,7 +213,7 @@ HISTORY = [
          "Oś czasu do ręcznej edycji części, efektów i kolorów",
          "Uma linha do tempo para editar partes, efeitos e cores à mão"),
     ]),
-    ("0.1", "", [
+    ("0.1.0", "2026-12-29", [
         ("The beginning: a simple web page that guessed the tempo and loudness of a song and made a preset to paste into the game",
          "Początek: prosta strona, która szacowała tempo i głośność utworu i robiła z tego preset do wklejenia w grze",
          "O começo: uma página simples que estimava o andamento e o volume da música e criava um preset para colar no jogo"),
@@ -221,8 +221,8 @@ HISTORY = [
 ]
 FIRST_WEB = "0.3.7"  # older ones were only a program for a computer
 BEFORE_WEB = (
-    "Versions 0.3 to 0.3.6 were only a program for a computer, and everyone had to install it.",
-    "Wersje od 0.3 do 0.3.6 były tylko programem na komputer i każdy musiał go sobie zainstalować.",
+    "Versions 0.3.0 to 0.3.6 were only a program for a computer, and everyone had to install it.",
+    "Wersje od 0.3.0 do 0.3.6 były tylko programem na komputer i każdy musiał go sobie zainstalować.",
     "Antes: só um programa para computador. Já ouvia as músicas, montava o show e o exportava para o jogo, mas cada pessoa precisava instalá-lo.")
 
 ABOUT = [
