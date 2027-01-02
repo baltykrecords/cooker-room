@@ -2,7 +2,7 @@
 
 Every text is (English, Polish, Brazilian Portuguese). The desktop app is in English; the page shows the language chosen
 there. Names of buttons are written as they are in that language. A new version needs an entry here and in CHANGELOG."""
-from . import __version__
+from . import __version__, manual
 
 WEB, DESKTOP = "web", "desktop"
 
@@ -100,6 +100,9 @@ HISTORY = [
         ("Work you did not save is saved as a file just before the update, and the page comes back by itself",
          "Niezapisana praca sama zapisuje się do pliku tuż przed aktualizacją, a strona sama wraca",
          "O trabalho não salvo é salvo em um arquivo pouco antes da atualização, e a página volta sozinha"),
+        ("Help describes every function, with a search",
+         "Pomoc opisuje wszystkie funkcje i ma wyszukiwarkę",
+         "A ajuda descreve todas as funções e tem uma busca"),
         ("If you still did not save, the page shows the code of your preset to copy, and can open the show again",
          "Kto mimo to nie zapisał, zobaczy kod presetu do skopiowania i może otworzyć swoje show z powrotem",
          "Se mesmo assim você não salvou, a página mostra o código do preset para copiar e pode abrir o show de novo"),
@@ -219,19 +222,19 @@ HISTORY = [
          "O começo: uma página simples que estimava o andamento e o volume da música e criava um preset para colar no jogo"),
     ]),
 ]
-FIRST_WEB = "0.3.7"  # older ones were only a program for a computer
+FIRST_WEB = "0.3.7"  # older ones everybody ran on their own
 BEFORE_WEB = (
-    "Versions 0.3.0 to 0.3.6 were only a program for a computer, and everyone had to install it.",
-    "Wersje od 0.3.0 do 0.3.6 były tylko programem na komputer i każdy musiał go sobie zainstalować.",
-    "Antes: só um programa para computador. Já ouvia as músicas, montava o show e o exportava para o jogo, mas cada pessoa precisava instalá-lo.")
+    "Before 0.3.7 everybody ran the analyzer on their own: first as a page opened from a file (0.1 and 0.2), then as a program to install. Since 0.3.7 it has been a proper web app, too.",
+    "Przed 0.3.7 każdy uruchamiał analizator sam u siebie: najpierw jako stronę otwieraną z pliku (0.1 i 0.2), potem jako program do zainstalowania. Od 0.3.7 jest też prawdziwą aplikacją internetową.",
+    "Antes da 0.3.7, cada pessoa usava o analisador por conta própria: primeiro como uma página aberta de um arquivo (0.1 e 0.2), depois como um programa para instalar. Desde a 0.3.7 ele também é um aplicativo web de verdade.")
 
 ABOUT = [
     (("Give it a song and get a light show for Cooker Room, our club in Roblox. The app picks out the rhythm, the instruments and the parts of the song, and builds lights, lasers, fire and special effects around them. You can change everything and then move the show to the game.",
       "Wrzucasz utwór i dostajesz gotowe show świetlne do Cooker Roomu, naszego klubu w Robloxie. Aplikacja wychwytuje rytm, instrumenty i części utworu, a potem układa do nich światła, lasery, ogień i efekty specjalne. Wszystko możesz zmienić po swojemu, a na koniec przenieść do gry.",
       "Você envia uma música e recebe um show de luzes pronto para o Cooker Room, o nosso clube no Roblox. O app identifica o ritmo, os instrumentos e as partes da música e monta luzes, lasers, fogo e efeitos especiais em torno deles. Você pode mudar tudo e depois levar o show para o jogo."),),
-    (("At first it was only a program for a computer. Now it works in the browser, too, and a project saved in one opens in the other.",
-      "Na początku był to tylko program na komputer. Dziś działa też w przeglądarce, a projekt zapisany w jednej wersji otworzysz w drugiej.",
-      "No começo era só um programa para computador. Hoje também funciona no navegador, e um projeto salvo em uma versão abre na outra."),),
+    (("At first everybody ran it on their own computer. Now it works in the browser, too, and a project saved in one opens in the other.",
+      "Na początku każdy uruchamiał ją na własnym komputerze. Dziś działa też w przeglądarce, a projekt zapisany w jednej wersji otworzysz w drugiej.",
+      "No começo, cada pessoa o usava no próprio computador. Hoje também funciona no navegador, e um projeto salvo em uma versão abre na outra."),),
     (("We need your music only for the analysis. It disappears from our server within an hour, or as soon as you open another track.",
       "Twojej muzyki potrzebujemy tylko do analizy. Znika z naszego serwera najpóźniej po godzinie albo od razu, gdy otworzysz inny utwór.",
       "Precisamos da sua música só para a análise. Ela some do nosso servidor em até uma hora, ou assim que você abre outra música."), WEB),
@@ -256,6 +259,7 @@ def content(where):
     return {
         "version": __version__, "first_web": FIRST_WEB, "before_web": BEFORE_WEB,
         "help": [{"title": title, "rows": [row[:2] for row in rows if here(row, 2)]} for title, rows in HELP],
+        "manual": manual.chapters(where),
         "history": [{"version": v, "date": day, "items": items} for v, day, items in HISTORY],
         "about": [row[0] for row in ABOUT if here(row, 1)],
     }

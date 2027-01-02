@@ -1,11 +1,12 @@
 // Help, version history and a few words about the app, in one window. The texts come from cooker/about.py.
-import { language, onLanguage } from "./i18n.js";
+import { language, onLanguage, tr } from "./i18n.js";
 import { el } from "./util.js";
 import { button, dialog } from "./widgets.js";
 
 const SEEN = "cooker.version_seen";
-const TABS = [["help", "How to use"], ["history", "What changed"], ["about", "About the app"]];
+const TABS = [["help", "How to use"], ["manual", "All functions"], ["history", "What changed"], ["about", "About the app"]];
 const say = (text) => text[{ en: 0, pl: 1, pt: 2 }[language()]];
+const plain = (text) => text.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replaceAll("ł", "l");
 const day = (iso) => new Date(`${iso}T12:00`).toLocaleDateString({ en: "en-GB", pl: "pl-PL", pt: "pt-BR" }[language()], { day: "numeric", month: "long", year: "numeric" });
 
 export class About {
@@ -32,6 +33,39 @@ export class About {
   help() {
     return this.data.help.map(({ title, rows }) => el("section", {}, el("h3", { raw: say(title) }),
       el("dl", {}, rows.map(([name, text]) => [el("dt", { raw: say(name) }), el("dd", { raw: say(text) })]))));
+  }
+
+  // every function, in chapters that open; the search looks in names and descriptions
+  manual() {
+    const parts = (text) => text.split(/\{([^}]+)\}/).map((part, i) => el(i % 2 ? "b" : "span", { raw: i % 2 ? tr(part) : part }));
+    const name = (n) => (typeof n === "string" ? n.split("|").map(tr).join(", ") : say(n));
+    const chapters = this.data.manual.map(({ title, rows }) => {
+      const lines = rows.map(([n, text]) => {
+        const nodes = [el("dt", { raw: name(n) }), el("dd", {}, parts(say(text)))];
+        return { nodes, words: plain(nodes.map((node) => node.textContent).join(" ")) };
+      });
+      const box = el("details", {}, el("summary", { raw: name(title) }), el("dl", {}, lines.flatMap((l) => l.nodes)));
+      return { box, lines, title: plain(name(title)) };
+    });
+    const nothing = el("p", { text: "Nothing found. Try another word.", hidden: true });
+    const search = el("input", { type: "search", placeholder: "Search the functions", "aria-label": "Search the functions" });
+    search.addEventListener("input", () => {
+      const words = plain(search.value).split(/\s+/).filter(Boolean).map((w) => (w.length > 5 ? w.slice(0, -2) : w)); // endings change
+      const has = (text) => words.every((w) => text.includes(w));
+      for (const { box, lines, title } of chapters) {
+        const whole = has(title);
+        let any = false;
+        for (const { nodes, words: text } of lines) {
+          const shown = whole || has(text);
+          for (const node of nodes) node.hidden = !shown;
+          any ||= shown;
+        }
+        box.hidden = !any;
+        box.open = any && words.length > 0;
+      }
+      nothing.hidden = chapters.some((c) => !c.box.hidden);
+    });
+    return [search, nothing, chapters.map((c) => c.box)];
   }
 
   history() {

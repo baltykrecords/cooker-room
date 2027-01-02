@@ -30,6 +30,7 @@ Instrukcja używa nazw angielskich, bo takie ma program na komputer i gra. Na st
 | Export preset | Eksportuj preset |
 | Help and info | Pomoc i informacje |
 | How to use | Jak używać |
+| All functions | Wszystkie funkcje |
 | What changed | Historia wersji |
 | About the app | O aplikacji |
 | Mode | Tryb |

@@ -3,7 +3,7 @@ import re
 import unittest
 from pathlib import Path
 
-from cooker import __version__, about
+from cooker import __version__, about, manual
 
 ROOT = Path(__file__).resolve().parent.parent
 
@@ -33,6 +33,16 @@ class AboutTexts(unittest.TestCase):
             for text in found:
                 self.assertEqual(len(text), 3, text)
                 self.assertTrue(all(text), text)
+
+    def test_every_tab_is_described(self):
+        page = (ROOT / "cooker/web/static/panels.js").read_text(encoding="utf-8")
+        tabs = re.findall(r'"([^"]+)"', re.search(r"TABS = \[(.*?)\]", page)[1])
+        self.assertEqual(len(tabs), 11)
+        self.assertLessEqual(set(tabs), {title for title, _rows in manual.CHAPTERS if isinstance(title, str)})
+        for _title, rows in manual.CHAPTERS:
+            for row in rows:
+                marks = [re.findall(r"\{[^}]*\}", text) for text in row[1]]
+                self.assertEqual(sorted(marks[0]), sorted(marks[2]), row[0])
 
     def test_no_link_to_the_source(self):
         self.assertNotIn("github", str(about.content(about.WEB)).lower())

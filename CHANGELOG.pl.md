@@ -9,6 +9,7 @@ Dopóki klub nie jest wydany, wersje mają numery 0.x. Wcześniejsze miały te s
 
 - Na stronie: gdy ktoś ma otwarty utwór, przed aktualizacją pojawia się ostrzeżenie z odliczaniem i przyciskiem zapisu projektu
 - Niezapisana praca sama zapisuje się do pliku tuż przed aktualizacją, a strona po niej sama wraca
+- **Help and info → All functions** opisuje wszystko, co jest w aplikacji, z wyszukiwarką, na stronie w trzech językach
 - Kto mimo to nie zapisał, zobaczy okno z kodem presetu do skopiowania i może otworzyć swoje show z powrotem
 - Serwer sam czeka z aktualizacją, gdy ktoś ma otwarty utwór, niezależnie od tego, kto i jak ją robi; rusza od razu, gdy ostatnia taka osoba wyjdzie
 

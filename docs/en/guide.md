@@ -32,7 +32,7 @@ On the first start the program offers a short **tutorial**. You can **Skip** it 
 | **Save project** | Saves the analysis, the show, the settings and your changes. |
 | **Import preset** | Loads a finished preset (versions 1–4) for editing. Open the same song first. Switches to Manual assisted. |
 | **Export preset** | Shows a validation report, then **Copy for the game** (clipboard) or **Save to file**. Any ERROR blocks the export. |
-| **Help and info** | Three pages: **How to use** (shortcuts and answers to common problems), **What changed** (every version) and **About the app**. The tutorial starts from here, too. |
+| **Help and info** | Four pages: **How to use** (shortcuts and answers to common problems), **All functions** (every function, with a search), **What changed** (every version) and **About the app**. The tutorial starts from here, too. |
 | Version number | In the browser, in the top right corner. A dot means there is something new; click it to read what. |
 | **Mode** | **Professional** (default) and **Automatic** (almost the same, a slightly calmer ceiling and tubes): the program builds the whole show. **Manual assisted**: the program only suggests; suggestions do not reach the game until you accept them (**Keep suggestion** / **Keep all**). |
 | **Palette** | The song's main colours (the choruses wear them). **Auto (per song)** picks them for the track. |

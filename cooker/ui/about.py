@@ -1,12 +1,13 @@
 """Help, version history and a few words about the app. The texts come from cooker/about.py (cooker/web/static/about.js)."""
 from datetime import date
+import re
 from html import escape
 
 from PySide6.QtWidgets import QDialog, QHBoxLayout, QPushButton, QTabWidget, QTextBrowser, QVBoxLayout
 
 from .. import about
 
-TABS = ("How to use", "What changed", "About the app")
+TABS = ("How to use", "All functions", "What changed", "About the app")
 STYLE = "<style>h3{color:#ffb347;margin-top:16px;margin-bottom:4px} td{padding:3px 14px 3px 0} .day{color:#b59c8d;font-weight:normal;font-size:12px}</style>"
 
 
@@ -15,6 +16,9 @@ def pages():
     text = lambda t: escape(t[0])
     help_ = "".join(f"<h3>{text(part['title'])}</h3><table>" + "".join(f"<tr><td width='170'><b>{text(name)}</b></td><td>{text(body)}</td></tr>" for name, body in part["rows"])
                     + "</table>" for part in data["help"])
+    name = lambda n: escape(", ".join(n.split("|"))) if isinstance(n, str) else text(n)
+    manual = "".join(f"<h3>{name(part['title'])}</h3><table>" + "".join(
+        f"<tr><td width='190'><b>{name(n)}</b></td><td>{re.sub(r'{([^}]+)}', r'<b>\1</b>', text(body))}</td></tr>" for n, body in part["rows"]) + "</table>" for part in data["manual"])
     history = []
     for i, entry in enumerate(data["history"]):
         day = date.fromisoformat(entry["date"])
@@ -23,7 +27,7 @@ def pages():
                        + "".join(f"<li>{text(item)}</li>" for item in entry["items"]) + "</ul>")
         if entry["version"] == data["first_web"]:
             history.append(f"<hr><p>{text(data['before_web'])}</p>")
-    return STYLE + help_, STYLE + "".join(history), STYLE + "".join(f"<p>{text(t)}</p>" for t in data["about"])
+    return STYLE + help_, STYLE + manual, STYLE + "".join(history), STYLE + "".join(f"<p>{text(t)}</p>" for t in data["about"])
 
 
 class About(QDialog):

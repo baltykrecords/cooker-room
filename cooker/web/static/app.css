@@ -17,7 +17,7 @@ button:disabled { color: #776055; cursor: default; }
 button.primary { background: #ff4d00; border-color: #ff4d00; color: #140400; }
 button.primary:hover:enabled { background: #ff7a32; }
 button.primary:disabled { background: #4a1a06; color: #a08070; }
-input[type=text], input[type=number], input[type=password], select, textarea { background: #120806; border: 1px solid #5a2008; border-radius: 8px; padding: 4px 7px; min-width: 0; }
+input[type=text], input[type=search], input[type=number], input[type=password], select, textarea { background: #120806; border: 1px solid #5a2008; border-radius: 8px; padding: 4px 7px; min-width: 0; }
 input[type=number] { width: 100px; }
 :focus-visible { outline: 2px solid #ffb27a; outline-offset: 0; }
 ::selection { background: #ff4d00; color: #140400; }
@@ -169,6 +169,13 @@ dialog.about[open] { display: flex; flex-direction: column; }
 .aboutpage dl { display: grid; grid-template-columns: 190px 1fr; gap: 7px 16px; margin: 0; }
 .aboutpage dt { font-weight: 600; }
 .aboutpage dd { margin: 0; color: #d9c6b2; }
+.aboutpage [hidden] { display: none; }
+.aboutpage input[type=search] { width: calc(100% - 4px); margin: 2px 2px 6px; padding: 8px 12px; }
+.aboutpage details { border-bottom: 1px solid #3a1606; }
+.aboutpage summary { padding: 9px 2px; font-size: 15px; font-weight: 600; color: #ffb347; cursor: pointer; }
+.aboutpage summary:hover { color: #ffd08a; }
+.aboutpage details dl { padding: 2px 0 16px; }
+.aboutpage dd b { font-weight: 600; color: #fff1e0; }
 .aboutpage ul { margin: 0; padding-left: 18px; color: #d9c6b2; }
 .aboutpage li + li { margin-top: 3px; }
 .aboutpage .era { margin: 22px 0 4px; padding-top: 14px; border-top: 1px solid #7a2a08; }

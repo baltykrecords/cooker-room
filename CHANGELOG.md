@@ -9,6 +9,7 @@ Until the club is released, versions are numbered 0.x. Earlier ones had the same
 
 - In the browser: a warning with a countdown before an update while anybody has a track open, with a button that saves the project
 - Work nobody saved is saved as a file shortly before the update, and the page comes back by itself afterwards
+- **Help and info → All functions** describes everything in the app, with a search, in the browser in three languages
 - If you still did not save, the page shows the code of your preset to copy, and can open the show again
 - The server itself waits while somebody has a track open, whoever does the update and however; it goes on as soon as the last of them leaves
 

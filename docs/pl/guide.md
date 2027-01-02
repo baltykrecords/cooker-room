@@ -32,7 +32,7 @@ z **Help and info**. Program otwiera się od razu na całym ekranie.
 | **Save project** | Zapisuje analizę, pokaz, ustawienia i Twoje zmiany. |
 | **Import preset** | Wczytuje gotowy preset (wersje 1–4) do edycji. Najpierw otwórz tę samą piosenkę. Włącza tryb Manual assisted. |
 | **Export preset** | Pokazuje raport sprawdzenia, potem **Copy for the game** (do schowka) albo **Save to file**. Przy błędach (ERROR) eksport jest zablokowany. |
-| **Help and info** | Trzy strony: **How to use** (skróty i rozwiązania częstych problemów), **What changed** (każda wersja) i **About the app**. Stąd uruchomisz też samouczek. |
+| **Help and info** | Cztery strony: **How to use** (skróty i rozwiązania częstych problemów), **All functions** (każda funkcja, z wyszukiwarką), **What changed** (każda wersja) i **About the app**. Stąd uruchomisz też samouczek. |
 | Numer wersji | Na stronie, w prawym górnym rogu. Kropka oznacza nowości; kliknij, żeby je przeczytać. |
 | **Mode** | **Professional** (domyślny) i **Automatic** (prawie to samo, trochę spokojniejszy sufit i tuby): program układa cały pokaz. **Manual assisted**: program tylko podpowiada, podpowiedzi nie trafiają do gry, dopóki ich nie zatwierdzisz (**Keep suggestion** / **Keep all**). |
 | **Palette** | Główne kolory piosenki (noszą je refreny). **Auto (per song)** dobiera je do utworu. |
