@@ -204,7 +204,7 @@ ABOUT = [
       "Do tworzenia show wykorzystywane są modele uczenia maszynowego. Przy tworzeniu samej aplikacji również korzystaliśmy ze sztucznej inteligencji.",
       "Modelos de aprendizado de máquina são usados para criar os shows. A inteligência artificial também foi usada na criação do próprio app."),),
     (("The app is made by Bałtyk Records, which holds the copyright to it.",
-      "Aplikację tworzy Bałtyk Records i do Bałtyk Records należą prawa autorskie do niej.",
+      "Twórcą aplikacji i właścicielem praw autorskich jest Bałtyk Records.",
       "O app é feito pela Bałtyk Records, que detém os direitos autorais sobre ele."),),
 ]
 
