@@ -9,7 +9,8 @@ Until the club is released, versions are numbered 0.x. Earlier ones had the same
 
 - In the browser: a warning with a countdown before every update, with a button that saves the project
 - Work nobody saved is saved as a file shortly before the update, and the page comes back by itself afterwards
-- `deploy/update.sh` updates the server and warns everybody first
+- If you still did not save, the page shows the code of your preset to copy, and can open the show again
+- The server itself waits before an update while somebody is using the app, whoever does the update and however
 
 ## 0.5.1
 2 Jan 2027

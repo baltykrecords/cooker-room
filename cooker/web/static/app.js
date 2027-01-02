@@ -8,6 +8,7 @@ import { About } from "./about.js";
 import { Notice } from "./notice.js";
 import { Overlay, Tutorial, lineWords } from "./overlay.js";
 import { Player } from "./player.js";
+import { Rescue } from "./rescue.js";
 import { beatPeriod } from "./playback.js";
 import { Stage } from "./stage.js";
 import { Timeline } from "./timeline.js";
@@ -46,6 +47,8 @@ class App {
     this.chain = Promise.resolve();
     this.drawn = "";
     this.inFile = false; // the show was saved to a file or opened from one
+    this.savedForThem = false; // that file was saved by the page, not by the person
+    this.rescue = new Rescue(this);
     this.warning = ""; // time left to an update, for the title of the tab
   }
 
@@ -115,7 +118,7 @@ class App {
     }
     this.tick();
     this.watchLine();
-    Notice.greet(this);
+    this.rescue.offer().then((found) => Notice.greet(this, found));
     onLanguage(() => this.translated());
   }
 
@@ -143,6 +146,7 @@ class App {
           this.queueNote.classList.toggle("busy", !!(this.line.running || this.line.waiting));
           for (const node of document.querySelectorAll(".queueline")) setText(node, words);
           this.notice.heard(this.line);
+          this.rescue.keep(this.line.update !== null);
         } catch { this.notice.lost(); }
       }
       await new Promise((r) => setTimeout(r, 5000));
@@ -541,13 +545,13 @@ class App {
     });
   }
 
-  async analyse(file, project = null) {
+  async analyse(file, project = null, rescued = false) {
     if (this.busy()) return;
     if (!isAudio(file)) return alert("Cooker Room Song Analyzer", "Use WAV, FLAC, OGG or MP3.");
     if (file.size > this.meta.limits.bytes) return alert("Cooker Room Song Analyzer", `The file is larger than ${Math.round(this.meta.limits.bytes / 1048576)} MB.`);
     this.player.pause();
     this.job = "upload";
-    this.pending = { file, project };
+    this.pending = { file, project, rescued };
     this.overlay.working(stem(file.name));
     this.render();
     try {
@@ -599,7 +603,8 @@ class App {
       this.audioFile = this.pending.file;
       this.player.load(this.audioFile);
     } else if (state.audio.on_server) this.player.load(this.session("/audio"));
-    this.inFile = !!this.pending?.project;
+    this.inFile = !!this.pending?.project && !this.pending.rescued;
+    this.savedForThem = false;
     this.pending = null;
     this.apply(state);
     this.timeline.setView(0, Math.min(90000, this.map.track.duration_ms));
@@ -765,13 +770,14 @@ class App {
   // the show as it is now can be opened again from a file
   keptInFile() { return !!this.inFile && !this.view.dirty; }
 
-  async saveProject() {
+  async saveProject(forThem = false) {
     if (!this.map || this.busy()) return;
     try {
       await this.chain;
       await this.fetchDownload("project");
       this.apply(await this.json(this.session(`?rev=${this.rev}`)));
       this.inFile = true;
+      this.savedForThem = forThem === true;
       this.status("Project saved.", 8000);
     } catch (error) { await this.problem(error); }
   }
@@ -787,11 +793,17 @@ class App {
     } catch {
       return alert("Project", "This is not a Cooker project file.");
     }
+    await this.openSaved(project);
+  }
+
+  // the rest of opening a project: its audio is not in the file. True when the show is open.
+  async openSaved(project, rescued = false) {
     const name = String(project.audio || "").split(/[\\/]/).pop();
     const yes = await confirm("Open project", el("p", { text: `Now choose the audio file of this project: ${name}` }), "Choose file", "Cancel");
-    if (!yes) return;
+    if (!yes) return false;
     const audio = await chooseFile(AUDIO.join(","));
-    if (audio) await this.analyse(audio, project);
+    if (audio) await this.analyse(audio, project, rescued);
+    return !!audio && !!this.map;
   }
 
   async importPreset() {
@@ -834,6 +846,7 @@ class App {
   async signOut() {
     if (!(await this.confirmDiscard())) return;
     this.leaving = true;
+    await this.rescue.forget(this.sid);
     try {
       await this.api(this.session(), { method: "DELETE" });
       await this.api("logout", { method: "POST" });

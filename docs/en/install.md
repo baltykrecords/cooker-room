@@ -81,7 +81,7 @@ The same program in a browser, on our server. How to set it up: [deploy/README.m
 | Tracks | Up to 10 minutes and 100 MB, unless the server is set up differently. |
 | Queue | One track is analyzed at a time. You see your place in the line; up to 8 people can wait. |
 | Your music | Sent to the server and deleted from it within an hour, or when you open another track. |
-| Your work | **Save project** downloads a file. The show survives a refresh, but it is lost when you close the tab, after 24 hours without use, and when the server is updated. Before an update a bar at the top counts down, and work you have not saved is saved as a file. |
+| Your work | **Save project** downloads a file. The show survives a refresh, but it is lost when you close the tab, after 24 hours without use, and when the server is updated. Before an update a bar at the top counts down, and work you have not saved is saved as a file. If you still did not save, the page shows the code of your preset to copy when you come back in the same browser. |
 | Your own palettes | Shared with everyone who uses the server. |
 | [Studio Test](game.md#studio-test) | Needs one setting in Roblox Studio. |
 

@@ -130,6 +130,8 @@ canvas.timeline { display: block; width: 100%; touch-action: none; user-select: 
 #notice { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 6px 14px; padding: 7px 12px; background: #ffb347; color: #140400; font-weight: 600; font-variant-numeric: tabular-nums; }
 #notice[hidden] { display: none; }
 dialog.updating { text-align: center; }
+dialog textarea.code { height: 150px; font-family: monospace; word-break: break-all; }
+dialog.rescue .note:empty { display: none; }
 #status { padding: 3px 8px; background: #000; color: #b59c8d; min-height: 23px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
 #overlay { position: absolute; inset: 0; display: flex; overflow: auto; background: linear-gradient(to top, rgba(255, 77, 0, .3), transparent 42%), rgba(0, 0, 0, .9); z-index: 10; }

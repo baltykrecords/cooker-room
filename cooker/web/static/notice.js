@@ -1,6 +1,7 @@
 // Tells people that the app is about to be updated, waits with them and brings the page back afterwards.
 import { setText } from "./i18n.js";
 import { el } from "./util.js";
+import { Rescue } from "./rescue.js";
 import { alert, button } from "./widgets.js";
 
 const FLAG = "cooker.updated_from";
@@ -48,7 +49,7 @@ export class Notice {
       : `The app will be updated in ${clock}. Save your project now, and come back a few minutes later.`);
     this.save.hidden = safe || left === 0;
     this.title(left ? `${clock} · ` : "");
-    if (left <= AUTOSAVE && left > 5 && !safe && !this.saved && !app.busy()) { this.saved = true; app.saveProject(); }
+    if (left <= AUTOSAVE && left > 5 && !safe && !this.saved && !app.busy()) { this.saved = true; app.saveProject(true); }
   }
 
   title(prefix) { this.app.warning = prefix; this.app.title(); }
@@ -56,6 +57,12 @@ export class Notice {
   wait() {
     if (this.curtain) return;
     this.curtain = el("dialog", { class: "updating" }, el("h2", { text: "The app is being updated" }), el("p", { text: "It takes a minute or two. This page will come back by itself." }));
+    const { rescue } = this.app, copy = rescue.needed && rescue.last;
+    if (copy?.preset) {
+      const box = Rescue.code(copy);
+      this.curtain.append(el("p", { text: "You did not save your show. Here is the code of its preset, just in case. This page also keeps a copy." }), box,
+        el("div", { class: "row end" }, button("Copy the code", () => Rescue.copy(box), { primary: true })));
+    }
     this.curtain.addEventListener("cancel", (ev) => ev.preventDefault());
     for (const open of document.querySelectorAll("dialog[open]")) open.close();
     document.body.append(this.curtain);
@@ -70,11 +77,12 @@ export class Notice {
     location.reload();
   }
 
-  static greet(app) {
+  static greet(app, rescued) {
     let before = null;
     try { before = sessionStorage.getItem(FLAG); } catch { /* storage blocked */ }
     if (before === null) return;
     keep(null);
+    if (rescued) return; // that window has already said what happened
     const now = app.meta.about.version;
     alert(now === before ? "The app is back" : `The app is now version ${now}`,
       "If you had a show open, press Open project and choose the file you saved. Click the version number in the corner to see what changed.");

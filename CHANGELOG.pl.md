@@ -9,7 +9,8 @@ Dopóki klub nie jest wydany, wersje mają numery 0.x. Wcześniejsze miały te s
 
 - Na stronie: przed każdą aktualizacją pojawia się ostrzeżenie z odliczaniem i przyciskiem zapisu projektu
 - Niezapisana praca sama zapisuje się do pliku tuż przed aktualizacją, a strona po niej sama wraca
-- `deploy/update.sh` aktualizuje serwer i najpierw wszystkich uprzedza
+- Kto mimo to nie zapisał, zobaczy okno z kodem presetu do skopiowania i może otworzyć swoje show z powrotem
+- Serwer sam czeka z aktualizacją, gdy ktoś korzysta z aplikacji, niezależnie od tego, kto i jak ją robi
 
 ## 0.5.1
 2 stycznia 2027

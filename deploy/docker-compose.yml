@@ -8,6 +8,8 @@ services:
       dockerfile: deploy/Dockerfile
     container_name: cooker_web
     restart: unless-stopped
+    # an update waits while people are working: the app warns them and counts down (COOKER_UPDATE_MINUTES), so this must be longer
+    stop_grace_period: 35m
     ports:
       # only this computer can reach it directly; the reverse proxy adds HTTPS in front
       - "127.0.0.1:${COOKER_PORT:-8020}:8000"
@@ -19,6 +21,7 @@ services:
       COOKER_AUDIO_MINUTES: ${COOKER_AUDIO_MINUTES:-60}
       COOKER_BASE_PATH: ${COOKER_BASE_PATH:-/}
       COOKER_MAX_QUEUE: ${COOKER_MAX_QUEUE:-8}
+      COOKER_UPDATE_MINUTES: ${COOKER_UPDATE_MINUTES:-10}
       COOKER_AWAY_SECONDS: ${COOKER_AWAY_SECONDS:-180}
     volumes:
       - cooker_data:/data   # saved palettes and the sign-in secret; music is deleted within an hour

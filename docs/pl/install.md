@@ -81,7 +81,7 @@ Ten sam program w przeglądarce, na naszym serwerze. Jak go postawić: [deploy/R
 | Utwory | Do 10 minut i 100 MB, chyba że serwer ustawiono inaczej. |
 | Kolejka | Analizowany jest jeden utwór naraz. Widzisz swoje miejsce; czekać może do 8 osób. |
 | Twoja muzyka | Trafia na serwer i znika z niego najpóźniej po godzinie albo gdy otworzysz następny utwór. |
-| Twoja praca | **Zapisz projekt** pobiera plik. Pokaz przetrwa odświeżenie strony, ale przepada, gdy zamkniesz kartę, po 24 godzinach bez używania i przy aktualizacji serwera. Przed aktualizacją pasek u góry odlicza czas, a niezapisana praca sama zapisuje się do pliku. |
+| Twoja praca | **Zapisz projekt** pobiera plik. Pokaz przetrwa odświeżenie strony, ale przepada, gdy zamkniesz kartę, po 24 godzinach bez używania i przy aktualizacji serwera. Przed aktualizacją pasek u góry odlicza czas, a niezapisana praca sama zapisuje się do pliku. Jeśli i tak nie zapiszesz, po powrocie na stronę w tej samej przeglądarce zobaczysz kod presetu do skopiowania. |
 | Własne palety | Widzą je wszyscy, którzy korzystają z serwera. |
 | [Studio Test](game.md#studio-test) | Wymaga jednego ustawienia w Roblox Studio. |
 

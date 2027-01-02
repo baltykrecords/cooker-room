@@ -36,6 +36,12 @@ export const WORDS = {
   "The app is being updated now. This page will come back by itself.": ["Trwa aktualizacja aplikacji. Ta strona sama wróci.", "O app está sendo atualizado agora. Esta página volta sozinha."],
   "The app is being updated": ["Trwa aktualizacja aplikacji", "O app está sendo atualizado"],
   "It takes a minute or two. This page will come back by itself.": ["To potrwa minutę lub dwie. Ta strona sama wróci.", "Leva um ou dois minutos. Esta página volta sozinha."],
+  "Your show was not saved, but it is not lost": ["Twoje show nie zostało zapisane, ale nie przepadło", "Seu show não foi salvo, mas não se perdeu"],
+  "Copy the code": ["Kopiuj kod", "Copiar o código"],
+  "Open this show": ["Otwórz to show", "Abrir este show"],
+  "Done. Your show is safe.": ["Gotowe. Twoje show jest bezpieczne.", "Pronto. Seu show está seguro."],
+  "This show has errors, so it has no preset. Save the project, open it and correct it.": ["To show zawiera błędy, więc nie ma presetu. Zapisz projekt, otwórz go i popraw.", "Este show tem erros, então não tem preset. Salve o projeto, abra-o e corrija."],
+  "You did not save your show. Here is the code of its preset, just in case. This page also keeps a copy.": ["Twoje show nie zostało zapisane. Na wszelki wypadek oto kod jego presetu. Ta strona też trzyma kopię.", "Seu show não foi salvo. Por garantia, aqui está o código do preset dele. Esta página também guarda uma cópia."],
   "The app is back": ["Aplikacja znowu działa", "O app está de volta"],
   "If you had a show open, press Open project and choose the file you saved. Click the version number in the corner to see what changed.": ["Jeśli miałeś otwarte show, naciśnij Otwórz projekt i wybierz zapisany plik. Kliknij numer wersji w rogu, żeby zobaczyć, co się zmieniło.", "Se você tinha um show aberto, clique em Abrir projeto e escolha o arquivo salvo. Clique no número da versão no canto para ver o que mudou."],
   "The app is about to be updated. Open the track again in a few minutes.": ["Aplikacja zaraz zostanie zaktualizowana. Otwórz utwór jeszcze raz za kilka minut.", "O app está prestes a ser atualizado. Abra a música de novo em alguns minutos."],
@@ -340,6 +346,7 @@ WORDS["Photosensitivity warning. Strobes and flashing lights can trigger seizure
 const TIME = "\\d\\d:\\d\\d:\\d\\d\\.\\d{3}";
 // [pattern, Polish, Portuguese]; the marks in braces are explained in i18n.js
 export const PATTERNS = [
+  ["The server was restarted before “(.+)” was saved\\. Copy the code of its preset or save it to a file\\.", "Serwer uruchomił się ponownie, zanim „{1!}” zostało zapisane. Skopiuj kod presetu albo zapisz show do pliku.", "O servidor foi reiniciado antes de “{1!}” ser salvo. Copie o código do preset ou salve em um arquivo."],
   // an update is coming
   ["The app will be updated in ([\\d:]+)\\. Come back a few minutes later\\.", "Aktualizacja aplikacji za {1!}. Wróć kilka minut później.", "O app será atualizado em {1!}. Volte alguns minutos depois."],
   ["The app will be updated in ([\\d:]+)\\. Your project is saved\\. Come back a few minutes later and open it\\.", "Aktualizacja aplikacji za {1!}. Twój projekt jest zapisany. Wróć kilka minut później i go otwórz.", "O app será atualizado em {1!}. O seu projeto está salvo. Volte alguns minutos depois e abra-o."],

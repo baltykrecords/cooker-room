@@ -143,7 +143,8 @@ traci miejsce po `COOKER_AWAY_SECONDS`.
   i krótki opis stanu odtwarzania; trzymany jest ostatni, w pamięci.
 - Wgrana muzyka i rozdzielone ścieżki są usuwane **najpóźniej po godzinie** (`COOKER_AUDIO_MINUTES`), od razu po
   wgraniu kolejnego utworu w tej samej karcie i przy każdym restarcie. Projekt i preset zostają u użytkownika.
-- Otwarte edycje żyją w pamięci: po restarcie kontenera trzeba wczytać zapisany projekt.
+- Otwarte edycje żyją w pamięci: po restarcie kontenera trzeba wczytać zapisany projekt. Kto nie zapisał,
+  zobaczy po powrocie na stronę okno z kodem presetu i projektem (kopia leży w jego przeglądarce do 14 dni).
 - W wolumenie `cooker_data` są tylko własne palety (wspólne dla zespołu) i klucz logowania.
 - Zmiana hasła w `.env` + `up -d` wylogowuje wszystkich.
 - `deploy/.env` nie może trafić do gita ani do paczki ZIP.
@@ -154,13 +155,20 @@ traci miejsce po `COOKER_AWAY_SECONDS`.
 
 ```sh
 cd /home/opc/cooker-room          # podmień pliki (git pull albo nowa paczka), deploy/.env zostaje
-sh deploy/update.sh               # buduje, uprzedza wszystkich 10 minut wcześniej i dopiero wtedy podmienia (sh deploy/update.sh 3: 3 minuty)
+sh deploy/update.sh               # buduje, czeka, aż minie czas na zapisanie pracy, i podmienia (sh deploy/update.sh 20: 20 minut)
 docker image prune -f             # stary obraz, żeby nie zapełniał dysku
 docker compose -f deploy/docker-compose.yml logs --tail 100     # dziennik
 docker compose -f deploy/docker-compose.yml down                # wyłączenie; wolumen zostaje
 ```
 
-Samo ostrzeżenie (np. przed restartem serwera): `docker exec cooker_web python -m cooker.web.notice 10`, odwołanie: `... notice off`.
+**Czekania nie da się pominąć przez nieuwagę.** Pilnuje go sama aplikacja, a nie skrypt: gdy Docker każe jej się wyłączyć
+(`up -d`, `restart`, `stop`, `down`) i ktoś ma otwartą stronę, aplikacja pokazuje mu odliczanie i działa dalej, aż czas minie.
+Polecenie w terminalu wygląda wtedy, jakby się zawiesiło: to normalne, nie przerywaj go. Gdy nikogo nie ma, wszystko dzieje się
+od razu. Domyślnie jest 10 minut (`COOKER_UPDATE_MINUTES`, od 5 do 30). Nie używaj `docker kill`, `docker rm -f` ani `-t 0`:
+tylko one odcinają ludzi bez ostrzeżenia, tak samo jak restart całego serwera.
+
+Przed restartem całego serwera najpierw `docker compose -f deploy/docker-compose.yml stop`. Samo ostrzeżenie:
+`docker exec cooker_web python -m cooker.web.notice 10`, odwołanie: `... notice off`.
 W ostatnich 2 minutach nie da się zacząć nowej analizy. Skrypt zostawia poprzedni obraz jako `cooker-room-cooker_web:previous`.
 
 ## Ustawienia (`deploy/.env`)
@@ -171,6 +179,7 @@ W ostatnich 2 minutach nie da się zacząć nowej analizy. Skrypt zostawia poprz
 | `COOKER_PORT` | 8020 | port na hoście |
 | `COOKER_MAX_MINUTES` | 10 | najdłuższy utwór |
 | `COOKER_MAX_MB` | 100 | największy plik |
+| `COOKER_UPDATE_MINUTES` | 10 | ile minut na zapisanie pracy przed wyłączeniem (5–30) |
 | `COOKER_AUDIO_MINUTES` | 60 | po ilu minutach muzyka znika z serwera |
 | `COOKER_BASE_PATH` | `/` | ścieżka, pod którą proxy udostępnia aplikację |
 | `COOKER_MAX_QUEUE` | 8 | ile analiz może czekać w kolejce |

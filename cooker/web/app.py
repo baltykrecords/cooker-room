@@ -572,7 +572,7 @@ def create_app(config=None):
     failures, failures_lock = [], threading.Lock()
 
     app = FastAPI(title="Cooker Room Song Analyzer", docs_url=None, redoc_url=None, openapi_url=None)
-    app.state.store, app.state.config = store, config
+    app.state.store, app.state.config, app.state.heard = store, config, -1e9
 
     def token(expires):
         return f"{expires}.{hmac.new(key, str(expires).encode(), hashlib.sha256).hexdigest()}"
@@ -697,6 +697,7 @@ def create_app(config=None):
 
     @app.get("/api/queue")
     def get_queue():
+        app.state.heard = time.monotonic()  # somebody has the page open
         return {**store.line(), "update": notice.left(config.data), "boot": boot}
 
     def state(session, rev=None, extra=None):
@@ -830,6 +831,17 @@ def create_app(config=None):
             raise HTTPException(400, "This is not a Cooker project file.") from None
         session.project = saved_project
         return {"audio": str(saved_project.get("audio", "")).replace("\\", "/").rsplit("/", 1)[-1][:200]}
+
+    @app.get("/api/sessions/{sid}/rescue")
+    def rescue(sid: str):
+        """A copy of the show for the browser to keep, in case nobody saves it before the server stops."""
+        session = store.get(sid)
+        editor = session.editor
+        with editor.lock:
+            if not editor.map:
+                raise HTTPException(409, "Open a track first.")
+            return {"rev": editor.rev, "name": editor.map["track"]["name"], "preset": editor.export_report()["preset"],
+                    "project": json.dumps(editor.project_data(f"{editor.map['track']['name']}{session.audio.suffix if session.audio else '.mp3'}"), default=float)}
 
     @app.get("/api/sessions/{sid}/download/{what}")
     def download(sid: str, what: str):

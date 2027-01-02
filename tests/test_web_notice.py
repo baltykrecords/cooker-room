@@ -1,11 +1,14 @@
 """The warning before an update: everybody hears it, no long work starts at the last moment, and it ends by itself."""
 import os
+import signal
 import subprocess
 import sys
 import tempfile
+import time
 import unittest
 from unittest import mock
 
+import uvicorn
 from fastapi.testclient import TestClient
 
 from cooker.web import notice
@@ -64,6 +67,40 @@ class NoticeTest(unittest.TestCase):
         self.assertEqual(run("off"), 0)
         self.assertIsNone(notice.left(self.data))
         self.assertNotEqual(run("soon"), 0)
+        self.assertNotEqual(run("1"), 0)  # too short for anybody to save
+
+
+class StopTest(unittest.TestCase):
+    """Whoever stops the server, people who have the page open get their time."""
+    def setUp(self):
+        self.folder = tempfile.TemporaryDirectory()
+        self.addCleanup(self.folder.cleanup)
+        self.app = create_app(Config({"COOKER_PASSWORD": "notice-test-password", "COOKER_DATA": self.folder.name}))
+        self.server = notice.Server(uvicorn.Config(self.app), self.app)
+
+    def test_nobody_there(self):
+        self.server.handle_exit(signal.SIGTERM, None)
+        self.assertTrue(self.server.should_exit)
+
+    def test_somebody_there(self):
+        self.app.state.heard = time.monotonic()
+        with mock.patch("cooker.web.notice.time.sleep", lambda s, real=time.sleep: real(0.01)):
+            self.server.handle_exit(signal.SIGTERM, None)
+            time.sleep(0.2)
+            self.assertAlmostEqual(notice.left(self.folder.name), 600, delta=5)
+            self.server.handle_exit(signal.SIGTERM, None)  # the second request, and calling the warning off
+            notice.cancel(self.folder.name)
+            time.sleep(0.3)
+            self.assertFalse(self.server.should_exit)
+            self.assertAlmostEqual(notice.left(self.folder.name), 600, delta=5)
+            self.app.state.heard = -1e9  # everybody has gone
+            time.sleep(0.3)
+            self.assertTrue(self.server.should_exit)
+
+    def test_time_cannot_be_set_too_short(self):
+        for given, real in (("0", 5), ("1", 5), ("12", 12), ("500", 30), ("", 10)):
+            with mock.patch.dict(os.environ, {"COOKER_UPDATE_MINUTES": given}):
+                self.assertEqual(notice.minutes(), real)
 
 
 if __name__ == "__main__":

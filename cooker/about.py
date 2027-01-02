@@ -100,6 +100,9 @@ HISTORY = [
         ("Work you did not save is saved as a file just before the update, and the page comes back by itself",
          "Niezapisana praca sama zapisuje się do pliku tuż przed aktualizacją, a strona sama wraca",
          "O trabalho não salvo é salvo em um arquivo pouco antes da atualização, e a página volta sozinha"),
+        ("If you still did not save, the page shows the code of your preset to copy, and can open the show again",
+         "Kto mimo to nie zapisał, zobaczy kod presetu do skopiowania i może otworzyć swoje show z powrotem",
+         "Se mesmo assim você não salvou, a página mostra o código do preset para copiar e pode abrir o show de novo"),
     ]),
     ("0.5.1", "2027-01-02", [
         ("One window with help, the version history and information about the app",
