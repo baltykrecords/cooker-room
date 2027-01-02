@@ -79,8 +79,10 @@ class StopTest(unittest.TestCase):
         self.server = notice.Server(uvicorn.Config(self.app), self.app)
 
     def test_nobody_there(self):
+        notice.announce(self.folder.name, 10)
         self.server.handle_exit(signal.SIGTERM, None)
         self.assertTrue(self.server.should_exit)
+        self.assertIsNone(notice.left(self.folder.name))  # the new server does not count down to an update that has been done
 
     def test_somebody_there(self):
         self.app.state.heard = time.monotonic()
@@ -96,6 +98,7 @@ class StopTest(unittest.TestCase):
             self.app.state.heard = -1e9  # everybody has gone
             time.sleep(0.3)
             self.assertTrue(self.server.should_exit)
+            self.assertIsNone(notice.left(self.folder.name))
 
     def test_time_cannot_be_set_too_short(self):
         for given, real in (("0", 5), ("1", 5), ("12", 12), ("500", 30), ("", 10)):

@@ -75,7 +75,7 @@ class Server(uvicorn.Server):
         if self.stopping and sig == signal.SIGTERM:
             return None  # asking again does not shorten the time
         if sig != signal.SIGTERM or not self.somebody():  # Ctrl+C in a terminal stops at once
-            return super().handle_exit(sig, frame)
+            return self._leave(sig, frame)
         self.stopping = True
         threading.Thread(target=self._count_down, args=(sig, frame), daemon=True).start()
 
@@ -93,6 +93,11 @@ class Server(uvicorn.Server):
         if self.somebody():
             announce(data, 0)
             time.sleep(6)  # every open page hears that it is now
+        self._leave(sig, frame)
+
+    def _leave(self, sig, frame):
+        # this was the update: the next run of the server must not go on counting down to it
+        cancel(self.app.state.config.data)
         super().handle_exit(sig, frame)
 
 
