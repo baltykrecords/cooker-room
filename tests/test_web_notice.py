@@ -4,6 +4,7 @@ import signal
 import subprocess
 import sys
 import tempfile
+import threading
 import time
 import unittest
 from unittest import mock
@@ -86,17 +87,18 @@ class StopTest(unittest.TestCase):
 
     def test_somebody_there(self):
         self.app.state.heard = time.monotonic()
+        pause = threading.Event().wait  # time.sleep is made short below, for everybody
         with mock.patch("cooker.web.notice.time.sleep", lambda s, real=time.sleep: real(0.01)):
             self.server.handle_exit(signal.SIGTERM, None)
-            time.sleep(0.2)
+            pause(0.3)
             self.assertAlmostEqual(notice.left(self.folder.name), 600, delta=5)
             self.server.handle_exit(signal.SIGTERM, None)  # the second request, and calling the warning off
             notice.cancel(self.folder.name)
-            time.sleep(0.3)
+            pause(0.3)
             self.assertFalse(self.server.should_exit)
             self.assertAlmostEqual(notice.left(self.folder.name), 600, delta=5)
             self.app.state.heard = -1e9  # everybody has gone
-            time.sleep(0.3)
+            pause(0.3)
             self.assertTrue(self.server.should_exit)
             self.assertIsNone(notice.left(self.folder.name))
 
