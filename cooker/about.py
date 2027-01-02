@@ -185,9 +185,9 @@ BEFORE_WEB = (
     "Antes: só um programa para computador. Já ouvia as músicas, montava o show e o exportava para o jogo, mas cada pessoa precisava instalá-lo.")
 
 ABOUT = [
-    (("Give it a song and get a light show for Cooker Room, our club in Roblox. The app picks out the rhythm, the instruments and the parts of the song, and builds lights, lasers, fire and confetti around them. You can change everything and then move the show to the game.",
-      "Wrzucasz utwór i dostajesz gotowe show świetlne do Cooker Roomu, naszego klubu w Robloxie. Aplikacja wychwytuje rytm, instrumenty i części utworu, a potem układa do nich światła, lasery, ogień i konfetti. Wszystko możesz zmienić po swojemu, a na koniec przenieść do gry.",
-      "Você envia uma música e recebe um show de luzes pronto para o Cooker Room, o nosso clube no Roblox. O app identifica o ritmo, os instrumentos e as partes da música e monta luzes, lasers, fogo e confete em torno deles. Você pode mudar tudo e depois levar o show para o jogo."),),
+    (("Give it a song and get a light show for Cooker Room, our club in Roblox. The app picks out the rhythm, the instruments and the parts of the song, and builds lights, lasers, fire and special effects around them. You can change everything and then move the show to the game.",
+      "Wrzucasz utwór i dostajesz gotowe show świetlne do Cooker Roomu, naszego klubu w Robloxie. Aplikacja wychwytuje rytm, instrumenty i części utworu, a potem układa do nich światła, lasery, ogień i efekty specjalne. Wszystko możesz zmienić po swojemu, a na koniec przenieść do gry.",
+      "Você envia uma música e recebe um show de luzes pronto para o Cooker Room, o nosso clube no Roblox. O app identifica o ritmo, os instrumentos e as partes da música e monta luzes, lasers, fogo e efeitos especiais em torno deles. Você pode mudar tudo e depois levar o show para o jogo."),),
     (("At first it was only a program for a computer. Now it works in the browser, too, and a project saved in one opens in the other.",
       "Na początku był to tylko program na komputer. Dziś działa też w przeglądarce, a projekt zapisany w jednej wersji otworzysz w drugiej.",
       "No começo era só um programa para computador. Hoje também funciona no navegador, e um projeto salvo em uma versão abre na outra."),),
